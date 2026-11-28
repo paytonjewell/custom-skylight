@@ -200,3 +200,8 @@ localabstract:webview_devtools_remote_<pid>`). Debugging turns off again at the 
   disabled. On Android 15 the ADB shell can't set it (`cmd time_zone_detector suggest_manual_time_zone` →
   SecurityException, no `SUGGEST_MANUAL_TIME_AND_ZONE`). Set it by hand instead:
   `am start -a android.settings.DATE_SETTINGS`, automatic zone off, then pick the zone.
+- 2026-11-27: **Restored to stock to give the frame away.** Over Wi-Fi ADB: `pm enable` on `com.skylight` and
+  `skylight.watchdog`, `cmd package set-home-activity com.skylight/odesk.johnlife.skylight.activity.MainActivity`,
+  cleared `enabled_accessibility_services` and set `accessibility_enabled=0` (matches the backup), then
+  `pm uninstall com.wesbos.homehq`. `com.android.nfc` stays disabled, as it was in the backup. After a reboot it
+  booted into Skylight, and then the owner did a factory reset on the frame. The backup APKs weren't needed.
