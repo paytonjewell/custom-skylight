@@ -275,8 +275,20 @@ decompressed SHA-256. It matched. The image is in the ignored `backups/` folder.
 | Mac key added to `adb_keys`; `persist.adb.tcp.port=5555` | remove the key line; `setprop persist.adb.tcp.port ""` |
 | Kiosk installed, `WRITE_SECURE_SETTINGS` granted, `NavigationService` enabled, set as Home (`--ez home true`, then `cmd package set-home-activity com.wesbos.homehq/.Home`) | `adb uninstall com.wesbos.homehq` |
 | `pm disable-user --user 0` on `com.muxintu.app.mxota`, `android.rockchip.update.service`, `net.frameo.frame` | `pm enable <package>` |
+| `su` locked to the shell: `/system/xbin/su` and `daemonsu` set to `root:shell 0750` (`/system` remounted rw, then ro) | `chmod 0755` both |
+| Render at 1280×720 with the same CSS viewport: `wm size 1280x720`, `wm density 113` | `wm size reset; wm density reset` |
 
 The owner confirmed two-finger hold → Android settings → back to the dashboard before Frameo was disabled.
 After a reboot: straight into the kiosk, the vendor apps not running, network ADB and the accessibility
 service still on. Time zone (America/Chicago) and the on-screen keyboard (LatinIME) were already set from
 Frameo's setup, so nothing extra was needed.
+
+**Root.** The shipped `su` is **SuperSU 2.76** in daemon mode (`daemonsu`, started at boot) with no manager
+app, so it grants root to anyone with no prompt. Tested: `su 10035 -c '/system/xbin/su -c id'` (the kiosk's
+app uid) returned `uid=0`. After `chmod 0750` (group `shell`), the same test gave `Permission denied`, while
+`adb shell su -c id` still returned root. This stops apps from running or reading the binaries. An app that
+ships its own SuperSU client and talks to the daemon's socket directly isn't blocked, so install only
+trusted apps.
+
+**Render size.** At 1920×1080 and 170 dpi the page viewport is 1808×1017 CSS px. `wm size 1280x720` with
+`wm density 113` gives 1813×1020, the same layout, with 2.25× fewer pixels drawn and the panel scaling up.
