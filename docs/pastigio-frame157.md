@@ -241,3 +241,42 @@ button and showed a fresh `uptime`, i.e. reboots, not sleep. Cables were
 untouched for the later events. No crash log was found in pstore/last_kmsg.
 This does not block the route above, but a unit that reboots on its own
 should be watched before being relied on.
+
+## Third unit: FRAME157 set up over Wi-Fi ADB from macOS (2026-11-27)
+
+Owner's unit, set up with the kiosk as Home. Same firmware as the Windows unit above
+(`FrameO.DP105F.v2025122915`, fingerprint `.../150203:user/release-keys`), Frameo v1.32.18 (90340), WebView
+106.0.5249.126, CPU governor already `interactive`. Frameo's Beta Program menu had **ADB Access** but no
+"transfer from computer" setting.
+
+**USB.** The frame's unlabeled USB-C port (between the `USB` host port and the 12 V barrel jack) is the ADB
+port. A USB-C to USB-C data cable that worked with other Android devices did **not** enumerate on an Apple
+silicon Mac in either orientation: nothing at all in the USB tree, not even an unauthorized device. That
+matches the first unit's C-to-C failure (likely no device-side CC resistors on the port). A working USB-A
+to USB-C cable into a Windows laptop's USB-A port enumerated straight away. Check the cable charges a phone
+first: one A-to-C cable tried here was dead and cost a lot of debugging time.
+
+**Handing ADB to the Mac.** The Windows host was only a bridge. Over its authorized USB connection, as root:
+append the Mac's `~/.android/adbkey.pub` to `/data/misc/adb/adb_keys` (uid 1000, gid 2000, 0640,
+`restorecon`), `setprop persist.adb.tcp.port 5555`, then `adb tcpip 5555`. The Mac then connected to
+`<frame-ip>:5555` already authorized, and network ADB came back on its own after reboots. Network ADB still
+needs a trusted key.
+
+**Backup over ADB.** `adb exec-out "su -c 'dd ...'"` is **not binary-safe** on this firmware: `su`'s output
+gained about 1 byte per KB (line-ending translation), so a piped image is corrupt. Instead: as root, `dd`
+eMMC sectors 0–5612544 (2,873,622,528 bytes, everything before userdata) to `/data/local/tmp`, record its
+`sha256sum`, `gzip -1` it (585 MB), `adb pull` (about 0.7 MB/s over Wi-Fi, 12.5 min) and compare the
+decompressed SHA-256. It matched. The image is in the ignored `backups/` folder.
+
+**Changes (all reversible):**
+
+| Change | Undo |
+| --- | --- |
+| Mac key added to `adb_keys`; `persist.adb.tcp.port=5555` | remove the key line; `setprop persist.adb.tcp.port ""` |
+| Kiosk installed, `WRITE_SECURE_SETTINGS` granted, `NavigationService` enabled, set as Home (`--ez home true`, then `cmd package set-home-activity com.wesbos.homehq/.Home`) | `adb uninstall com.wesbos.homehq` |
+| `pm disable-user --user 0` on `com.muxintu.app.mxota`, `android.rockchip.update.service`, `net.frameo.frame` | `pm enable <package>` |
+
+The owner confirmed two-finger hold → Android settings → back to the dashboard before Frameo was disabled.
+After a reboot: straight into the kiosk, the vendor apps not running, network ADB and the accessibility
+service still on. Time zone (America/Chicago) and the on-screen keyboard (LatinIME) were already set from
+Frameo's setup, so nothing extra was needed.
