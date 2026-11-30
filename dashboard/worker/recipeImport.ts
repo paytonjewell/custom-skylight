@@ -4,6 +4,8 @@
 //
 // The request says who it is (it doesn't pretend to be a browser). Sites that turn away apps get a
 // clear answer, and the app offers pasting the recipe's text instead.
+//
+// Also here: fetching a picture from a link for a recipe (imageFromLink), the same careful way.
 import type { ImportedRecipe } from '../src/data/types';
 import { json, readJson } from './http';
 import { NotPublic, fetchPublic, isPublicUrl } from './outbound';
@@ -186,8 +188,8 @@ async function readCapped(res: Response): Promise<string> {
   return new TextDecoder().decode(all);
 }
 
-/** POST /api/recipes/import ({ url }) → the recipe's parts, or why it couldn't be read */
-export async function importRecipe(req: Request): Promise<Response> {
+/** The `url` someone gave as a public web link, or the answer saying why it isn't one */
+async function readLink(req: Request): Promise<URL | Response> {
   const b = await readJson<{ url?: unknown }>(req);
   let url: URL;
   try {
@@ -198,6 +200,13 @@ export async function importRecipe(req: Request): Promise<Response> {
   if (url.protocol !== 'https:' && url.protocol !== 'http:')
     return json({ error: 'That doesn’t look like a web link.' }, 400);
   if (!isPublicUrl(url)) return json({ error: 'That link can’t be read.' }, 400);
+  return url;
+}
+
+/** POST /api/recipes/import ({ url }) → the recipe's parts, or why it couldn't be read */
+export async function importRecipe(req: Request): Promise<Response> {
+  let url = await readLink(req);
+  if (url instanceof Response) return url;
 
   let res: Response;
   try {
@@ -220,4 +229,80 @@ export async function importRecipe(req: Request): Promise<Response> {
   if (!out.title || !out.ingredients.length)
     return json({ error: 'That page’s recipe is missing its ingredients.', reason: 'none' }, 422);
   return json(out);
+}
+
+const IMAGE_MAX = 15 * 1024 * 1024;
+const IMAGE_TYPE = /^image\/(jpeg|png|webp|gif|avif)$/;
+
+/** The whole body, or null if it's over `max` bytes (a cut-off image is no use) */
+async function readAll(res: Response, max: number): Promise<Uint8Array | null> {
+  if (Number(res.headers.get('Content-Length')) > max) return null;
+  const reader = res.body?.getReader();
+  if (!reader) return new Uint8Array();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.length;
+    if (size > max) {
+      await reader.cancel();
+      return null;
+    }
+    chunks.push(value);
+  }
+  const all = new Uint8Array(size);
+  let at = 0;
+  for (const c of chunks) {
+    all.set(c, at);
+    at += c.length;
+  }
+  return all;
+}
+
+/** A page's share picture (og:image, as link previews use), which is usually the dish */
+function shareImage(html: string, base: URL): URL | null {
+  const tag = html.match(/<meta[^>]+(?:property|name)=["'](?:og:image(?::secure_url)?|twitter:image)["'][^>]*>/i)?.[0];
+  const content = tag?.match(/content=["']([^"']+)["']/i)?.[1];
+  if (!content) return null;
+  try {
+    return new URL(plain(content), base);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * POST /api/recipes/image-from-link ({ url }) → the picture at a link, for the app to resize and keep as
+ * a recipe's own (so it never depends on that site again). A link to a page, rather than to the image,
+ * gets the page's share picture.
+ */
+export async function imageFromLink(req: Request): Promise<Response> {
+  const start = await readLink(req);
+  if (start instanceof Response) return start;
+  const get = (url: URL) =>
+    fetchPublic(url, {
+      headers: { 'User-Agent': UA, Accept: 'image/avif,image/webp,image/*,text/html;q=0.5' },
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+  try {
+    let { res, url } = await get(start);
+    if (!res.ok) return json({ error: `That link didn’t load (${res.status}).` }, 422);
+    const type = (res.headers.get('Content-Type') ?? '').split(';')[0].trim().toLowerCase();
+    if (type === 'text/html') {
+      const picture = shareImage(await readCapped(res), url);
+      if (!picture || !isPublicUrl(picture)) return json({ error: 'No picture found at that link.' }, 422);
+      ({ res, url } = await get(picture));
+      if (!res.ok) return json({ error: `That picture didn’t load (${res.status}).` }, 422);
+    }
+    const imageType = (res.headers.get('Content-Type') ?? '').split(';')[0].trim().toLowerCase();
+    if (!IMAGE_TYPE.test(imageType)) return json({ error: 'That link isn’t a picture.' }, 422);
+    const bytes = await readAll(res, IMAGE_MAX);
+    if (!bytes) return json({ error: 'That picture is too big.' }, 413);
+    if (!bytes.length) return json({ error: 'That picture is empty.' }, 422);
+    return new Response(bytes, { headers: { 'Content-Type': imageType, 'Cache-Control': 'no-store' } });
+  } catch (e) {
+    if (e instanceof NotPublic) return json({ error: 'That link can’t be read.' }, 400);
+    return json({ error: 'Couldn’t reach that link.' }, 502);
+  }
 }

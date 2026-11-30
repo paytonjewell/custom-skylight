@@ -27,6 +27,7 @@ import { dayLabel, madeAgo } from './days';
 import { useKitchenTitle } from './kitchenTitle';
 import { Fab } from '../../ui/Fab';
 import css from './Recipes.module.css';
+import { RecipeArt } from './RecipeArt';
 
 const FILTERS = [
   'All',
@@ -93,7 +94,7 @@ export function RecipesTab({ onInventory }: { onInventory: () => void }) {
     },
     ghost: ({ rec }) => (
       <div className={css.dragCard} style={toneStyle({ tone: rec.tone })}>
-        <span>{rec.emoji}</span>
+        <RecipeArt r={rec} />
         <b>{rec.title}</b>
       </div>
     ),
@@ -136,11 +137,15 @@ export function RecipesTab({ onInventory }: { onInventory: () => void }) {
         <FromKitchen ready={ready} hasInventory={data.inventory.length > 0} onInventory={onInventory} />
 
         <div className={'chips ' + css.filters}>
-          {FILTERS.filter(
-            (f) =>
-              ['All', 'Ready to make', 'Favorites', 'Quick'].includes(f) ||
-              data.recipes.some((r) => r.tags.includes(f)),
-          ).map((f) => (
+          {[
+            ...FILTERS.filter(
+              (f) =>
+                ['All', 'Ready to make', 'Favorites', 'Quick'].includes(f) ||
+                data.recipes.some((r) => r.tags.includes(f)),
+            ),
+            // Tags of the family's own, after the usual ones
+            ...[...new Set(data.recipes.flatMap((r) => r.tags))].filter((t) => !FILTERS.includes(t)).sort(),
+          ].map((f) => (
             <Chip key={f} on={filter === f} onClick={() => setFilter(f)}>
               {f === 'Favorites' && <Icon name="heart" size={16} />}
               {f}
@@ -234,7 +239,7 @@ function WeekPlan({
               <span className={css.dayName}>{dayLabel(day, today)}</span>
               {r ? (
                 <>
-                  <span className={css.dayEmoji}>{r.emoji}</span>
+                  <RecipeArt r={r} className={css.dayEmoji} />
                   <b>{r.title}</b>
                 </>
               ) : (
@@ -275,7 +280,7 @@ function PickDinner({ day }: { day: string }) {
               closeSheet();
             }}
           >
-            <span className={css.pickEmoji}>{r.emoji}</span>
+            <RecipeArt r={r} className={css.pickEmoji} tile />
             <span className={css.pickText}>
               <b>{r.title}</b>
               <small>
@@ -309,7 +314,7 @@ function RecipeCard({
   return (
     <div className={css.card + (lifted ? ' ' + css.isLifted : '')} style={toneStyle({ tone: r.tone })}>
       <button className={css.cardMain} onClick={() => openRecipe(r.id)} {...drag}>
-        <span className={css.art}>{r.emoji}</span>
+        <RecipeArt r={r} className={css.art} tile />
         <span className={css.cardText}>
           <b className="serif">{r.title}</b>
           <small>
@@ -393,7 +398,7 @@ function FromKitchen({
               style={toneStyle({ tone: r.tone })}
             >
               <button className={css.closeMain} onClick={() => openRecipe(r.id)}>
-                <span className={css.closeEmoji}>{r.emoji}</span>
+                <RecipeArt r={r} className={css.closeEmoji} tile />
                 <span>
                   <b>{r.title}</b>
                   <small>

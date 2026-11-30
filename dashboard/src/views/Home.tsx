@@ -28,6 +28,7 @@ import { pickDinner } from './recipes/Recipes';
 import { readiness } from '../data/kitchen';
 import { useGroceryActions } from './lists/useGroceryActions';
 import css from './Home.module.css';
+import { RecipeArt } from './recipes/RecipeArt';
 
 export function Home({ active }: { active: boolean }) {
   const events = useEvents();
@@ -196,7 +197,7 @@ function DinnerCard({ now }: { now: Date }) {
       style={toneStyle({ tone: r.tone })}
       onClick={() => openRecipe(r.id, today)}
     >
-      <span className={css.dinnerArt}>{r.emoji}</span>
+      <RecipeArt r={r} className={css.dinnerArt} tile />
       <span className={css.dinnerText}>
         <span className="label">Tonight’s dinner</span>
         <b>{r.title}</b>

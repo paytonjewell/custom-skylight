@@ -1,26 +1,33 @@
-// A new recipe, from a phone: name and emoji, tags, time and servings, then ingredients and steps typed
-// one per line. Ingredient lines are read as you type ("1 1/2 cups flour, sifted") and shown as they'll
+// A new recipe, from a phone: name and emoji (or a picture), tags, time and servings, then ingredients and
+// steps typed one per line. Ingredient lines are read as you type ("1 1/2 cups flour, sifted") and shown as they'll
 // be kept; tap one there to mark it Pantry (in the cupboard) or Optional.
 //
 // Or start from a link: the Worker reads the page's recipe (worker/recipeImport.ts) and fills the form
 // to check over. A site that won't let apps read it: paste the recipe's text instead, and it's split at
 // its "Ingredients" and "Instructions" headings.
+//
+// The same form edits a recipe (openEditRecipe), filled in from it, without the import.
 import { Stepper } from '../../ui/Stepper';
 import { Chip } from '../../ui/Chip';
 import { useEffect, useEffectEvent, useState } from 'react';
-import type { Ingredient } from '../../data/types';
+import type { Ingredient, Recipe } from '../../data/types';
 import { useData, newId } from '../../data/store';
-import { amount, guessEmoji, parseIngredient, parseRecipeText, parseSteps } from '../../data/recipes';
+import { amount, guessEmoji, ingredientLine, parseIngredient, parseRecipeText, parseSteps } from '../../data/recipes';
 import { api } from '../../data/api';
 import type { ImportedRecipe } from '../../data/types';
-import { addRecipe } from '../../data/kitchenActions';
+import { addRecipe, setRecipeImage, updateRecipe } from '../../data/kitchenActions';
+import { prepareRecipeImage } from '../../data/upload';
+import { IS_KIOSK } from '../../app/layout';
 import { closeSheet, go, openSheet, toast } from '../../app/ui';
 import { store } from '../../lib/store';
 import { EmojiTitle } from '../../ui/EmojiTitle';
 import { Icon } from '../../ui/Icon';
 import { SheetHeader } from '../../ui/headers';
 import { openRecipe } from './RecipeSheet';
+import { recipeImageUrl } from './RecipeArt';
 import css from './AddRecipeSheet.module.css';
+
+const kindOfIngredient = (i: Ingredient): Kind => (i.optional ? 'optional' : i.pantry ? 'pantry' : 'needed');
 
 const TAGS = ['Dinner', 'Lunch', 'Breakfast', 'Side', 'Dessert', 'Baking', "Kids' pick", 'Quick', 'Make ahead'];
 const MINUTES = [15, 30, 45, 60, 90];
@@ -52,6 +59,11 @@ export function openAddRecipe(link?: string): void {
   openSheet(() => <AddRecipe link={link} />, { cls: css.sheet });
 }
 
+/** The form, filled in from a recipe, to change it */
+export function openEditRecipe(recipe: Recipe): void {
+  openSheet(() => <AddRecipe edit={recipe} />, { cls: css.sheet });
+}
+
 const site = (url: string) => {
   try {
     return new URL(url).hostname.replace(/^www\./, '');
@@ -60,22 +72,28 @@ const site = (url: string) => {
   }
 };
 
-function AddRecipe({ link: startLink }: { link?: string }) {
+function AddRecipe({ link: startLink, edit }: { link?: string; edit?: Recipe }) {
   const data = useData('recipes');
-  const [title, setTitle] = useState('');
-  const [emoji, setEmoji] = useState('🍽️');
-  const [tags, setTags] = useState<string[]>(['Dinner']);
-  const [minutes, setMinutes] = useState(30);
-  const [servings, setServings] = useState(4);
-  const [ingText, setIngText] = useState('');
-  const [stepText, setStepText] = useState('');
-  const [notes, setNotes] = useState('');
-  /** Pantry / Optional chosen in the preview, by line text */
-  const [kinds, setKinds] = useState<Record<string, Kind>>({});
+  const [title, setTitle] = useState(edit?.title ?? '');
+  const [emoji, setEmoji] = useState(edit?.emoji ?? '🍽️');
+  const [tags, setTags] = useState<string[]>(edit?.tags ?? ['Dinner']);
+  const [newTag, setNewTag] = useState('');
+  const [minutes, setMinutes] = useState(edit?.minutes ?? 30);
+  const [servings, setServings] = useState(edit?.servings ?? 4);
+  const [ingText, setIngText] = useState(edit?.ingredients.map(ingredientLine).join('\n') ?? '');
+  const [stepText, setStepText] = useState(edit?.steps.join('\n') ?? '');
+  const [notes, setNotes] = useState(edit?.notes ?? '');
+  /** Pantry / Optional chosen in the preview, by line text (an edited recipe's, from the recipe) */
+  const [kinds, setKinds] = useState<Record<string, Kind>>(() =>
+    Object.fromEntries(edit?.ingredients.map((i) => [ingredientLine(i), kindOfIngredient(i)]) ?? []),
+  );
+  /** A picture instead of the emoji: undefined = as it was, a resized image = a new one, null = none */
+  const [picture, setPicture] = useState<Blob | null | undefined>(undefined);
+  const [preparing, setPreparing] = useState(false);
   const [tried, setTried] = useState(false);
   // Importing from a link
   const [link, setLink] = useState(startLink ?? '');
-  const [source, setSource] = useState('');
+  const [source, setSource] = useState(edit?.source ?? '');
   const [importing, setImporting] = useState(false);
   const [importErr, setImportErr] = useState('');
   const [pasting, setPasting] = useState(false);
@@ -147,13 +165,13 @@ function AddRecipe({ link: startLink }: { link?: string }) {
 
   const save = () => {
     setTried(true);
-    if (missing.length) return;
-    const id = newId();
-    addRecipe({
+    if (missing.length || preparing) return;
+    const id = edit?.id ?? newId();
+    const recipe: Recipe = {
       id,
       title: title.trim(),
       emoji,
-      tone: (data.recipes.length % 4) + 1,
+      tone: edit?.tone ?? (data.recipes.length % 4) + 1,
       tags,
       minutes,
       servings,
@@ -162,70 +180,150 @@ function AddRecipe({ link: startLink }: { link?: string }) {
       ...(notes.trim() ? { notes: notes.trim() } : {}),
       ...(/^https?:\/\//.test(source) ? { source } : {}),
       favorite: false,
-    });
+    };
+    if (edit) updateRecipe(recipe);
+    else addRecipe(recipe);
+    if (picture !== undefined) setRecipeImage(id, picture);
     closeSheet();
     toast(
-      <>
-        Added <b>{title.trim()}</b> to Recipes
-      </>,
+      edit ? (
+        <>
+          Saved <b>{title.trim()}</b>
+        </>
+      ) : (
+        <>
+          Added <b>{title.trim()}</b> to Recipes
+        </>
+      ),
       { icon: 'recipe' },
     );
     openRecipe(id);
   };
-  const toggleTag = (t: string) => setTags((x) => (x.includes(t) ? x.filter((y) => y !== t) : [...x, t]));
+  // The Worker keeps up to 12 (worker/kitchen.ts recipeFields)
+  const full = () => {
+    toast('A recipe can have up to 12 tags', { icon: 'x' });
+    return true;
+  };
+  const toggleTag = (t: string) => {
+    if (!tags.includes(t) && tags.length >= 12 && full()) return;
+    setTags((x) => (x.includes(t) ? x.filter((y) => y !== t) : [...x, t]));
+  };
+  // The usual tags, then any others the recipes use, then this one's own
+  const allTags = [...new Set([...TAGS, ...data.recipes.flatMap((r) => r.tags), ...tags])];
+  const addTag = () => {
+    const t = newTag.trim().replace(/\s+/g, ' ').slice(0, 40);
+    setNewTag('');
+    if (!t) return;
+    const tag = allTags.find((x) => x.toLowerCase() === t.toLowerCase()) ?? t;
+    if (tags.includes(tag) || (tags.length >= 12 && full())) return;
+    setTags((x) => [...x, tag]);
+  };
+
+  // A picture from the files, a link (the Worker fetches it, so the recipe keeps its own copy), or
+  // pasted anywhere in the form; each is resized here before it's saved
+  const [linking, setLinking] = useState(false);
+  const [pictureLink, setPictureLink] = useState('');
+  const [pictureErr, setPictureErr] = useState('');
+  const pick = (image: Blob | undefined) => {
+    if (!image) return;
+    setPreparing(true);
+    setPictureErr('');
+    void prepareRecipeImage(image)
+      .then(
+        (p) => {
+          setPicture(p);
+          setLinking(false);
+          setPictureLink('');
+        },
+        () => setPictureErr('Couldn’t read that picture.'),
+      )
+      .finally(() => setPreparing(false));
+  };
+  const fetchPicture = () => {
+    if (!pictureLink.trim() || preparing) return;
+    setPreparing(true);
+    setPictureErr('');
+    void api.imageFromLink(pictureLink.trim()).then(pick, (e: Error) => {
+      setPictureErr(e.message || 'Couldn’t get that picture.');
+      setPreparing(false);
+    });
+  };
+  const pasteImage = useEffectEvent((e: ClipboardEvent) => {
+    const file = [...(e.clipboardData?.files ?? [])].find((f) => f.type.startsWith('image/'));
+    if (!file) return;
+    e.preventDefault();
+    pick(file);
+  });
+  useEffect(() => {
+    const onPaste = (e: ClipboardEvent) => pasteImage(e);
+    document.addEventListener('paste', onPaste);
+    return () => document.removeEventListener('paste', onPaste);
+  }, []);
+  // What the picture shows now: a new one picked here, or the recipe's own (unless it was removed)
+  const [pictureUrl, setPictureUrl] = useState<string | null>(null);
+  useEffect(() => {
+    if (!(picture instanceof Blob)) return setPictureUrl(null);
+    const url = URL.createObjectURL(picture);
+    setPictureUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [picture]);
+  const shownPicture = picture === undefined ? (edit ? recipeImageUrl(edit) : null) : pictureUrl;
 
   return (
     <div className={'sheet-pad ' + css.form}>
-      <SheetHeader kicker="Kitchen" title="New recipe" />
+      <SheetHeader kicker="Kitchen" title={edit ? 'Edit recipe' : 'New recipe'} />
 
       {/* Start from a link (or, if the site won't share, the recipe's text) */}
-      <div className={css.import}>
-        <div className={css.linkRow}>
-          <Icon name="link" size={20} />
-          <input
-            type="url"
-            inputMode="url"
-            placeholder="Paste a recipe link"
-            value={link}
-            onChange={(e) => setLink(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') fetchLink();
-            }}
-            enterKeyHint="go"
-          />
-          <button className="btn btn--solid" disabled={!link.trim() || importing} onClick={() => fetchLink()}>
-            {importing ? 'Reading…' : 'Get recipe'}
-          </button>
-        </div>
-        {source && !importErr && !importing && (
-          <small className={css.imported}>From {site(source)} · check it over below</small>
-        )}
-        {importErr && (
-          <p className={css.importErr}>
-            {importErr} {!pasting && <button onClick={() => setPasting(true)}>Paste the recipe’s text instead</button>}
-          </p>
-        )}
-        {!importErr && !pasting && !source && (
-          <button className={css.pasteLink} onClick={() => setPasting(true)}>
-            or paste a recipe’s text
-          </button>
-        )}
-        {pasting && (
-          <>
-            <textarea
-              className={css.area}
-              rows={6}
-              autoFocus
-              placeholder={'Copy the recipe from the page, from its name down through the steps, and paste it here.'}
-              value={pasted}
-              onChange={(e) => setPasted(e.target.value)}
+      {!edit && (
+        <div className={css.import}>
+          <div className={css.linkRow}>
+            <Icon name="link" size={20} />
+            <input
+              type="url"
+              inputMode="url"
+              placeholder="Paste a recipe link"
+              value={link}
+              onChange={(e) => setLink(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') fetchLink();
+              }}
+              enterKeyHint="go"
             />
-            <button className={'btn btn--ghost ' + css.pasteBtn} disabled={!pasted.trim()} onClick={applyPasted}>
-              Fill in the form
+            <button className="btn btn--solid" disabled={!link.trim() || importing} onClick={() => fetchLink()}>
+              {importing ? 'Reading…' : 'Get recipe'}
             </button>
-          </>
-        )}
-      </div>
+          </div>
+          {source && !importErr && !importing && (
+            <small className={css.imported}>From {site(source)} · check it over below</small>
+          )}
+          {importErr && (
+            <p className={css.importErr}>
+              {importErr}{' '}
+              {!pasting && <button onClick={() => setPasting(true)}>Paste the recipe’s text instead</button>}
+            </p>
+          )}
+          {!importErr && !pasting && !source && (
+            <button className={css.pasteLink} onClick={() => setPasting(true)}>
+              or paste a recipe’s text
+            </button>
+          )}
+          {pasting && (
+            <>
+              <textarea
+                className={css.area}
+                rows={6}
+                autoFocus
+                placeholder={'Copy the recipe from the page, from its name down through the steps, and paste it here.'}
+                value={pasted}
+                onChange={(e) => setPasted(e.target.value)}
+              />
+              <button className={'btn btn--ghost ' + css.pasteBtn} disabled={!pasted.trim()} onClick={applyPasted}>
+                Fill in the form
+              </button>
+            </>
+          )}
+        </div>
+      )}
 
       <EmojiTitle
         emoji={emoji}
@@ -237,13 +335,84 @@ function AddRecipe({ link: startLink }: { link?: string }) {
         enterKeyHint="next"
       />
 
+      {/* A picture instead of the emoji. From files: not on the frame, whose WebView can't open a file picker. */}
+      <div className={css.picture}>
+        {shownPicture && <img className={css.pictureThumb} src={shownPicture} alt="" />}
+        <span className={css.pictureLabel}>
+          {preparing
+            ? 'Getting the picture ready…'
+            : shownPicture
+              ? 'Change picture:'
+              : 'Use a picture instead of the emoji:'}
+        </span>
+        {!IS_KIOSK && (
+          <label className={css.pictureBtn}>
+            <Icon name="photo" size={18} /> From your files
+            <input
+              type="file"
+              accept="image/*"
+              hidden
+              onChange={(e) => {
+                pick(e.target.files?.[0]);
+                e.target.value = '';
+              }}
+            />
+          </label>
+        )}
+        <button className={css.pictureBtn} onClick={() => setLinking(!linking)}>
+          <Icon name="link" size={18} /> From a link
+        </button>
+        {shownPicture && (
+          <button className={css.pictureBtn} onClick={() => setPicture(null)}>
+            Use the emoji
+          </button>
+        )}
+      </div>
+      {linking && (
+        <div className={css.import}>
+          <div className={css.linkRow}>
+            <Icon name="link" size={20} />
+            <input
+              type="url"
+              inputMode="url"
+              autoFocus
+              placeholder="Paste a picture’s link, or the recipe page’s"
+              value={pictureLink}
+              onChange={(e) => setPictureLink(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') fetchPicture();
+              }}
+              enterKeyHint="go"
+            />
+            <button className="btn btn--solid" disabled={!pictureLink.trim() || preparing} onClick={fetchPicture}>
+              {preparing ? 'Getting it…' : 'Get picture'}
+            </button>
+          </div>
+        </div>
+      )}
+      {pictureErr && <p className={css.importErr}>{pictureErr}</p>}
+      <small className={css.hint}>Or paste a copied picture anywhere in this form.</small>
+
       <div className="label">Tags</div>
       <div className="chips">
-        {TAGS.map((t) => (
+        {allTags.map((t) => (
           <Chip key={t} on={tags.includes(t)} onClick={() => toggleTag(t)}>
             {t}
           </Chip>
         ))}
+        <input
+          className={css.newTag}
+          placeholder="+ New tag"
+          aria-label="New tag"
+          maxLength={40}
+          value={newTag}
+          onChange={(e) => setNewTag(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') addTag();
+          }}
+          onBlur={addTag}
+          enterKeyHint="done"
+        />
       </div>
 
       <div className={css.nums}>
@@ -333,8 +502,8 @@ function AddRecipe({ link: startLink }: { link?: string }) {
         <button className="btn btn--ghost" onClick={closeSheet}>
           Cancel
         </button>
-        <button className="btn btn--solid" onClick={save}>
-          Save recipe
+        <button className="btn btn--solid" disabled={preparing} onClick={save}>
+          {edit ? 'Save changes' : 'Save recipe'}
         </button>
       </div>
     </div>

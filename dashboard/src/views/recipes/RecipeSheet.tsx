@@ -10,6 +10,7 @@ import { amount, nameFor, onList, plannedFor, shoppingFor, stepSeconds, timerLab
 import {
   addInventory,
   addToGroceries,
+  deleteRecipe,
   editInventory,
   markMade,
   placeFor,
@@ -26,6 +27,9 @@ import { SheetHeader } from '../../ui/headers';
 import { toneStyle } from '../../ui/people';
 import { dayLabel, madeAgo } from './days';
 import css from './RecipeSheet.module.css';
+import { RecipeArt } from './RecipeArt';
+// (AddRecipeSheet opens this sheet too: the two only call each other from taps, so the cycle is harmless)
+import { openEditRecipe } from './AddRecipeSheet';
 
 /** `day`: the day it was opened from in the week plan */
 export function openRecipe(id: string, day?: string): void {
@@ -66,7 +70,7 @@ function RecipeSheet({ id, day }: { id: string; day?: string }) {
   return (
     <div className={'sheet-pad ' + css.recipe} style={toneStyle({ tone: r.tone })}>
       <header className={css.head}>
-        <span className={css.art}>{r.emoji}</span>
+        <RecipeArt r={r} className={css.art} tile />
         <div className={css.titleBlock}>
           <div className="label">{r.tags.join(' · ')}</div>
           <h2 className="serif">{r.title}</h2>
@@ -186,7 +190,7 @@ function RecipeSheet({ id, day }: { id: string; day?: string }) {
                   onClick={() => planDinner(d, mine ? null : r.id)}
                 >
                   {dayLabel(d, today)}
-                  {other && <small className={css.replaces}>{other.emoji}</small>}
+                  {other && <RecipeArt r={other} className={css.replaces} />}
                 </Chip>
               );
             })}
@@ -195,6 +199,22 @@ function RecipeSheet({ id, day }: { id: string; day?: string }) {
       )}
 
       <div className="sheet-actions">
+        <button
+          className={'btn btn--ghost ' + css.delete}
+          onClick={() => {
+            closeSheet();
+            const undo = deleteRecipe(r.id);
+            if (undo)
+              toast(
+                <>
+                  Deleted <b>{r.title}</b>
+                </>,
+                { icon: 'trash', undo },
+              );
+          }}
+        >
+          <Icon name="trash" size={20} /> Delete
+        </button>
         {day && data.mealPlan[day] === r.id && (
           <button
             className="btn btn--ghost"
@@ -206,6 +226,9 @@ function RecipeSheet({ id, day }: { id: string; day?: string }) {
             Take off {dayLabel(day, today)}
           </button>
         )}
+        <button className="btn btn--ghost" onClick={() => openEditRecipe(r)}>
+          <Icon name="edit" size={20} /> Edit
+        </button>
         <button
           className={'btn btn--ghost' + (planning ? ' ' + css.isOnBtn : '')}
           onClick={() => setPlanning(!planning)}
@@ -470,7 +493,7 @@ function Cook({ id, servings }: { id: string; servings: number }) {
     <div className={css.cook} style={toneStyle({ tone: r.tone })}>
       <aside className={css.cookSide}>
         <div className={css.cookTitle}>
-          <span>{r.emoji}</span>
+          <RecipeArt r={r} />
           <b className="serif">{r.title}</b>
         </div>
         <div className="label">Ingredients · serves {servings}</div>

@@ -36,6 +36,16 @@ export async function preparePhoto(file: File): Promise<PreparedPhoto> {
   }
 }
 
+/** A recipe's picture (picked, pasted or from a link): one JPEG, ≤800px (it's shown at card size at most) */
+export async function prepareRecipeImage(image: Blob): Promise<Blob> {
+  const bmp = await createImageBitmap(image);
+  try {
+    return (await encode(bmp, 800)).blob;
+  } finally {
+    bmp.close();
+  }
+}
+
 async function encode(bmp: ImageBitmap, max: number): Promise<{ blob: Blob; w: number; h: number }> {
   const s = Math.min(1, max / Math.max(bmp.width, bmp.height));
   const w = Math.round(bmp.width * s),

@@ -166,7 +166,8 @@ async function route(
     path.startsWith('/api/recipes') ||
     path.startsWith('/api/plan/') ||
     path.startsWith('/api/inventory') ||
-    path === '/api/aliases'
+    path === '/api/aliases' ||
+    path.startsWith('/media/recipes/')
   ) {
     return kitchenRoute(req, env, path, m);
   }

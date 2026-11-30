@@ -1,13 +1,15 @@
 // Round trips through the API against a real local D1: what the app saves is what it loads back
-import { env } from 'cloudflare:test';
+import { env, SELF } from 'cloudflare:test';
 import { beforeAll, describe, expect, test } from 'vitest';
 import { AISLES, STORES } from '../../src/data/grocery';
 import { clearPurchased } from '../../worker/groceries';
-import { client, signIn } from './helpers';
+import { client, ORIGIN, signIn } from './helpers';
 
 let api: ReturnType<typeof client>;
+let cookie: string;
 beforeAll(async () => {
-  api = client(await signIn());
+  cookie = await signIn();
+  api = client(cookie);
 });
 const get = async <T>(path: string) => {
   const res = await api('GET', path);
@@ -180,6 +182,130 @@ describe('kitchen', () => {
     expect(k.recipes).toEqual([{ ...recipe, favorite: true }]);
     expect(k.plan).toEqual({ '2026-11-20': 'pancakes' });
     expect((await api('DELETE', '/api/plan/2026-11-20')).status).toBe(204);
+  });
+
+  test('a deleted recipe leaves the plan, and Undo puts it back where it was', async () => {
+    const recipe = (id: string) => ({
+      id,
+      title: id,
+      emoji: '🍲',
+      tone: 1,
+      tags: [],
+      minutes: 30,
+      servings: 2,
+      ingredients: [{ qty: 1, unit: '', name: 'onion' }],
+      steps: ['Cook'],
+    });
+    // The tests in this file share a database: start from no recipes
+    await env.DB.batch([env.DB.prepare('DELETE FROM meal_plan'), env.DB.prepare('DELETE FROM recipes')]);
+    for (const id of ['soup', 'stew', 'chili'])
+      expect((await api('POST', '/api/recipes', recipe(id))).status).toBe(201);
+    await api('PATCH', '/api/recipes/stew', { favorite: true, made: '2026-11-01' });
+    await api('PUT', '/api/plan/2026-11-20', { recipe: 'stew' });
+    await api('PUT', '/api/plan/2026-11-21', { recipe: 'stew' });
+    type K = { recipes: { id: string; favorite: boolean; made?: string }[]; plan: Record<string, string> };
+
+    expect((await api('DELETE', '/api/recipes/stew')).status).toBe(204);
+    expect((await api('DELETE', '/api/recipes/stew')).status).toBe(404);
+    let k = await get<K>('/api/kitchen');
+    expect(k.recipes.map((r) => r.id)).toEqual(['soup', 'chili']);
+    expect(k.plan).toEqual({});
+
+    // Meanwhile something else was planned on the 21st: that stays
+    await api('PUT', '/api/plan/2026-11-21', { recipe: 'chili' });
+    const body = {
+      recipe: { ...recipe('stew'), favorite: true, made: '2026-11-01' },
+      at: 1,
+      plan: ['2026-11-20', '2026-11-21'],
+    };
+    expect((await api('POST', '/api/recipes/stew/restore', body)).status).toBe(204);
+    // A retried save changes nothing
+    expect((await api('POST', '/api/recipes/stew/restore', body)).status).toBe(204);
+    k = await get<K>('/api/kitchen');
+    expect(k.recipes.map((r) => r.id)).toEqual(['soup', 'stew', 'chili']);
+    expect(k.recipes[1]).toMatchObject({ favorite: true, made: '2026-11-01' });
+    expect(k.plan).toEqual({ '2026-11-20': 'stew', '2026-11-21': 'chili' });
+
+    expect((await api('POST', '/api/recipes/soup/restore', { ...body, at: -1 })).status).toBe(400);
+  });
+
+  test('an edit changes the recipe, and keeps its favorite, "made", place and picture', async () => {
+    await env.DB.batch([env.DB.prepare('DELETE FROM meal_plan'), env.DB.prepare('DELETE FROM recipes')]);
+    const base = {
+      id: 'tacos',
+      title: 'Tacos',
+      emoji: '🌮',
+      tone: 3,
+      tags: ['Dinner'],
+      minutes: 30,
+      servings: 4,
+      ingredients: [{ qty: 1, unit: 'lb', name: 'ground beef' }],
+      steps: ['Brown the beef'],
+    };
+    await api('POST', '/api/recipes', { ...base, id: 'first' });
+    await api('POST', '/api/recipes', base);
+    await api('PATCH', '/api/recipes/tacos', { favorite: true, made: '2026-11-10' });
+    const edited = {
+      ...base,
+      title: 'Fish tacos',
+      tags: ['Dinner', 'Taco Tuesday'],
+      ingredients: [
+        { qty: 1, unit: 'lb', name: 'cod', note: 'cut in strips' },
+        { qty: 8, unit: '', name: 'tortillas' },
+      ],
+      steps: ['Fry the fish', 'Fill the tortillas'],
+      notes: 'Lime on the side',
+      favorite: false,
+    };
+    expect((await api('PUT', '/api/recipes/tacos', edited)).status).toBe(204);
+    expect((await api('PUT', '/api/recipes/nope-nope', { ...edited, id: 'nope-nope' })).status).toBe(404);
+    expect((await api('PUT', '/api/recipes/tacos', { ...edited, id: 'other' })).status).toBe(400);
+    const k = await get<{ recipes: Record<string, unknown>[] }>('/api/kitchen');
+    expect(k.recipes.map((r) => r.id)).toEqual(['first', 'tacos']);
+    expect(k.recipes[1]).toEqual({ ...edited, favorite: true, made: '2026-11-10' });
+  });
+
+  test('a recipe picture: added, served, replaced, removed, and kept through Undo', async () => {
+    const put = (id: string, body: BodyInit, type = 'image/jpeg') =>
+      SELF.fetch(`${ORIGIN}/api/recipes/${id}/image`, {
+        method: 'PUT',
+        headers: { Cookie: cookie, Origin: ORIGIN, 'Content-Type': type },
+        body,
+      });
+    const media = (url: string) => SELF.fetch(ORIGIN + url, { headers: { Cookie: cookie } });
+    const image = async () =>
+      (await get<{ recipes: { id: string; image?: string }[] }>('/api/kitchen')).recipes.find((r) => r.id === 'tacos')
+        ?.image;
+
+    expect((await put('tacos', 'not a picture', 'text/plain')).status).toBe(400);
+    expect((await put('no-such-recipe', new Uint8Array([1]))).status).toBe(404);
+    const first = await put('tacos', new Uint8Array([0xff, 0xd8, 1, 2, 3]));
+    expect(first.status).toBe(200);
+    const v1 = ((await first.json()) as { image: string }).image;
+    expect(await image()).toBe(v1);
+    const served = await media(`/media/recipes/tacos/${v1}`);
+    expect(served.status).toBe(200);
+    expect(served.headers.get('Content-Type')).toBe('image/jpeg');
+    expect(served.headers.get('Cache-Control')).toContain('immutable');
+    expect([...new Uint8Array(await served.arrayBuffer())]).toEqual([0xff, 0xd8, 1, 2, 3]);
+    // Pictures are private, like photos
+    expect((await SELF.fetch(`${ORIGIN}/media/recipes/tacos/${v1}`)).status).toBe(401);
+
+    // A new picture replaces the old, which is deleted
+    const v2 = ((await (await put('tacos', new Uint8Array([0xff, 0xd8, 9]))).json()) as { image: string }).image;
+    expect(v2).not.toBe(v1);
+    expect((await media(`/media/recipes/tacos/${v1}`)).status).toBe(404);
+
+    // Deleted and brought back: the picture comes back with it
+    const recipe = (await get<{ recipes: { id: string }[] }>('/api/kitchen')).recipes.find((r) => r.id === 'tacos');
+    expect((await api('DELETE', '/api/recipes/tacos')).status).toBe(204);
+    expect((await api('POST', '/api/recipes/tacos/restore', { recipe, at: 1, plan: [] })).status).toBe(204);
+    expect(await image()).toBe(v2);
+
+    // Back to the emoji
+    expect((await api('DELETE', '/api/recipes/tacos/image')).status).toBe(204);
+    expect(await image()).toBeUndefined();
+    expect((await media(`/media/recipes/tacos/${v2}`)).status).toBe(404);
   });
 });
 

@@ -81,6 +81,8 @@
 .planRow :global(.chip) { display: flex; align-items: center; gap: 6px; }
 .replaces { font-size: var(--fs-sm); }
 .isOnBtn { background: var(--ink); color: var(--on-ink); }
+/* Delete sits apart from the other actions, at the left */
+.delete { margin-right: auto; color: var(--alert); }
 
 /* ---------------------------------------------------------------- cook mode */
 .cookSheet {

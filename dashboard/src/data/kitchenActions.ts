@@ -11,7 +11,7 @@ import { categorize } from './select';
 import { guessPlace, type Place } from './kitchen';
 import { core, foodKey, setTaught } from './names';
 
-import { patch } from '../lib/list';
+import { insertAt, patch } from '../lib/list';
 
 const set = dataStore.set;
 
@@ -19,6 +19,74 @@ const set = dataStore.set;
 export function addRecipe(r: Recipe): void {
   set((d) => ({ ...d, recipes: [...d.recipes, r] }));
   saveKitchen(() => api.addRecipe(r));
+}
+
+/** An edit from the recipe form. Its favorite, "made" and picture stay as they are. */
+export function updateRecipe(r: Recipe): void {
+  set((d) => ({
+    ...d,
+    recipes: d.recipes.map((x) =>
+      x.id === r.id
+        ? {
+            ...r,
+            favorite: x.favorite,
+            ...(x.made ? { made: x.made } : {}),
+            ...(x.image ? { image: x.image } : {}),
+          }
+        : x,
+    ),
+  }));
+  saveKitchen(() => api.saveRecipe(r));
+}
+
+/**
+ * A recipe's picture from the form: a resized image to upload, or null to go back to the emoji. It's
+ * saved after any earlier kitchen changes, so a recipe that's new is on the server first, and the
+ * picture shows once it's uploaded.
+ */
+export function setRecipeImage(id: string, image: Blob | null): void {
+  if (!image) {
+    set((d) => ({
+      ...d,
+      recipes: d.recipes.map((x) => {
+        if (x.id !== id) return x;
+        const { image: _gone, ...rest } = x;
+        return rest;
+      }),
+    }));
+    saveKitchen(() => api.clearRecipeImage(id));
+    return;
+  }
+  saveKitchen(async () => {
+    const { image: version } = await api.setRecipeImage(id, image);
+    set((d) => ({ ...d, recipes: patch(d.recipes, id, { image: version }) }));
+  });
+}
+
+/**
+ * Remove a recipe, and take it off the days it was planned for. Returns how to undo that: it comes
+ * back where it was in the list, favorite and all, on the planned days nothing else has taken since.
+ */
+export function deleteRecipe(id: string): (() => void) | null {
+  const { recipes, mealPlan } = dataStore.get();
+  const at = recipes.findIndex((r) => r.id === id);
+  if (at < 0) return null;
+  const recipe = recipes[at];
+  const plan = Object.keys(mealPlan).filter((day) => mealPlan[day] === id);
+  set((d) => ({
+    ...d,
+    recipes: d.recipes.filter((r) => r.id !== id),
+    mealPlan: Object.fromEntries(Object.entries(d.mealPlan).filter(([, r]) => r !== id)),
+  }));
+  saveKitchen(() => api.deleteRecipe(id));
+  return () => {
+    set((d) => {
+      const back = { ...d.mealPlan };
+      for (const day of plan) back[day] ??= id;
+      return { ...d, recipes: insertAt(d.recipes, recipe, at), mealPlan: back };
+    });
+    saveKitchen(() => api.restoreRecipe(recipe, at, plan));
+  };
 }
 
 export function toggleFavorite(id: string): void {

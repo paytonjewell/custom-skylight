@@ -1,0 +1,5 @@
+/* The tiles dim emoji in some themes (--emoji-filter); a photo stays as it is. Doubled to win over the
+   tile's own class, whichever stylesheet loads last. */
+.hasImage.hasImage { filter: none; overflow: hidden; }
+.fill { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
+.inline { display: inline-block; width: 1.15em; height: 1.15em; object-fit: cover; border-radius: 0.25em; vertical-align: -0.2em; }

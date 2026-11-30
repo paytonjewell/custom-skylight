@@ -18,6 +18,7 @@ import type {
   PushInfo,
   AppRelease,
   Recipe,
+  RecipeImage,
   Task,
   TaskDone,
   TasksInfo,
@@ -60,6 +61,20 @@ export const api = {
   importRecipe: async (url: string): Promise<ImportedRecipe> =>
     (await send('POST', '/api/recipes/import', { url })).json(),
   editRecipe: (id: string, p: { favorite?: boolean; made?: string | null }) => send('PATCH', `/api/recipes/${id}`, p),
+  /** An edit: the whole recipe (its favorite, "made" and picture aren't changed by this) */
+  saveRecipe: (r: Recipe) => send('PUT', `/api/recipes/${r.id}`, r),
+  setRecipeImage: async (id: string, image: Blob): Promise<RecipeImage> =>
+    (
+      await call(`/api/recipes/${id}/image`, { method: 'PUT', headers: { 'Content-Type': image.type }, body: image })
+    ).json(),
+  clearRecipeImage: (id: string) => send('DELETE', `/api/recipes/${id}/image`),
+  /** The picture at a link, fetched by the Worker (worker/recipeImport.ts); throws with a message saying why not */
+  imageFromLink: async (url: string): Promise<Blob> =>
+    (await send('POST', '/api/recipes/image-from-link', { url })).blob(),
+  deleteRecipe: (id: string) => send('DELETE', `/api/recipes/${id}`),
+  /** Undo a delete: back at index `at`, planned again for the `plan` days still free */
+  restoreRecipe: (recipe: Recipe, at: number, plan: string[]) =>
+    send('POST', `/api/recipes/${recipe.id}/restore`, { recipe, at, plan }),
   setPlan: (day: string, recipe: string) => send('PUT', `/api/plan/${day}`, { recipe }),
   clearPlan: (day: string) => send('DELETE', `/api/plan/${day}`),
   addInventory: (i: InventoryItem) => send('POST', '/api/inventory', i),

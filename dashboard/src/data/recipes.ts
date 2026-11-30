@@ -41,6 +41,21 @@ export function amount(i: Ingredient, factor = 1): string {
   return i.unit ? `${q} ${i.unit}` : q;
 }
 
+/**
+ * An ingredient as a line for the recipe form, which parseIngredient reads back as the same thing. Not
+ * amount(): that rounds for reading (to kitchen fractions, eggs to whole ones), and an edit mustn't
+ * change the amounts. Pantry and Optional are kept by the form, not in the line.
+ */
+export function ingredientLine(i: Ingredient): string {
+  let q = '';
+  if (i.qty !== null) {
+    const nice = formatQty(i.qty);
+    // A fraction when it reads back exactly; otherwise the number as it is (1.25)
+    q = readQty(nice).qty === i.qty ? nice : String(i.qty);
+  }
+  return [q, i.unit, i.name].filter(Boolean).join(' ') + (i.note ? ', ' + i.note : '');
+}
+
 /** An ingredient's name as written with its amount: one of a counted thing is singular ("1 egg") */
 export function nameFor(i: Ingredient, factor = 1): string {
   if (i.unit || i.qty === null || (i.qty >= 1 ? Math.round(i.qty * factor) : i.qty * factor) > 1) return i.name;

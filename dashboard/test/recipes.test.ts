@@ -6,6 +6,8 @@ import {
   nameFor,
   filterRecipes,
   formatQty,
+  ingredientLine,
+  parseIngredient,
   plannedFor,
   shoppingFor,
   stepSeconds,
@@ -14,6 +16,24 @@ import {
 } from '../src/data/recipes.ts';
 import { SAMPLE_RECIPES } from './fixtures/recipes.ts';
 import type { Grocery } from '../src/data/types.ts';
+
+test('an ingredient written out for editing reads back the same, amounts exactly', () => {
+  const same = (i: Parameters<typeof ingredientLine>[0]) => {
+    const { pantry: _p, optional: _o, ...back } = parseIngredient(ingredientLine(i)) ?? { name: '' };
+    const { pantry: _q, optional: _r, ...want } = i;
+    assert.deepEqual(back, want, ingredientLine(i));
+  };
+  // Recipes' ingredients all came through parseIngredient (the form, imports), so start from its reading
+  // (the fixtures are hand-written: "diced tomatoes" would be read as tomatoes, diced)
+  for (const r of SAMPLE_RECIPES) for (const i of r.ingredients) same(parseIngredient(ingredientLine(i)) ?? i);
+  // Ones amount() would round for reading
+  same({ qty: 1.25, unit: 'cups', name: 'milk' });
+  same({ qty: 12.5, unit: 'oz', name: 'pasta' });
+  same({ qty: 1.5, unit: '', name: 'eggs' });
+  same({ qty: 0.333, unit: 'cup', name: 'sugar' });
+  same({ qty: null, unit: '', name: 'salt', note: 'kosher' });
+  assert.equal(ingredientLine({ qty: 1.5, unit: 'cups', name: 'flour', note: 'sifted' }), '1½ cups flour, sifted');
+});
 
 test('amounts read like a recipe card', () => {
   assert.equal(formatQty(1.5), '1½');

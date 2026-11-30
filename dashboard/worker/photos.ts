@@ -113,8 +113,13 @@ export async function reorderPhotos(req: Request, env: Env): Promise<Response> {
 }
 
 /** GET /media/:id/(full|thumb) — private and immutable (an id's image never changes) */
-export async function servePhoto(req: Request, env: Env, id: string, size: 'full' | 'thumb'): Promise<Response> {
-  const obj = await env.PHOTOS.get(key(id, size), { onlyIf: req.headers });
+export function servePhoto(req: Request, env: Env, id: string, size: 'full' | 'thumb'): Promise<Response> {
+  return serveImmutable(req, env, key(id, size));
+}
+
+/** An image from R2 that never changes under its key (photos, recipe pictures), cached for good */
+export async function serveImmutable(req: Request, env: Env, key: string): Promise<Response> {
+  const obj = await env.PHOTOS.get(key, { onlyIf: req.headers });
   if (!obj) return new Response('Not found', { status: 404 });
   const headers = new Headers({ ETag: obj.httpEtag, 'Cache-Control': 'private, max-age=31536000, immutable' });
   obj.writeHttpMetadata(headers);

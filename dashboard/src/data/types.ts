@@ -251,6 +251,8 @@ export interface Recipe {
   made?: string;
   /** The web page it was imported from */
   source?: string;
+  /** Its own picture, shown instead of the emoji: the image's version (src/views/recipes/RecipeArt.tsx) */
+  image?: string;
 }
 
 /** A photo stored by the Worker (R2 + D1); served at /media/<id>/full and /media/<id>/thumb */
@@ -379,6 +381,11 @@ export interface ImportedRecipe {
 }
 
 /** GET /api/kitchen */
+/** PUT /api/recipes/:id/image: the new picture's version (Recipe.image) */
+export interface RecipeImage {
+  image: string;
+}
+
 export interface KitchenInfo {
   recipes: Recipe[];
   plan: Record<string, string>;

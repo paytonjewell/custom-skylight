@@ -2,12 +2,13 @@
 // hand (D1: recipes, meal_plan, inventory, inventory_names). Shared by every screen; the app changes
 // its copy at once and saves here in the background (src/data/kitchenSync.ts).
 
-import type { Ingredient, InventoryItem, KitchenInfo, Recipe } from '../src/data/types';
+import type { Ingredient, InventoryItem, KitchenInfo, Recipe, RecipeImage } from '../src/data/types';
 import { PLACES } from '../src/data/kitchen';
 import { isDay } from '../src/lib/repeat';
 import { bad, done, json, notFound, now, pathParts, readJson } from './http';
 import { ID, isId, str } from './validate';
-import { importRecipe } from './recipeImport';
+import { imageFromLink, importRecipe } from './recipeImport';
+import { serveImmutable } from './photos';
 
 const RECIPE_ID = /^[a-z0-9-]{3,40}$/;
 
@@ -25,6 +26,7 @@ interface RecipeRow {
   favorite: number;
   made: string | null;
   source: string;
+  image: string;
 }
 const toRecipe = (r: RecipeRow): Recipe => ({
   id: r.id,
@@ -40,6 +42,7 @@ const toRecipe = (r: RecipeRow): Recipe => ({
   favorite: !!r.favorite,
   ...(r.made ? { made: r.made } : {}),
   ...(r.source ? { source: r.source } : {}),
+  ...(r.image ? { image: r.image } : {}),
 });
 
 /** GET /api/kitchen: recipes, the dinner plan, what's on hand, and where names were last kept */
@@ -63,7 +66,7 @@ async function getKitchen(env: Env): Promise<Response> {
 }
 
 /** A recipe from the app, checked (null if anything's off) */
-export function recipeFields(v: unknown): Omit<Recipe, 'favorite' | 'made'> | null {
+export function recipeFields(v: unknown): Omit<Recipe, 'favorite' | 'made' | 'image'> | null {
   const b = v as Partial<Recipe> | null;
   if (!b || typeof b !== 'object') return null;
   if (typeof b.id !== 'string' || !RECIPE_ID.test(b.id) || !str(b.title, 200) || !b.title.trim() || !str(b.emoji, 16))
@@ -156,6 +159,139 @@ async function editRecipe(req: Request, env: Env, id: string): Promise<Response>
     .bind(...vals, id)
     .run();
   return meta.changes ? done() : notFound('No such recipe');
+}
+
+/**
+ * PUT /api/recipes/:id (the whole recipe): an edit. Only what the recipe form changes is saved; its
+ * favorite, "made", place in the list and picture stay as they are.
+ */
+async function saveRecipe(req: Request, env: Env, id: string): Promise<Response> {
+  const r = recipeFields(await readJson(req));
+  if (!r || r.id !== id) return bad('Expected the recipe');
+  const { meta } = await env.DB.prepare(
+    `UPDATE recipes SET title = ?, emoji = ?, tone = ?, tags = ?, minutes = ?, servings = ?, ingredients = ?, steps = ?,
+       notes = ?, source = ? WHERE id = ?`,
+  )
+    .bind(
+      r.title,
+      r.emoji,
+      r.tone,
+      JSON.stringify(r.tags),
+      r.minutes,
+      r.servings,
+      JSON.stringify(r.ingredients),
+      JSON.stringify(r.steps),
+      r.notes ?? '',
+      r.source ?? '',
+      id,
+    )
+    .run();
+  return meta.changes ? done() : notFound('No such recipe');
+}
+
+// A recipe's picture is in R2 under a version that changes with each new picture, so it can be cached
+// for good. The app resizes it first (src/data/upload.ts), so it's well under the limit.
+const IMAGE_VER = /^[0-9a-f]{12}$/;
+const IMAGE_TYPES = new Set(['image/jpeg', 'image/webp', 'image/png']);
+const MAX_IMAGE = 2 * 1024 * 1024;
+const imageKey = (id: string, ver: string) => `recipes/${id}/${ver}`;
+
+/** PUT /api/recipes/:id/image (the image itself as the body): a new picture, which replaces the old */
+async function setImage(req: Request, env: Env, id: string): Promise<Response> {
+  const type = req.headers.get('Content-Type') ?? '';
+  if (!IMAGE_TYPES.has(type)) return bad('Images must be JPEG, WebP or PNG');
+  if (Number(req.headers.get('Content-Length')) > MAX_IMAGE) return bad('Image too large', 413);
+  const old = await env.DB.prepare('SELECT image FROM recipes WHERE id = ?').bind(id).first<string>('image');
+  if (old == null) return notFound('No such recipe');
+  const body = await req.arrayBuffer();
+  if (!body.byteLength) return bad('Expected an image');
+  if (body.byteLength > MAX_IMAGE) return bad('Image too large', 413);
+  const image = crypto.randomUUID().replace(/-/g, '').slice(0, 12);
+  await env.PHOTOS.put(imageKey(id, image), body, { httpMetadata: { contentType: type } });
+  await env.DB.prepare('UPDATE recipes SET image = ? WHERE id = ?').bind(image, id).run();
+  if (old) await env.PHOTOS.delete(imageKey(id, old));
+  return json<RecipeImage>({ image });
+}
+
+/** DELETE /api/recipes/:id/image: back to the emoji */
+async function clearImage(env: Env, id: string): Promise<Response> {
+  const old = await env.DB.prepare('SELECT image FROM recipes WHERE id = ?').bind(id).first<string>('image');
+  if (old == null) return notFound('No such recipe');
+  if (old) {
+    await env.DB.prepare("UPDATE recipes SET image = '' WHERE id = ?").bind(id).run();
+    await env.PHOTOS.delete(imageKey(id, old));
+  }
+  return done();
+}
+
+/**
+ * DELETE /api/recipes/:id: the recipe, and the dinners it was planned for. Its picture stays in R2 so
+ * Undo (restoreRecipe) can bring it back with it.
+ */
+async function deleteRecipe(env: Env, id: string): Promise<Response> {
+  const [, gone] = await env.DB.batch([
+    env.DB.prepare('DELETE FROM meal_plan WHERE recipe_id = ?').bind(id),
+    env.DB.prepare('DELETE FROM recipes WHERE id = ?').bind(id),
+  ]);
+  return gone.meta.changes ? done() : notFound('No such recipe');
+}
+
+/**
+ * POST /api/recipes/:id/restore ({ recipe, at, plan }): Undo for a delete. The recipe comes back at
+ * index `at` in the list (last, if the list is shorter now), with its favorite and "made", and is
+ * planned again for the `plan` days that nothing else has taken since.
+ */
+async function restoreRecipe(req: Request, env: Env, id: string): Promise<Response> {
+  const b = await readJson<{ recipe?: unknown; at?: unknown; plan?: unknown }>(req);
+  const r = b ? recipeFields(b.recipe) : null;
+  if (!b || !r || r.id !== id) return bad('Expected { recipe, at, plan }');
+  const { favorite, made, image } = b.recipe as Partial<Recipe>;
+  if (favorite !== undefined && typeof favorite !== 'boolean') return bad('Bad favorite');
+  if (made !== undefined && !(typeof made === 'string' && isDay(made))) return bad('Bad made');
+  if (image !== undefined && !(typeof image === 'string' && IMAGE_VER.test(image))) return bad('Bad image');
+  if (typeof b.at !== 'number' || !Number.isInteger(b.at) || b.at < 0) return bad('Bad at');
+  if (!Array.isArray(b.plan) || b.plan.length > 60 || !b.plan.every((d) => typeof d === 'string' && isDay(d)))
+    return bad('Bad plan');
+  const plan = b.plan;
+  // Restored twice (a retried save): it's already back
+  if (await env.DB.prepare('SELECT 1 FROM recipes WHERE id = ?').bind(id).first()) return done();
+  // It takes the place of the recipe now at `at`, which moves down along with the rest
+  const there = await env.DB.prepare('SELECT position FROM recipes ORDER BY position LIMIT 1 OFFSET ?')
+    .bind(b.at)
+    .first<number>('position');
+  // Its picture, if it's still there
+  const keep = image && (await env.PHOTOS.head(imageKey(id, image))) ? image : '';
+  await env.DB.batch([
+    ...(there != null
+      ? [env.DB.prepare('UPDATE recipes SET position = position + 1 WHERE position >= ?').bind(there)]
+      : []),
+    env.DB.prepare(
+      `INSERT INTO recipes (id, title, emoji, tone, tags, minutes, servings, ingredients, steps, notes, source, favorite, made, image, position, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, COALESCE(?, (SELECT COALESCE(MAX(position), 0) + 1 FROM recipes)), ?)`,
+    ).bind(
+      r.id,
+      r.title,
+      r.emoji,
+      r.tone,
+      JSON.stringify(r.tags),
+      r.minutes,
+      r.servings,
+      JSON.stringify(r.ingredients),
+      JSON.stringify(r.steps),
+      r.notes ?? '',
+      r.source ?? '',
+      favorite ? 1 : 0,
+      made ?? null,
+      keep,
+      there ?? null,
+      now(),
+    ),
+    // (WHERE true: SQLite needs it to tell the ON CONFLICT apart from a join)
+    env.DB.prepare(
+      'INSERT INTO meal_plan (day, recipe_id) SELECT value, ? FROM json_each(?) WHERE true ON CONFLICT(day) DO NOTHING',
+    ).bind(id, JSON.stringify(plan)),
+  ]);
+  return done();
 }
 
 /** PUT /api/plan/:day ({ recipe }) and DELETE /api/plan/:day */
@@ -270,13 +406,24 @@ async function unteach(req: Request, env: Env): Promise<Response> {
   return done();
 }
 
-/** /api/kitchen, /api/recipes…, /api/plan…, /api/inventory…, /api/aliases */
+/** /api/kitchen, /api/recipes…, /api/plan…, /api/inventory…, /api/aliases, and recipe pictures (/media/recipes/…) */
 export async function kitchenRoute(req: Request, env: Env, path: string, m: string): Promise<Response | null> {
   if (path === '/api/kitchen' && m === 'GET') return getKitchen(env);
   if (path === '/api/recipes' && m === 'POST') return addRecipe(req, env);
   if (path === '/api/recipes/import' && m === 'POST') return importRecipe(req);
+  if (path === '/api/recipes/image-from-link' && m === 'POST') return imageFromLink(req);
   const [recipe] = pathParts(path, '/api/recipes/*', (p) => RECIPE_ID.test(p)) ?? [];
   if (recipe && m === 'PATCH') return editRecipe(req, env, recipe);
+  if (recipe && m === 'PUT') return saveRecipe(req, env, recipe);
+  const [pictured] = pathParts(path, '/api/recipes/*/image', (p) => RECIPE_ID.test(p)) ?? [];
+  if (pictured && m === 'PUT') return setImage(req, env, pictured);
+  if (pictured && m === 'DELETE') return clearImage(env, pictured);
+  const [shown, ver] =
+    pathParts(path, '/media/recipes/*/*', (p, i) => (i ? IMAGE_VER.test(p) : RECIPE_ID.test(p))) ?? [];
+  if (ver && (m === 'GET' || m === 'HEAD')) return serveImmutable(req, env, imageKey(shown, ver));
+  if (recipe && m === 'DELETE') return deleteRecipe(env, recipe);
+  const [restored] = pathParts(path, '/api/recipes/*/restore', (p) => RECIPE_ID.test(p)) ?? [];
+  if (restored && m === 'POST') return restoreRecipe(req, env, restored);
   const [day] = pathParts(path, '/api/plan/*', isDay) ?? [];
   if (day && m === 'PUT') return setPlan(req, env, day);
   if (day && m === 'DELETE') return clearPlan(env, day);
