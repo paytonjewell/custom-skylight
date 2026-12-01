@@ -10,6 +10,7 @@
 }
 .toast {
   pointer-events: auto;
+  touch-action: none; /* swiped away (useSwipeAway) */
   min-height: 64px; max-width: 760px; padding: 0 8px 0 22px;
   display: flex; align-items: center; gap: 12px;
   background: var(--toast); color: #fff; border-radius: 16px;

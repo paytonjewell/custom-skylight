@@ -14,7 +14,7 @@ export interface SheetSpec {
   cls?: string;
   onClose?: () => void;
 }
-interface ToastSpec {
+export interface ToastSpec {
   id: number;
   content: ReactNode;
   icon?: IconName;

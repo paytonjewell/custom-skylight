@@ -1,9 +1,10 @@
 // Layers above the screens: pop-up sheets, toasts, the idle photo frame and the sleep screen.
 import { useEffect, useRef, type CSSProperties, type RefObject } from 'react';
 import { Icon } from '../ui/Icon';
+import { useSwipeAway } from '../ui/useSwipeAway';
 import { PhotoFrame } from '../views/PhotoFrame';
 import { useSwipeNav, type SlideshowHandle } from '../views/Slideshow';
-import { closeSheet, dismissToast, setMode, useUI } from './ui';
+import { closeSheet, dismissToast, setMode, useUI, type ToastSpec } from './ui';
 import { isPhone } from './layout';
 import css from './Overlays.module.css';
 
@@ -125,33 +126,38 @@ function useDragToClose(
   }, [box, scrim, id]);
 }
 
-/** One toast at a time, optionally with Undo */
+/** One toast at a time, optionally with Undo. Swipe it sideways or down to put it away early. */
 export function Toasts() {
   const t = useUI((s) => s.toast);
+  return (
+    <div className={css.toasts} aria-live="polite">
+      {t && <Toast key={t.id} t={t} />}
+    </div>
+  );
+}
+
+/** Keyed by its toast, so one that goes mid-swipe takes the swipe with it */
+function Toast({ t }: { t: ToastSpec }) {
   useEffect(() => {
-    if (!t) return;
     const timer = setTimeout(() => dismissToast(t.id), t.ms);
     return () => clearTimeout(timer);
   }, [t]);
+  const swipe = useSwipeAway(() => dismissToast(t.id));
   return (
-    <div className={css.toasts} aria-live="polite">
-      {t && (
-        <div key={t.id} className={css.toast + ' ' + css.isIn} style={{ '--ms': t.ms + 'ms' } as CSSProperties}>
-          {t.icon && <Icon name={t.icon} size={26} />}
-          <span className={css.msg}>{t.content}</span>
-          {t.undo && (
-            <button
-              className={css.undo}
-              onClick={() => {
-                t.undo?.();
-                dismissToast(t.id);
-              }}
-            >
-              <Icon name="undo" size={22} />
-              Undo
-            </button>
-          )}
-        </div>
+    <div className={css.toast + ' ' + css.isIn} style={{ '--ms': t.ms + 'ms' } as CSSProperties} {...swipe}>
+      {t.icon && <Icon name={t.icon} size={26} />}
+      <span className={css.msg}>{t.content}</span>
+      {t.undo && (
+        <button
+          className={css.undo}
+          onClick={() => {
+            t.undo?.();
+            dismissToast(t.id);
+          }}
+        >
+          <Icon name="undo" size={22} />
+          Undo
+        </button>
       )}
     </div>
   );
