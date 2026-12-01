@@ -4,7 +4,15 @@
 // result opens its own sheet, or its list at that item. The add buttons use what's typed too.
 // With a keyboard: arrows move through the results, Enter opens one (from the field, the first).
 import { useDeferredValue, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
-import { matchScore, search, searchIndex, searchText, type Found, type SearchData } from '../../data/search';
+import {
+  closeScore,
+  matchScore,
+  search,
+  searchIndex,
+  searchText,
+  type Found,
+  type SearchData,
+} from '../../data/search';
 import { evLabel, laneName, taskLanes } from '../../data/select';
 import { dataStore, useData } from '../../data/store';
 import type { Data, Recipe } from '../../data/types';
@@ -169,7 +177,7 @@ function Search() {
   const places = placesFor(data);
   // The field always keeps up with typing; the results follow when there's time (the frame is slow)
   const shownText = useDeferredValue(text.trim());
-  const groups = resultsFor(shownText, index, places);
+  const { groups, close } = resultsFor(shownText, index, places);
 
   const typed = text.trim();
   const adds = /^https?:\/\/\S+$/i.test(typed) ? ADD_FROM_LINK : QUICK_ADDS;
@@ -204,7 +212,7 @@ function Search() {
               if (e.key !== 'Enter' || e.nativeEvent.isComposing) return;
               // On a touch screen it puts the keyboard away, to see the results
               if (!matchMedia('(pointer: fine)').matches) return e.currentTarget.blur();
-              const first = resultsFor(typed, index, places)[0]?.found[0];
+              const first = resultsFor(typed, index, places).groups[0]?.found[0];
               if (first) openResult(first);
             }}
           />
@@ -248,6 +256,11 @@ function Search() {
 
       {/* Scrolling the results puts the on-screen keyboard away, to see more of them */}
       <div className={css.results} onTouchMove={() => input.current?.blur()}>
+        {close && groups.length > 0 && (
+          <p className={css.close}>
+            No exact matches. <b>Did you mean…</b>
+          </p>
+        )}
         {groups.map(({ kind, found }) => {
           const shown = all.text === shownText && all.kinds.includes(kind) ? found : found.slice(0, SHOWN);
           return (
@@ -309,24 +322,30 @@ function Search() {
   );
 }
 
+interface Results {
+  groups: { kind: Result['kind']; score: number; found: Result[] }[];
+  /** Nothing matched as typed: these are what it might have been with a typo */
+  close: boolean;
+}
+
 /** What's found for `text`, by kind, the best match first: places to go as well as everything in the index */
-function resultsFor(
-  text: string,
-  index: ReturnType<typeof searchIndex>,
-  places: Place[],
-): { kind: Result['kind']; score: number; found: Result[] }[] {
+function resultsFor(text: string, index: ReturnType<typeof searchIndex>, places: Place[]): Results {
   const q = searchText(text);
-  const hits = places
-    .flatMap((item) => {
-      const score = matchScore(q, searchText(item.label), searchText(item.words ?? ''));
-      return score === null ? [] : [{ item, score }];
-    })
-    .sort((a, b) => a.score - b.score);
-  const found = hits.map(({ item }): Result => ({ kind: 'place', item }));
-  return [
-    ...(hits.length ? [{ kind: 'place' as const, score: hits[0].score, found }] : []),
-    ...search(index, text),
-  ].sort((a, b) => a.score - b.score);
+  const find = (match: typeof matchScore): Results['groups'] => {
+    const hits = places
+      .flatMap((item) => {
+        const score = match(q, searchText(item.label), searchText(item.words ?? ''));
+        return score === null ? [] : [{ item, score }];
+      })
+      .sort((a, b) => a.score - b.score);
+    const found = hits.map(({ item }): Result => ({ kind: 'place', item }));
+    return [
+      ...(hits.length ? [{ kind: 'place' as const, score: hits[0].score, found }] : []),
+      ...search(index, text, match),
+    ].sort((a, b) => a.score - b.score);
+  };
+  const groups = find(matchScore);
+  return groups.length ? { groups, close: false } : { groups: find(closeScore), close: true };
 }
 
 /** "Today", "Friday" (this coming week), "Fri, Dec 18", "Mon, Jan 4, 2027" */

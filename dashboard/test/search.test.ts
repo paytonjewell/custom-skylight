@@ -1,7 +1,15 @@
 // Tests for search (src/data/search.ts): matching, ranking and what each kind is found by
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
-import { matchScore, search, searchIndex, searchText, type Found, type SearchData } from '../src/data/search.ts';
+import {
+  closeScore,
+  matchScore,
+  search,
+  searchIndex,
+  searchText,
+  type Found,
+  type SearchData,
+} from '../src/data/search.ts';
 import type { CalEvent, Person, Task } from '../src/data/types.ts';
 import { SAMPLE_RECIPES } from './fixtures/recipes.ts';
 
@@ -159,4 +167,36 @@ test('the news comes after everything else', () => {
     { id: 'n1', topic: 'top', source: 'Paper', title: 'Taco', summary: '', link: '', img: null, published: '' },
   ];
   assert.deepEqual(ids({ news, tasks: [task('t1', 'Plan taco party')] }, 'taco'), ['t1', 'n1']);
+});
+
+test('one typo in a word is close: a letter wrong, missing, extra or swapped, even the first', () => {
+  const close = (typed: string, title: string, extra = '') => closeScore(typed, title, extra) !== null;
+  for (const typed of ['chixken', 'chiken', 'chiccken', 'chickne', 'hcicken', 'vhicken', 'chickenn', 'chikc'])
+    assert.ok(close(typed, 'baked chicken'), typed);
+  // Each word can have one, or be right (the other text too, but only as typed)
+  assert.ok(close('chocolat cokies', 'chocolate chip cookies'));
+  assert.ok(close('chiken dinner', 'chicken bake', 'dinner'));
+  assert.ok(!close('chiken dinnre', 'chicken bake', 'dinner'));
+  // Two typos, or a typo past the start of a word
+  assert.ok(!close('chkne', 'chicken'));
+  assert.ok(!close('cihkcen', 'chicken'));
+  assert.ok(!close('bsket', 'wastebasket'));
+  // Four letters: only missing or swapped. Fewer, or with a number: exactly as typed.
+  assert.ok(close('mlik', 'milk'));
+  assert.ok(close('brea', 'bread'));
+  assert.ok(close('bred', 'bread'));
+  assert.ok(!close('silk', 'milk'));
+  assert.ok(!close('mlk', 'milk'));
+  assert.ok(!close('2026x', '2026'));
+  assert.ok(!close('', 'milk'));
+});
+
+test('typos are found when asked for, ranked as usual within a kind', () => {
+  const events = [event('past', 'Dentist', -2), event('later', 'Dentist', 20), event('soon', 'Dentist', 3)];
+  const index = searchIndex({ ...base, events, tasks: [task('t1', 'Call dentist')] }, NOW);
+  assert.deepEqual(search(index, 'dentsit'), []);
+  assert.deepEqual(
+    search(index, 'dentsit', closeScore).map((g) => g.found.map((f) => f.item.id)),
+    [['soon', 'later', 'past'], ['t1']],
+  );
 });

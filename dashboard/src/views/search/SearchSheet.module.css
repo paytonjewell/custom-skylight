@@ -72,6 +72,9 @@
 
   :global(.phone) & { overflow: visible; padding: 0 4px 16px; }
 }
+/* Only near misses were found */
+.close { padding: 18px 12px 0; font-size: var(--fs-sm); color: var(--mute); }
+.close b { font-weight: 500; color: var(--ink); }
 .groupHead { padding: 18px 12px 8px; }
 .places { padding: 0 12px; }
 .row {

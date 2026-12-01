@@ -75,6 +75,34 @@ export function matchScore(typed: string, title: string, extra = ''): number | n
   return words.every((w) => inTitle(w) || startsWord(extra, w)) ? 4 : null;
 }
 
+/**
+ * `typed` is the start of `word` with one letter wrong, missing, extra or swapped with the next. Short
+ * ones would match too much: under four letters there's no typo to find, and with four, only a missing
+ * letter or a swap. Numbers have to be right.
+ */
+function oneTypo(typed: string, word: string): boolean {
+  if (typed.length < 4 || /\d/.test(typed)) return false;
+  // One typo is wherever they first differ, so what comes after it has to match
+  let i = 0;
+  while (i < typed.length && typed[i] === word[i]) i++;
+  const missing = word.startsWith(typed.slice(i), i + 1);
+  const swapped = typed[i] === word[i + 1] && typed[i + 1] === word[i] && word.startsWith(typed.slice(i + 2), i + 2);
+  if (missing || swapped || typed.length === 4) return missing || swapped;
+  const rest = typed.slice(i + 1);
+  return word.startsWith(rest, i + 1) || word.startsWith(rest, i); // wrong, or extra
+}
+
+/**
+ * matchScore, allowing a typo in each word of the title ("chiken" finds "Chicken"). For when nothing
+ * matches as typed: mixed in with real matches, these would mostly get in the way. Always 5 or null.
+ */
+export function closeScore(typed: string, title: string, extra = ''): number | null {
+  if (!typed) return null;
+  const words = title.split(' ');
+  const found = (w: string) => startsWord(title, w) || startsWord(extra, w) || words.some((x) => oneTypo(w, x));
+  return typed.split(' ').every(found) ? 5 : null;
+}
+
 /** An event's place among its kind: what's on now, then the soonest; past ones latest first */
 function eventOrder(e: CalEvent, now: Date): Pick<Entry, 'old' | 'order'> {
   const old = e.end <= now;
@@ -154,11 +182,11 @@ export interface FoundGroup {
   score: number;
 }
 
-/** Everything matching what's typed, by kind: the kind with the best match first */
-export function search(index: Entry[], typed: string): FoundGroup[] {
+/** Everything matching what's typed, by kind: the kind with the best match first. `match`: or closeScore. */
+export function search(index: Entry[], typed: string, match = matchScore): FoundGroup[] {
   const q = searchText(typed);
   const hits = index.flatMap((entry) => {
-    const score = matchScore(q, entry.title, entry.extra);
+    const score = match(q, entry.title, entry.extra);
     return score === null ? [] : [{ entry, score }];
   });
   hits.sort(
