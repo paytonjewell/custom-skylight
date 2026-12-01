@@ -167,7 +167,7 @@ export interface Checklist {
   id: string;
   title: string;
   emoji: string;
-  /** In display order (people drag to rearrange) */
+  /** In the order people drag them into; shown with checked items last in their section (doneLast) */
   items: ListItem[];
 }
 

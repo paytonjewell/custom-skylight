@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react';
 import type { Checklist } from '../../data/types';
 import { dataStore, useData } from '../../data/store';
 import { addList, deleteList, reorderLists } from '../../data/actions';
+import { doneLast } from '../../data/select';
 import { useListStatus } from '../../data/listSync';
 import { useGroceryStatus } from '../../data/grocerySync';
 import { createStore, useStore } from '../../lib/store';
@@ -144,12 +145,14 @@ function CardBody({ l }: { l: Checklist }) {
       <span className={css.title + ' serif'}>{l.title || 'Untitled list'}</span>
       <span className="label">{lines.length ? `${done} of ${lines.length} done` : 'Empty'}</span>
       <ul className={css.preview}>
-        {l.items.slice(0, 7).map((i) => (
-          <li key={i.id} className={i.heading ? css.previewHeading : i.done ? css.previewDone : ''}>
-            {!i.heading && <i />}
-            {i.text}
-          </li>
-        ))}
+        {doneLast(l.items)
+          .slice(0, 7)
+          .map((i) => (
+            <li key={i.id} className={i.heading ? css.previewHeading : i.done ? css.previewDone : ''}>
+              {!i.heading && <i />}
+              {i.text}
+            </li>
+          ))}
       </ul>
       {lines.length > 0 && (
         <span className={css.bar}>

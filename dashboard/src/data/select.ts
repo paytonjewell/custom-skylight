@@ -2,7 +2,7 @@
 import { addDays, atTime, dayStart, daysBetween } from '../lib/dates';
 import { OTHER } from './grocery';
 import { fmt } from '../lib/fmt';
-import type { CalEvent, Data, Person, Verse, Weather, WxCond } from './types';
+import type { CalEvent, Data, ListItem, Person, Verse, Weather, WxCond } from './types';
 
 // What each helper reads, so a component can subscribe to just that (see useData, src/data/store.ts)
 export type PeopleData = Pick<Data, 'people' | 'family'>;
@@ -248,6 +248,24 @@ export function categorize(d: Omit<GroceryNameData, 'usuals'>, name: string): st
 }
 export const findGrocery = (d: Pick<Data, 'groceries'>, name: string, done: boolean) =>
   d.groceries.find((g) => g.done === done && g.name.toLowerCase() === name.toLowerCase());
+
+// ------------------------------------------------------------ lists
+/**
+ * A list's items as they're shown: in each section (the items under a heading, or above the first
+ * one), checked items come last. Only the display changes, not the saved order, so unchecking an item
+ * puts it back where it was.
+ */
+export function doneLast(items: ListItem[]): ListItem[] {
+  const out: ListItem[] = [];
+  let done: ListItem[] = [];
+  for (const i of items) {
+    if (i.heading) {
+      out.push(...done, i);
+      done = [];
+    } else (i.done ? done : out).push(i);
+  }
+  return [...out, ...done];
+}
 
 // ------------------------------------------------------------ verse of the day
 /** Today's verse (from Bible Gateway), or a built-in one if it couldn't be loaded */

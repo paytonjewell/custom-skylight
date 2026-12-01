@@ -50,6 +50,7 @@
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
+  overflow-anchor: none; /* don't scroll along with a checked item as it moves down */
   padding-bottom: 110px;
   display: flex;
   flex-direction: column;

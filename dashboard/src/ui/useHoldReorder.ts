@@ -36,6 +36,12 @@ export function reconcile(order: string[], ids: string[]): string[] {
   return next;
 }
 
+/**
+ * Make the browser apply the styles set so far, so the next ones animate from them. It's outside the
+ * hook because React Compiler drops a read there whose value isn't used.
+ */
+const commitStyles = () => void document.body.offsetWidth;
+
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /**
@@ -123,7 +129,7 @@ export function useHoldReorder({
       if (Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5) moved.push([el, dx, dy]);
     }
     for (const [el, dx, dy] of moved) el.style.transform = `translate(${dx}px, ${dy}px)`;
-    void document.body.offsetWidth; // commit the starting positions before animating
+    commitStyles(); // the starting positions, before animating
     for (const [el] of moved) {
       el.style.transition = GLIDE;
       el.style.transform = '';
@@ -250,6 +256,8 @@ export function useHoldReorder({
     /** Item order to render (live while dragging) */
     order: order ?? ids,
     ghost,
+    /** Call just before a change that moves items some other way, so they glide to their new places too */
+    glide: snapshot,
     /** Where to draw the copy of the lifted item, in `container` (absolutely positioned) */
     ghostStyle: ghost ? { left: ghost.x, top: ghost.y, width: ghost.w, height: ghost.h } : undefined,
     /** Spread on each item */

@@ -1,9 +1,11 @@
-// One list from the Lists screen: an editable title, checklist items (tap to check off, hold and drag
-// to rearrange, swipe left to delete, swipe right to edit), and headings that group the items under them (e.g. one per
-// person on a gift list). Adding is on the right, as on the grocery list (at the top on phones).
+// One list from the Lists screen: an editable title, checklist items (tap to check off, which moves
+// them to the bottom of their section; hold and drag to rearrange, swipe left to delete, swipe right
+// to edit), and headings that group the items under them (e.g. one per person on a gift list). Adding
+// is on the right, as on the grocery list (at the top on phones).
 import { useRef, useState } from 'react';
 import type { Checklist, ListItem, Task } from '../../data/types';
 import { useData } from '../../data/store';
+import { doneLast } from '../../data/select';
 import { nextDue } from '../../data/tasks';
 import { dayOf } from '../../lib/repeat';
 import { useNow } from '../../lib/clock';
@@ -52,8 +54,8 @@ export function ChecklistView({ list, onBack }: { list: Checklist; onBack: () =>
   const view = useRef<HTMLDivElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
-  const { order, ghost, ghostStyle, itemProps } = useHoldReorder({
-    ids: list.items.map((i) => i.id),
+  const { order, ghost, glide, ghostStyle, itemProps } = useHoldReorder({
+    ids: doneLast(list.items).map((i) => i.id),
     onCommit: (ids) => reorderListItems(list.id, ids),
     container: view,
     scroller,
@@ -64,16 +66,21 @@ export function ChecklistView({ list, onBack }: { list: Checklist; onBack: () =>
 
   const add = (heading: boolean) => {
     if (!text.trim()) return;
-    addListItem(list.id, text, heading);
+    const { id } = addListItem(list.id, text, heading);
     setText('');
     input.current?.focus();
-    // keep the newest item in view
-    requestAnimationFrame(() =>
-      scroller.current?.scrollTo({
-        top: scroller.current.scrollHeight,
-        behavior: 'smooth',
-      }),
-    );
+    // keep the newest item in view (it may be above its section's checked items)
+    requestAnimationFrame(() => {
+      const box = scroller.current;
+      const row = box?.querySelector<HTMLElement>(`[data-id="${id}"]`);
+      if (box && row) box.scrollTo({ top: row.offsetTop - box.clientHeight / 2, behavior: 'smooth' });
+    });
+  };
+
+  const toggle = (i: ListItem) => {
+    if (i.heading) return;
+    glide();
+    toggleListItem(list.id, i.id);
   };
 
   const remove = (i: ListItem) =>
@@ -172,7 +179,7 @@ export function ChecklistView({ list, onBack }: { list: Checklist; onBack: () =>
                 open={swiped?.id === id ? swiped.side : null}
                 onOpenChange={(side) => setSwiped(side ? { id, side } : null)}
                 // While a row is open, a tap anywhere in the list just closes it
-                onTap={() => (swiped ? setSwiped(null) : !i.heading && toggleListItem(list.id, id))}
+                onTap={() => (swiped ? setSwiped(null) : toggle(i))}
                 onRemove={() => {
                   setSwiped(null);
                   remove(i);
@@ -271,7 +278,7 @@ function Row({
       disabled={lifted || editing}
       className={rowClass(i) + (lifted ? ' ' + css.isLifted : '')}
       slideClass={slideClass(i)}
-      rowProps={props}
+      rowProps={{ ...props, 'data-id': i.id }}
       // Items have Edit and Remind behind their start, Delete behind their end
       start={[
         editAction(i.text, onEdit),
