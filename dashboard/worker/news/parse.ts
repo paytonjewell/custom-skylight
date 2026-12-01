@@ -1,4 +1,5 @@
 // Turns an RSS 2.0 or Atom feed into plain stories: headline, short summary, link, image, date.
+import { decodeHTMLStrict } from 'entities';
 import { XMLParser } from 'fast-xml-parser';
 import type { Feed } from './feeds';
 
@@ -35,36 +36,9 @@ const attr = (v: unknown, name: string): string =>
   v && typeof v === 'object' ? String((v as Record<string, unknown>)['@_' + name] ?? '') : '';
 const list = (v: unknown): unknown[] => (Array.isArray(v) ? v : v == null ? [] : [v]);
 
-const NAMED: Record<string, string> = {
-  amp: '&',
-  lt: '<',
-  gt: '>',
-  quot: '"',
-  apos: "'",
-  nbsp: ' ',
-  hellip: '…',
-  mdash: '—',
-  ndash: '–',
-  rsquo: '’',
-  lsquo: '‘',
-  rdquo: '”',
-  ldquo: '“',
-  bull: '•',
-  middot: '·',
-  copy: '©',
-  reg: '®',
-  trade: '™',
-};
-/** Decode HTML entities left in feed text (summaries are often HTML inside CDATA) */
-function decode(s: string): string {
-  return s.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e: string) => {
-    if (e[0] === '#') {
-      const n = e[1] === 'x' || e[1] === 'X' ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10);
-      return Number.isFinite(n) ? String.fromCodePoint(n) : m;
-    }
-    return NAMED[e.toLowerCase()] ?? m;
-  });
-}
+// Feed text often still has HTML codes (summaries are HTML inside CDATA). Strict: only ones ending in
+// ";", so an image link's "&copy=2" isn't read as ©.
+const decode = decodeHTMLStrict;
 
 /** HTML → one tidy line of text, cut at a word boundary */
 function plain(html: string, max = 320): string {

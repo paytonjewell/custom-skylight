@@ -89,3 +89,15 @@ test('Google News: the outlet comes from each item, and its summary is dropped',
 test('slim keeps only the first items', () => {
   assert.equal(parseFeed(slim(RSS, 1), feed).length, 1);
 });
+
+test('HTML codes are decoded, a bad one doesn’t lose the feed, and links keep their &s', () => {
+  const item = (title: string, img = '') =>
+    `<item><title>${title}</title><link>https://example.com/a</link>${img && `<enclosure url="${img}" type="image/png"/>`}</item>`;
+  const [cafe, bad] = parseFeed(
+    `<rss><channel>${item('Caf&amp;eacute; &amp;pound;5', 'https://img.example.com/a?id=1&amp;copy=2')}${item('Bad &amp;#99999999; code')}</channel></rss>`,
+    feed,
+  );
+  assert.equal(cafe.title, 'Café £5');
+  assert.equal(cafe.image, 'https://img.example.com/a?id=1&copy=2');
+  assert.equal(bad.title, 'Bad \uFFFD code');
+});

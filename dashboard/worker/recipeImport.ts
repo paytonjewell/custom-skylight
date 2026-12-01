@@ -6,6 +6,7 @@
 // clear answer, and the app offers pasting the recipe's text instead.
 //
 // Also here: fetching a picture from a link for a recipe (imageFromLink), the same careful way.
+import { decodeHTMLStrict } from 'entities';
 import type { ImportedRecipe } from '../src/data/types';
 import { json, readJson } from './http';
 import { NotPublic, fetchPublic, isPublicUrl } from './outbound';
@@ -16,36 +17,9 @@ const TIMEOUT_MS = 10_000;
 
 type Json = unknown;
 
-const ENTITIES: Record<string, string> = {
-  amp: '&',
-  lt: '<',
-  gt: '>',
-  quot: '"',
-  apos: "'",
-  nbsp: ' ',
-  frac12: '½',
-  frac14: '¼',
-  frac34: '¾',
-  deg: '°',
-  ndash: '–',
-  mdash: '—',
-  rsquo: '’',
-  lsquo: '‘',
-  ldquo: '“',
-  rdquo: '”',
-  hellip: '…',
-};
 /** Plain text: no tags or entities, spaces tidied */
 function plain(s: string): string {
-  return s
-    .replace(/<[^>]*>/g, ' ')
-    .replace(/&(#x?[0-9a-f]+|[a-z0-9]+);/gi, (m, e: string) =>
-      e[0] === '#'
-        ? String.fromCodePoint(
-            parseInt(e.slice(e[1] === 'x' || e[1] === 'X' ? 2 : 1), e[1] === 'x' || e[1] === 'X' ? 16 : 10),
-          )
-        : (ENTITIES[e.toLowerCase()] ?? m),
-    )
+  return decodeHTMLStrict(s.replace(/<[^>]*>/g, ' '))
     .replace(/\s+/g, ' ')
     .trim();
 }

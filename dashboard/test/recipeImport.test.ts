@@ -72,3 +72,12 @@ test('a Recipe becomes the form’s fields', () => {
     source: 'https://example.com/cookies',
   });
 });
+
+test('HTML codes in a page’s text are decoded: accents, fractions, and bad ones don’t stop the import', () => {
+  const title = (name: string) => toImported({ name }, '').title;
+  assert.equal(title('Saut&eacute;ed Jalape&ntilde;o &amp; Cr&egrave;me'), 'Sautéed Jalapeño & Crème');
+  assert.equal(title('350&deg;F&nbsp;for &frac12; hour &#8211; &#x1F36A;'), '350°F for ½ hour – 🍪');
+  assert.equal(title('Bad &#99999999; code'), 'Bad \uFFFD code');
+  // Not a code without its semicolon
+  assert.equal(title('Fish &copy chips'), 'Fish &copy chips');
+});
