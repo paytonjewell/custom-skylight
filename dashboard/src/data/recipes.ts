@@ -168,7 +168,15 @@ const UNICODE_FRACTIONS: Record<string, number> = {
   '⅜': 0.375,
   '⅝': 0.625,
   '⅞': 0.875,
+  '⅕': 0.2,
+  '⅖': 0.4,
+  '⅗': 0.6,
+  '⅘': 0.8,
+  '⅙': 1 / 6,
+  '⅚': 5 / 6,
 };
+/** All of them, to go inside a regex's [] */
+const FRACTION = Object.keys(UNICODE_FRACTIONS).join('');
 /** Ways to write a unit → how it's kept */
 const UNITS: Record<string, string> = {
   cup: 'cup',
@@ -239,6 +247,7 @@ const UNITS: Record<string, string> = {
   pints: 'pints',
   gallon: 'gallon',
   gallons: 'gallons',
+  dozen: 'dozen',
 };
 /** Usually in the cupboard: start as "Pantry" (not bought for every recipe) */
 const STAPLES =
@@ -246,13 +255,33 @@ const STAPLES =
 
 /** Words before an ingredient's name that say its size or prep */
 const LEAD =
-  /^(small|medium|large|extra-large|fresh|freshly|shredded|grated|minced|chopped|diced|sliced|cubed|crushed|boneless|skinless|ripe|softened|melted|cold|warm|uncooked|cooked)\s+/i;
+  /^(small|medium|large|extra-large|fresh|freshly|shredded|grated|minced|chopped|diced|sliced|cubed|crushed|boneless|skinless|ripe|softened|melted|cold|warm|uncooked|cooked|bone-in|skin-on)\s+/i;
+
+/** Nothing but those words ("boneless") */
+const onlyLead = (s: string): boolean => {
+  let rest = s.trim() + ' ';
+  for (let m = rest.match(LEAD); m; m = rest.match(LEAD)) rest = rest.slice(m[0].length);
+  return !rest.trim();
+};
+
+/** A number at the start: whole or decimal, a fraction character, "1/2" or "/2", then the rest of a range */
+const QTY = new RegExp(
+  `^(\\d+(?:\\.\\d+)?)?\\s*([${FRACTION}])?(?:\\s*(\\d+)\\/(\\d+)|\\/(\\d+))?(?:\\s*(?:-|–|to)\\s*[\\d${FRACTION}/ ]+)?\\s*`,
+);
+/** "1 and 1/2", "1 & ½": the joining word */
+const AND = new RegExp(`^(\\d+)\\s*(?:and|&)\\s*(?=\\d+\\/\\d|[${FRACTION}])`, 'i');
+/** "15-ounce can", "1 14-oz can", "2 14.5 oz cans": how many, each one's size, and what it comes in */
+const SIZED =
+  /^(?:(\d+)\s+(\d+(?:\.\d+)?[-\s]?)|(\d+(?:\.\d+)?-))(ounces?|oz|pounds?|lbs?|grams?|g|ml)\.?\s+(?=(?:cans?|jars?|packets?|packages?|pkg|box|boxes|bags?|bottles?)\b)/i;
+/** After the unit, the same amount another way ("/ 0.9lb") or more of it ("plus 1 teaspoon") */
+const SECOND = new RegExp(
+  `^(?:\\/|(plus)\\s)\\s*([\\d.${FRACTION}][\\d.\\s/${FRACTION}]*(?:fl oz|[a-z]+))\\.?\\s+`,
+  'i',
+);
 
 /** "1", "1.5", "1/2", "1 1/2", "½", "1½", "2-3" (the first) → a number; with what's left after it */
 function readQty(s: string): { qty: number | null; rest: string } {
-  const m = s.match(
-    /^(\d+(?:\.\d+)?)?\s*([¼½¾⅓⅔⅛⅜⅝⅞])?(?:\s*(\d+)\/(\d+)|\/(\d+))?(?:\s*(?:-|–|to)\s*[\d½¼¾⅓⅔/ ]+)?\s*/,
-  );
+  const m = s.match(QTY);
   if (!m?.[0].trim()) return { qty: null, rest: s };
   let n = 0;
   if (m[5] && m[1])
@@ -270,7 +299,17 @@ function readQty(s: string): { qty: number | null; rest: string } {
  * "salt and pepper to taste", "1 (24 oz) jar marinara", "blueberries (optional)".
  */
 export function parseIngredient(line: string): Ingredient | null {
-  let s = line.trim().replace(/^[-•*]\s*/, '');
+  let s = line
+    .trim()
+    .replace(/^[-•*]\s*/, '')
+    .replace(/[⁄∕]/g, '/') // a fraction's own slash
+    .replace(/^(\d{1,3}),(\d{3})(?!\d)/, '$1$2') // 1,000
+    .replace(AND, '$1 ')
+    .replace(
+      SIZED,
+      (_, count: string | undefined, size: string | undefined, only: string | undefined, unit: string) =>
+        `${count ?? 1} (${size ?? only}${unit}) `,
+    );
   if (!s) return null;
   const optional = /\(?\boptional\b\)?/i.test(s);
   s = s.replace(/,?\s*\(?\boptional\b\)?/i, '');
@@ -288,14 +327,24 @@ export function parseIngredient(line: string): Ingredient | null {
     .replace(/\s+/g, ' ')
     .trim();
   let unit = '';
-  const word = s.match(/^([A-Za-z]+)\.?\s+/);
+  const word = s.match(/^((?:fl\.?|fluid)\s+(?:oz|ounces?)|[A-Za-z]+)\.?(?:\s+|(?=\/))/i);
   if (word && qty !== null) {
-    const u = UNITS[word[1]] ?? UNITS[word[1].toLowerCase()];
+    const u = /^fl.*\s/i.test(word[1]) ? 'fl oz' : (UNITS[word[1]] ?? UNITS[word[1].toLowerCase()]);
     if (u) {
       unit = u;
       s = s.slice(word[0].length).replace(/^of\s+/i, '');
+      const second = s.match(SECOND);
+      // (only a measurement: "/ 2 large onions" is something else)
+      const measure = second?.[2].match(/[a-z ]+$/i)?.[0].trim();
+      if (second && measure && (UNITS[measure] ?? UNITS[measure.toLowerCase()] ?? /^(fl oz|pt)$/i.test(measure))) {
+        notes.push((second[1] ? 'plus ' : '') + second[2]);
+        s = s.slice(second[0].length);
+      }
     }
   }
+  // "boneless, skinless chicken breasts": a comma between words for how it's prepared isn't the end of the name
+  for (let c = s.indexOf(','); c > 0 && onlyLead(s.slice(0, c)) && s.slice(c + 1).trim(); c = s.indexOf(','))
+    s = s.slice(0, c) + ' ' + s.slice(c + 1).trim();
   const comma = s.indexOf(',');
   if (comma > 0) {
     notes.unshift(s.slice(comma + 1).trim());

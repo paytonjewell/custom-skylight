@@ -139,6 +139,53 @@ test('reading typed ingredients', async () => {
   ]);
 });
 
+test('amounts written the ways recipe sites write them', () => {
+  const read = (line: string) => {
+    const i = parseIngredient(line)!;
+    // What the form shows for an edit reads back as the same thing
+    assert.deepEqual(parseIngredient(ingredientLine(i)), i, ingredientLine(i));
+    return [i.qty, i.unit, i.name, i.note ?? ''];
+  };
+  assert.deepEqual(read('1 and 1/2 cups milk'), [1.5, 'cups', 'milk', '']);
+  assert.deepEqual(read('1 & ½ cups milk'), [1.5, 'cups', 'milk', '']);
+  // With the fraction slash (⁄), not the keyboard's
+  assert.deepEqual(read('1⁄2 cup milk'), [0.5, 'cup', 'milk', '']);
+  assert.deepEqual(read('1 1⁄2 cups milk'), [1.5, 'cups', 'milk', '']);
+  assert.deepEqual(read('⅙ cup milk'), [0.167, 'cup', 'milk', '']);
+  assert.deepEqual(read('1,000 g beef'), [1000, 'g', 'beef', '']);
+  assert.deepEqual(read('8 fl oz heavy cream'), [8, 'fl oz', 'heavy cream', '']);
+  assert.deepEqual(read('8 fluid ounces heavy cream'), [8, 'fl oz', 'heavy cream', '']);
+  assert.deepEqual(read('1 dozen eggs'), [1, 'dozen', 'eggs', '']);
+  // Not those: an "and" between two things, and a plain comma
+  assert.deepEqual(read('2 salt and pepper packets'), [2, '', 'salt and pepper packets', '']);
+  assert.deepEqual(read('1, 2 or 3 limes')[0], 1);
+});
+
+test('a can’s size, a second measurement and prep words go in the note, not the name', () => {
+  const read = (line: string) => {
+    const i = parseIngredient(line)!;
+    assert.deepEqual(parseIngredient(ingredientLine(i)), i, ingredientLine(i));
+    return [i.qty, i.unit, i.name, i.note ?? ''];
+  };
+  assert.deepEqual(read('15-ounce can black beans'), [1, 'can', 'black beans', '15-ounce']);
+  assert.deepEqual(read('1 14-oz can coconut milk'), [1, 'can', 'coconut milk', '14-oz']);
+  assert.deepEqual(read('2 14.5 oz. cans black beans'), [2, 'cans', 'black beans', '14.5 oz']);
+  // Could be 15 oz of something called that: left as it was
+  assert.deepEqual(read('15 oz can black beans'), [15, 'oz', 'can black beans', '']);
+  assert.deepEqual(read('400g / 0.9lb onion, sliced'), [400, 'g', 'onion', 'sliced, 0.9lb']);
+  assert.deepEqual(read('1 cup/240ml milk'), [1, 'cup', 'milk', '240ml']);
+  assert.deepEqual(read('1 lb / 1 1/2 cups beef'), [1, 'lb', 'beef', '1 1/2 cups']);
+  assert.deepEqual(read('1 tablespoon plus 1 teaspoon lime juice'), [1, 'tbsp', 'lime juice', 'plus 1 teaspoon']);
+  assert.deepEqual(read('4 boneless, skinless chicken breasts'), [4, '', 'chicken breasts', 'boneless skinless']);
+  assert.deepEqual(read('2 bone-in, skin-on chicken thighs, trimmed'), [
+    2,
+    '',
+    'chicken thighs',
+    'bone-in skin-on, trimmed',
+  ]);
+  assert.deepEqual(read('½ cup cold, unsalted butter'), [0.5, 'cup', 'unsalted butter', 'cold']);
+});
+
 test('pasted recipe text and an emoji from the title', async () => {
   const { parseRecipeText, guessEmoji } = await import('../src/data/recipes.ts');
   const r = parseRecipeText(`Jump to Recipe
