@@ -27,10 +27,13 @@
   background: var(--shell);
   z-index: 5;
 }
+/* The lotus opens search */
+.logo { width: 68px; height: 60px; flex: none; margin-bottom: 4px; display: grid; place-items: center; border-radius: var(--r-sm); }
+.logo:active { background: var(--line); }
 /* The lotus is a mask filled with the theme's ink, so it follows every theme like the text does;
    its cut-outs show the rail behind. -webkit- prefix for older Android WebViews on the frames. */
-.logo {
-  width: 52px; height: 52px; flex: none; margin: 2px 0 10px;
+.lotus {
+  display: block; width: 52px; height: 52px;
   background-color: var(--ink);
   -webkit-mask: url('../assets/white-lotus.svg') center / contain no-repeat;
   mask: url('../assets/white-lotus.svg') center / contain no-repeat;
@@ -101,6 +104,10 @@
 .tab.isActive { color: var(--ink); }
 .tab.isActive .tabInd { background: var(--paper-2); color: var(--ink); }
 .tab:active .tabInd { background: var(--line); }
+
+/* The lotus in the middle: search */
+.tabLogo .lotus { width: 46px; height: 46px; }
+.tabLogo:active .lotus { transform: scale(.92); }
 
 /* "More" menu: a small card above the tab bar's right end */
 .menuLayer { position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: 40; }

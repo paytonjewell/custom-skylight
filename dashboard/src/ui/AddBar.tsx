@@ -9,6 +9,7 @@ export function AddBar({
   onSubmit,
   inputRef,
   placeholder = 'Add an item…',
+  autoFocus,
 }: {
   value: string;
   onChange: (value: string) => void;
@@ -16,6 +17,7 @@ export function AddBar({
   onSubmit: () => void;
   inputRef?: Ref<HTMLInputElement>;
   placeholder?: string;
+  autoFocus?: boolean;
 }) {
   return (
     <label className={css.bar}>
@@ -25,6 +27,7 @@ export function AddBar({
         className={css.input}
         placeholder={placeholder}
         autoComplete="off"
+        autoFocus={autoFocus}
         enterKeyHint="done"
         value={value}
         onChange={(e) => onChange(e.target.value)}

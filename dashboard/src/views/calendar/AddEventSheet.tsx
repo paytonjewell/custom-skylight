@@ -37,9 +37,14 @@ const LENGTHS = [
   [120, '2h'],
 ] as const;
 
-/** `onAdded` lets the calendar jump to the new event's day */
-export function openAddEventSheet(onAdded: (start: Date) => void, day?: Date): void {
-  openSheet(() => <EventForm onAdded={onAdded} day={day} />, { cls: 'sheet--wide' });
+/** What a new event starts with. `onAdded` lets the calendar jump to its day once it's added. */
+interface NewEvent {
+  title?: string;
+  day?: Date;
+  onAdded?: (start: Date) => void;
+}
+export function openAddEventSheet(start: NewEvent = {}): void {
+  openSheet(() => <EventForm {...start} />, { cls: 'sheet--wide' });
 }
 export function openEditEventSheet(e: CalEvent): void {
   openSheet(() => <EventForm event={e} />, { cls: 'sheet--wide' });
@@ -65,15 +70,7 @@ const at = (day: Date, t: string) => new Date(day.getFullYear(), day.getMonth(),
 /** "3:30 PM" */
 const timeLabel = (t: string) => fmt.time(at(new Date(2000, 0, 1), t));
 
-function EventForm({
-  event,
-  onAdded,
-  day: startDay,
-}: {
-  event?: CalEvent;
-  onAdded?: (start: Date) => void;
-  day?: Date;
-}) {
+function EventForm({ event, title: startTitle = '', onAdded, day: startDay }: { event?: CalEvent } & NewEvent) {
   const data = useData('calendars', 'eventRecords', 'family', 'googleAccounts', 'people');
   const [today] = useState(() => dayStart(clockNow()));
   const record = event ? recordOf(data, event) : undefined;
@@ -108,7 +105,7 @@ function EventForm({
   };
   const first = useState(init)[0];
   // The title as saved in Google (the event's own may have had a leading emoji split off for showing)
-  const [title, setTitle] = useState(record?.title ?? event?.title ?? '');
+  const [title, setTitle] = useState(record?.title ?? event?.title ?? startTitle);
   const [emoji, setEmoji] = useState(record?.emoji ?? '');
   const [calendar, setCalendar] = useState(
     () => record?.calendar ?? (choices.find((c) => c.isDefault) ?? choices[0])?.id ?? '',

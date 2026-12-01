@@ -183,7 +183,10 @@ export function Calendar({ active }: { active: boolean }) {
         <button className={'icon-btn ' + css.cog} aria-label="Calendar settings" onClick={openCalendarSettings}>
           <Icon name="settings" size={26} />
         </button>
-        <Fab label="Add event" onClick={() => openAddEventSheet(onAdded, mode === 'month' ? undefined : date)} />
+        <Fab
+          label="Add event"
+          onClick={() => openAddEventSheet({ onAdded, day: mode === 'month' ? undefined : date })}
+        />
       </header>
       {data.googleConfigured && !data.googleAccounts.length && (
         <button className={css.sample} onClick={openCalendarSettings}>

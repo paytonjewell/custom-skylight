@@ -1,0 +1,458 @@
+// Search everything, and add anything: opened from the lotus (top of the rail, middle of the phone tab
+// bar), or with Ctrl/Cmd+K. What's typed is searched for in events, tasks, lists and what's on them,
+// groceries, recipes, the kitchen and the news (src/data/search.ts), plus the screens themselves. A
+// result opens its own sheet, or its list at that item. The add buttons use what's typed too.
+// With a keyboard: arrows move through the results, Enter opens one (from the field, the first).
+import { useDeferredValue, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
+import { matchScore, search, searchIndex, searchText, type Found, type SearchData } from '../../data/search';
+import { evLabel, laneName, taskLanes } from '../../data/select';
+import { dataStore, useData } from '../../data/store';
+import type { Data, Recipe } from '../../data/types';
+import { useNow } from '../../lib/clock';
+import { dayName, fmtDateShort } from '../../lib/days';
+import { fmt } from '../../lib/fmt';
+import { dayDiff, dayOf } from '../../lib/repeat';
+import { SCREENS } from '../../app/screens';
+import { openThemeSheet } from '../../app/ThemeSheet';
+import { VIEWS, closeSheet, go, openSheet } from '../../app/ui';
+import { EmptyNote } from '../../ui/EmptyNote';
+import { Icon } from '../../ui/Icon';
+import type { IconName } from '../../ui/icons';
+import { eventStyle } from '../../ui/people';
+import { openCalendarSettings } from '../calendar/CalendarSettings';
+import { openEventSheet } from '../calendar/EventSheet';
+import { GROCERY, openList } from '../lists/Lists';
+import { openStory } from '../News';
+import { PLACE_EMOJI, openInventoryItem } from '../recipes/Inventory';
+import { openKitchen } from '../recipes/kitchenTab';
+import { RecipeArt } from '../recipes/RecipeArt';
+import { openRecipe } from '../recipes/RecipeSheet';
+import { whenText } from '../tasks/AllTasks';
+import { openPersonTasks } from '../tasks/PersonTasksSheet';
+import { openTaskSheet } from '../tasks/TaskSheet';
+import { openWeatherSheet } from '../WeatherSheet';
+import { ADD_FROM_LINK, QUICK_ADDS } from './quickAdd';
+import css from './SearchSheet.module.css';
+
+/** Results shown of each kind until "Show all" */
+const SHOWN = 5;
+
+export function openSearch(): void {
+  openSheet(() => <Search />, { cls: 'sheet--top ' + css.sheet });
+}
+
+/** Somewhere to go: a screen, or a sheet that isn't about one thing */
+interface Place {
+  label: string;
+  icon: IconName;
+  /** Other words it's found by */
+  words?: string;
+  /** A main screen: these have buttons of their own, so they're only listed when searched for */
+  screen?: boolean;
+  run: () => void;
+}
+type Result = Found | { kind: 'place'; item: Place };
+
+const LABELS: Record<Result['kind'], string> = {
+  place: 'Go to',
+  event: 'Events',
+  task: 'Tasks',
+  list: 'Lists',
+  listItem: 'On your lists',
+  grocery: 'Groceries',
+  recipe: 'Recipes',
+  inventory: 'In the kitchen',
+  story: 'News',
+};
+
+/** "Sam’s", "Pets’" */
+const possessive = (name: string) => name + (name.endsWith('s') ? '’' : '’s');
+
+function placesFor(data: Pick<Data, 'family' | 'people' | 'weather'>): Place[] {
+  return [
+    ...VIEWS.map((v) => ({
+      ...SCREENS[v],
+      screen: true,
+      run: () => {
+        // The lists themselves, not whichever one was left open
+        if (v === 'lists') openList(null);
+        go(v);
+      },
+    })),
+    {
+      label: 'Groceries',
+      icon: 'cart',
+      words: 'shopping list store',
+      run: () => {
+        openList(GROCERY);
+        go('lists');
+      },
+    },
+    { label: 'Recipes', icon: 'recipe', words: 'kitchen dinner meal plan', run: () => openKitchen('recipes') },
+    { label: 'Inventory', icon: 'fridge', words: 'kitchen pantry freezer', run: () => openKitchen('inventory') },
+    ...taskLanes(data.people).map(
+      (who): Place => ({
+        label: `${possessive(laneName(data, who))} tasks`,
+        icon: 'person',
+        run: () => openPersonTasks(who),
+      }),
+    ),
+    ...(data.weather
+      ? [{ label: 'Weather', icon: 'partly', words: 'forecast temperature rain', run: openWeatherSheet } as const]
+      : []),
+    { label: 'Calendar settings', icon: 'settings', words: 'google account', run: openCalendarSettings },
+    { label: 'Theme', icon: 'palette', words: 'colour color dark pastel', run: openThemeSheet },
+  ];
+}
+
+/** Open a result: its own sheet, or its list at that item */
+function openResult(r: Result): void {
+  closeSheet();
+  switch (r.kind) {
+    case 'place':
+      r.item.run();
+      break;
+    case 'event':
+      openEventSheet(r.item);
+      break;
+    case 'task':
+      openTaskSheet(r.item);
+      break;
+    case 'recipe':
+      openRecipe(r.item.id);
+      break;
+    case 'inventory':
+      openInventoryItem(r.item.id);
+      break;
+    case 'story':
+      openStory(r.item, dataStore.get().newsTopics.find(([id]) => id === r.item.topic)?.[1] ?? r.item.topic);
+      break;
+    case 'list':
+      openList(r.item.id);
+      go('lists');
+      break;
+    case 'listItem':
+      openList(r.list.id, r.item.id);
+      go('lists');
+      break;
+    case 'grocery':
+      openList(GROCERY, r.item.id);
+      go('lists');
+      break;
+  }
+}
+
+function Search() {
+  const data = useData(
+    'ALL',
+    'events',
+    'family',
+    'groceries',
+    'inventory',
+    'lists',
+    'news',
+    'people',
+    'recipes',
+    'stores',
+    'taskDone',
+    'tasks',
+    'weather',
+  );
+  const now = useNow();
+  const [text, setText] = useState('');
+  /** Kinds showing all their results, for the text they were asked for */
+  const [all, setAll] = useState<{ text: string; kinds: string[] }>({ text: '', kinds: [] });
+  const root = useRef<HTMLDivElement>(null);
+  const input = useRef<HTMLInputElement>(null);
+
+  const index = searchIndex(data, now);
+  const places = placesFor(data);
+  // The field always keeps up with typing; the results follow when there's time (the frame is slow)
+  const shownText = useDeferredValue(text.trim());
+  const groups = resultsFor(shownText, index, places);
+
+  const typed = text.trim();
+  const adds = /^https?:\/\/\S+$/i.test(typed) ? ADD_FROM_LINK : QUICK_ADDS;
+
+  /** Arrow keys move through the results; up from the first goes back to the field */
+  const onArrows = (e: KeyboardEvent) => {
+    const step = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0;
+    if (!step) return;
+    e.preventDefault();
+    const rows = [...(root.current?.querySelectorAll<HTMLElement>('[data-result]') ?? [])];
+    const next = rows.indexOf(document.activeElement as HTMLElement) + step;
+    if (next < 0) input.current?.focus();
+    else rows[Math.min(next, rows.length - 1)]?.focus();
+  };
+
+  return (
+    <div className={css.search} ref={root}>
+      <header className={css.head}>
+        <label className={css.field}>
+          <Icon name="search" size={24} />
+          <input
+            ref={input}
+            placeholder="Search or add anything…"
+            aria-label="Search or add anything"
+            autoComplete="off"
+            autoFocus
+            enterKeyHint="search"
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            onKeyDown={(e) => {
+              onArrows(e);
+              if (e.key !== 'Enter' || e.nativeEvent.isComposing) return;
+              // On a touch screen it puts the keyboard away, to see the results
+              if (!matchMedia('(pointer: fine)').matches) return e.currentTarget.blur();
+              const first = resultsFor(typed, index, places)[0]?.found[0];
+              if (first) openResult(first);
+            }}
+          />
+          {text && (
+            <button
+              className={css.clear}
+              aria-label="Clear"
+              // (pressing doesn't take focus from the field, so the keyboard stays up)
+              onPointerDown={(e) => e.preventDefault()}
+              onClick={() => setText('')}
+            >
+              <Icon name="x" size={20} />
+            </button>
+          )}
+        </label>
+        <div className={css.addHead + ' label'}>
+          {typed ? (
+            <>
+              Add <span className={css.addText}>“{typed}”</span> as
+            </>
+          ) : (
+            'Add new'
+          )}
+        </div>
+        <div className={css.adds + (typed ? ' ' + css.isRow : '')}>
+          {adds.map((a) => (
+            <button
+              key={a.label}
+              className={css.add + ' surface'}
+              onClick={() => {
+                closeSheet();
+                a.run(typed);
+              }}
+            >
+              <Icon name={a.icon} size={typed ? 20 : 26} />
+              {a.label}
+            </button>
+          ))}
+        </div>
+      </header>
+
+      {/* Scrolling the results puts the on-screen keyboard away, to see more of them */}
+      <div className={css.results} onTouchMove={() => input.current?.blur()}>
+        {groups.map(({ kind, found }) => {
+          const shown = all.text === shownText && all.kinds.includes(kind) ? found : found.slice(0, SHOWN);
+          return (
+            <section key={kind}>
+              <div className={css.groupHead + ' label'}>{LABELS[kind]}</div>
+              {shown.map((r) => (
+                <ResultRow
+                  key={r.kind === 'place' ? r.item.label : r.item.id}
+                  r={r}
+                  data={data}
+                  now={now}
+                  typed={shownText}
+                  onKeyDown={onArrows}
+                />
+              ))}
+              {found.length > shown.length && (
+                <button
+                  className={css.all}
+                  data-result
+                  onKeyDown={onArrows}
+                  onClick={() =>
+                    setAll({ text: shownText, kinds: all.text === shownText ? [...all.kinds, kind] : [kind] })
+                  }
+                >
+                  Show all {found.length}
+                </button>
+              )}
+            </section>
+          );
+        })}
+        {shownText && !groups.length && (
+          <EmptyNote className={css.empty}>
+            Nothing found. <i>Add it above?</i>
+          </EmptyNote>
+        )}
+        {!shownText && (
+          <section>
+            <div className={css.groupHead + ' label'}>Go to</div>
+            <div className={'chips ' + css.places}>
+              {places
+                .filter((p) => !p.screen)
+                .map((p) => (
+                  <button
+                    key={p.label}
+                    className="chip chip--ghost"
+                    data-result
+                    onKeyDown={onArrows}
+                    onClick={() => openResult({ kind: 'place', item: p })}
+                  >
+                    <Icon name={p.icon} size={20} />
+                    {p.label}
+                  </button>
+                ))}
+            </div>
+          </section>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** What's found for `text`, by kind, the best match first: places to go as well as everything in the index */
+function resultsFor(
+  text: string,
+  index: ReturnType<typeof searchIndex>,
+  places: Place[],
+): { kind: Result['kind']; score: number; found: Result[] }[] {
+  const q = searchText(text);
+  const hits = places
+    .flatMap((item) => {
+      const score = matchScore(q, searchText(item.label), searchText(item.words ?? ''));
+      return score === null ? [] : [{ item, score }];
+    })
+    .sort((a, b) => a.score - b.score);
+  const found = hits.map(({ item }): Result => ({ kind: 'place', item }));
+  return [
+    ...(hits.length ? [{ kind: 'place' as const, score: hits[0].score, found }] : []),
+    ...search(index, text),
+  ].sort((a, b) => a.score - b.score);
+}
+
+/** "Today", "Friday" (this coming week), "Fri, Dec 18", "Mon, Jan 4, 2027" */
+function dayText(day: string, today: string): string {
+  const away = dayDiff(today, day);
+  if (away >= -1 && away < 7) return dayName(away, day);
+  return fmtDateShort(day) + (day.slice(0, 4) === today.slice(0, 4) ? '' : `, ${day.slice(0, 4)}`);
+}
+
+/** The ingredients that made a recipe match, when its name and tags don't on their own */
+function matchedIngredients(r: Recipe, typed: string): string[] {
+  const q = searchText(typed);
+  if (matchScore(q, searchText(r.title), searchText(r.tags.join(' '))) !== null) return [];
+  const words = q.split(' ');
+  const names = r.ingredients.map((i) => i.name);
+  return [...new Set(names.filter((n) => words.some((w) => (' ' + searchText(n)).includes(' ' + w))))].slice(0, 3);
+}
+
+/** How a result shows: what's in its tile (an emoji, or else an icon), its name and a line about it */
+interface Look {
+  mark?: ReactNode;
+  icon: IconName;
+  title: string;
+  note?: string;
+  done?: boolean;
+  style?: CSSProperties;
+}
+
+function lookOf(r: Result, data: SearchData & Pick<Data, 'ALL'>, now: Date, typed: string): Look {
+  const join = (...parts: (string | undefined)[]) => parts.filter(Boolean).join(' · ');
+  const today = dayOf(now);
+  switch (r.kind) {
+    case 'place':
+      return { icon: r.item.icon, title: r.item.label };
+    case 'event': {
+      const e = r.item;
+      return {
+        icon: 'calendar',
+        mark: e.emoji,
+        title: e.emoji ? e.title : evLabel(e),
+        note: join(dayText(dayOf(e.start), today), e.allDay ? 'All day' : fmt.range(e.start, e.end), e.loc),
+        style: eventStyle(data, e),
+      };
+    }
+    case 'task':
+      return {
+        icon: 'tasks',
+        mark: r.item.emoji,
+        title: r.item.title,
+        note: join(laneName(data, r.item.who), whenText(r.next, today)),
+        done: r.next.done,
+      };
+    case 'list': {
+      const lines = r.item.items.filter((i) => !i.heading);
+      return {
+        icon: 'list',
+        mark: r.item.emoji,
+        title: r.item.title || 'Untitled list',
+        note: lines.length ? `${lines.filter((i) => i.done).length} of ${lines.length} done` : 'Empty',
+      };
+    }
+    case 'listItem':
+      return {
+        icon: 'list',
+        mark: r.list.emoji,
+        title: r.item.text,
+        note: r.list.title || 'Untitled list',
+        done: r.item.done,
+      };
+    case 'grocery':
+      return {
+        icon: 'cart',
+        title: r.item.name + (r.item.qty > 1 ? ` ×${r.item.qty}` : ''),
+        note: join(r.item.cat, data.stores.find((s) => s.id === r.item.store)?.name, r.item.note),
+      };
+    case 'recipe': {
+      const has = matchedIngredients(r.item, typed);
+      return {
+        icon: 'recipe',
+        mark: <RecipeArt r={r.item} className={css.art} tile />,
+        title: r.item.title,
+        note: has.length ? `Has ${has.join(', ')}` : join(...r.item.tags.slice(0, 2), `${r.item.minutes} min`),
+      };
+    }
+    case 'inventory':
+      return {
+        icon: 'fridge',
+        mark: PLACE_EMOJI[r.item.place as keyof typeof PLACE_EMOJI],
+        title: r.item.name,
+        note: join(`${r.item.qty} in the ${r.item.place.toLowerCase()}`, r.item.note),
+      };
+    case 'story':
+      return { icon: 'news', title: r.item.title, note: r.item.source };
+  }
+}
+
+function ResultRow({
+  r,
+  data,
+  now,
+  typed,
+  onKeyDown,
+}: {
+  r: Result;
+  data: SearchData & Pick<Data, 'ALL'>;
+  now: Date;
+  typed: string;
+  onKeyDown: (e: KeyboardEvent) => void;
+}) {
+  const look = lookOf(r, data, now, typed);
+  return (
+    <button
+      className={css.row + (look.done ? ' ' + css.isDone : '')}
+      style={look.style}
+      data-result
+      onKeyDown={onKeyDown}
+      onClick={() => openResult(r)}
+    >
+      <span className={css.mark + (look.style ? ' ' + css.isTinted : '')}>
+        {look.mark || <Icon name={look.icon} size={22} />}
+      </span>
+      <span className={css.text}>
+        <b>{look.title}</b>
+        {look.note && <small>{look.note}</small>}
+      </span>
+      <Icon name="right" size={20} className={css.go} />
+    </button>
+  );
+}

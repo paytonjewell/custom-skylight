@@ -28,6 +28,7 @@ import { PageHeader } from '../../ui/headers';
 import { EmptyNote } from '../../ui/EmptyNote';
 import { useGroceryActions } from './useGroceryActions';
 import { AddBar } from '../../ui/AddBar';
+import { useReveal } from '../../ui/useReveal';
 import { useHoldReorder } from '../../ui/useHoldReorder';
 import { store as remember, stored } from '../../lib/store';
 import type { SwipeSide } from '../../ui/useSwipeReveal';
@@ -55,7 +56,16 @@ export interface KitchenMode {
   suggest: string[];
 }
 
-export function GroceryList({ onBack, kitchen }: { onBack?: () => void; kitchen?: KitchenMode }) {
+export function GroceryList({
+  onBack,
+  kitchen,
+  revealId,
+}: {
+  onBack?: () => void;
+  kitchen?: KitchenMode;
+  /** The item to open at (useReveal) */
+  revealId?: string;
+}) {
   const data = useData('catOrder', 'catalog', 'groceries', 'groceryNames', 'inventory', 'stores', 'usuals');
   const title = useKitchenTitle('Groceries');
   const [store, setStore] = useState('all');
@@ -68,6 +78,7 @@ export function GroceryList({ onBack, kitchen }: { onBack?: () => void; kitchen?
   const phone = useLayout() === 'phone';
   const listRef = useRef<HTMLDivElement>(null);
   const shopRef = useRef<HTMLDivElement>(null);
+  const revealed = useReveal(revealId, listRef);
 
   const shown = (g: Grocery) => !kitchen?.hide.includes(g.cat);
   const inStore = (g: Grocery) => shown(g) && (store === 'all' || g.store === store);
@@ -244,7 +255,7 @@ export function GroceryList({ onBack, kitchen }: { onBack?: () => void; kitchen?
                 showStore={store === 'all'}
                 counts={counts}
                 checking={groceries.isChecking(id)}
-                flash={flash === id}
+                flash={flash === id || revealed === id}
                 lifted={ghost?.id === id}
                 props={itemProps(id)}
                 // While a row is open, a tap anywhere in the list just closes it

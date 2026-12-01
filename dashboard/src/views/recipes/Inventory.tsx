@@ -28,7 +28,7 @@ import { useDragDrop, type DragProps } from '../../ui/useDragDrop';
 import { useKitchenTitle } from './kitchenTitle';
 import css from './Inventory.module.css';
 
-const PLACE_EMOJI: Record<Place, string> = { Pantry: '🥫', Fridge: '🧊', Freezer: '❄️' };
+export const PLACE_EMOJI: Record<Place, string> = { Pantry: '🥫', Fridge: '🧊', Freezer: '❄️' };
 
 export function Inventory() {
   const data = useData('catalog', 'groceryNames', 'inventory', 'inventoryNames', 'recipes');
@@ -259,7 +259,7 @@ function AllOut({ item }: { item: InventoryItem }) {
 function Row({ i, drag, lifted }: { i: InventoryItem; drag: DragProps; lifted: boolean }) {
   return (
     <li className={css.row + (lifted ? ' ' + css.isLifted : '')}>
-      <button className={css.rowMain} onClick={() => openItem(i.id)} {...drag}>
+      <button className={css.rowMain} onClick={() => openInventoryItem(i.id)} {...drag}>
         <b>{i.name}</b>
         {i.note && <small>{i.note}</small>}
       </button>
@@ -280,7 +280,7 @@ function Row({ i, drag, lifted }: { i: InventoryItem; drag: DragProps; lifted: b
 }
 
 // ------------------------------------------------------------ edit one
-function openItem(id: string): void {
+export function openInventoryItem(id: string): void {
   openSheet(() => <ItemSheet id={id} />);
 }
 function ItemSheet({ id }: { id: string }) {

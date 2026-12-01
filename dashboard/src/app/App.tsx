@@ -5,15 +5,16 @@ import { useEffect, useLayoutEffect, useRef, useState, type ComponentType, type 
 import { fmt } from '../lib/fmt';
 import { now as clockNow, useNow } from '../lib/clock';
 import { Icon } from '../ui/Icon';
-import type { IconName } from '../ui/icons';
 import { Home } from '../views/Home';
 import { Calendar } from '../views/calendar/Calendar';
 import { Tasks } from '../views/tasks/Tasks';
 import { Lists } from '../views/lists/Lists';
 import { News } from '../views/News';
 import { Photos } from '../views/Photos';
+import { openSearch } from '../views/search/SearchSheet';
 import { Ambient, SheetHost, Sleep, Toasts } from './Overlays';
 import { UpdateBanner } from './UpdateBanner';
+import { SCREENS } from './screens';
 import { isSleepTime, setBacklight } from './sleep';
 import { Diag, diagEnabled } from './Diag';
 import { openThemeSheet } from './ThemeSheet';
@@ -23,17 +24,18 @@ import { VIEWS, closeSheet, go, goFromHash, idleTick, resetIdle, setMode, toast,
 import { store, stored } from '../lib/store';
 import css from './App.module.css';
 
-const SCREENS: Record<ViewName, { label: string; icon: IconName; component: ComponentType<{ active: boolean }> }> = {
-  home: { label: 'Today', icon: 'home', component: Home },
-  calendar: { label: 'Calendar', icon: 'calendar', component: Calendar },
-  tasks: { label: 'Tasks', icon: 'tasks', component: Tasks },
-  lists: { label: 'Lists', icon: 'list', component: Lists },
-  kitchen: { label: 'Kitchen', icon: 'recipe', component: Kitchen },
-  news: { label: 'News', icon: 'news', component: News },
-  photos: { label: 'Photos', icon: 'photo', component: Photos },
+const COMPONENTS: Record<ViewName, ComponentType<{ active: boolean }>> = {
+  home: Home,
+  calendar: Calendar,
+  tasks: Tasks,
+  lists: Lists,
+  kitchen: Kitchen,
+  news: News,
+  photos: Photos,
 };
 
-/** Phone tab bar: these get their own tab; the rest sit under "More" (in their usual order) */
+/** Phone tab bar: these get their own tab, with search (the lotus) in the middle; the rest sit under
+ *  "More" (in their usual order) */
 const PHONE_TABS: readonly ViewName[] = ['home', 'calendar', 'tasks'];
 const PHONE_MORE: readonly ViewName[] = VIEWS.filter((v) => !PHONE_TABS.includes(v));
 
@@ -51,6 +53,7 @@ export function App() {
   usePullToRefresh(phone, ptr);
 
   useDragTips(view);
+  useSearchKey();
 
   useEffect(() => {
     window.addEventListener('hashchange', goFromHash);
@@ -67,7 +70,7 @@ export function App() {
       {/* Every screen stays mounted (hidden with content-visibility), so switching tabs only paints */}
       <main className={css.views}>
         {VIEWS.map((v) => {
-          const Screen = SCREENS[v].component;
+          const Screen = COMPONENTS[v];
           return (
             <section
               key={v}
@@ -101,7 +104,9 @@ function Rail({ view }: { view: ViewName }) {
   const now = useNow();
   return (
     <nav className={css.rail} aria-label="Sections">
-      <span className={css.logo} role="img" aria-label="White Lotus HQ" />
+      <button className={css.logo} aria-label="Search or add anything" onClick={openSearch}>
+        <span className={css.lotus} />
+      </button>
       {VIEWS.map((v) => (
         <button
           key={v}
@@ -132,6 +137,7 @@ function Rail({ view }: { view: ViewName }) {
 
 /**
  * Phone navigation: Today, Calendar and Tasks have tabs; "More" opens a small menu with the rest.
+ * The lotus in the middle opens search.
  * The active tab is marked by a pill behind its icon.
  */
 function TabBar({ view }: { view: ViewName }) {
@@ -193,7 +199,11 @@ function TabBar({ view }: { view: ViewName }) {
         </div>
       )}
       <nav className={css.tabbar} aria-label="Sections">
-        {PHONE_TABS.map(tab)}
+        {PHONE_TABS.slice(0, 2).map(tab)}
+        <button className={css.tab + ' ' + css.tabLogo} aria-label="Search or add anything" onClick={openSearch}>
+          <span className={css.lotus} />
+        </button>
+        {PHONE_TABS.slice(2).map(tab)}
         <button
           className={css.tab + (inMore || menu ? ' ' + css.isActive : '')}
           aria-haspopup="menu"
@@ -208,6 +218,20 @@ function TabBar({ view }: { view: ViewName }) {
       </nav>
     </>
   );
+}
+
+/** Ctrl/Cmd+K opens search, unless a pop-up is open (it would close, losing what's typed in it) */
+function useSearchKey() {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key.toLowerCase() !== 'k' || !(e.metaKey || e.ctrlKey) || e.shiftKey || e.altKey) return;
+      e.preventDefault(); // (some browsers search the web with it)
+      const s = ui.get();
+      if (s.mode === 'day' && !s.sheet) openSearch();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, []);
 }
 
 /**

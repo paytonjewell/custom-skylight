@@ -1,48 +1,33 @@
 // Kitchen: three tabs. Recipes (dinners this week, what can be made from what's on hand, the recipes),
 // Inventory (what's in the pantry, fridge and freezer) and Shopping List (the grocery list, food only,
 // with what planned dinners need marked). The tab is remembered on each device.
-import { useState } from 'react';
 import { useData } from '../../data/store';
 import { plannedFor, shoppingFor } from '../../data/recipes';
 import { foodKey } from '../../data/names';
 import { dayOf, shiftDay } from '../../lib/repeat';
 import { useNow } from '../../lib/clock';
-import { store, stored } from '../../lib/store';
+import { useStore } from '../../lib/store';
 import { GroceryList } from '../lists/GroceryList';
 import { RecipesTab } from './Recipes';
 import { Inventory } from './Inventory';
+import { KITCHEN_TABS, kitchenTab, pickKitchenTab } from './kitchenTab';
 import { KitchenTitle } from './kitchenTitle';
 import css from './Kitchen.module.css';
 
-type Tab = 'recipes' | 'inventory' | 'shopping';
-const TABS = [
-  ['recipes', 'Recipes'],
-  ['inventory', 'Inventory'],
-  ['shopping', 'Shopping'],
-] as const;
-const KEY = 'kitchen.tab';
-
 export function Kitchen() {
-  const [tab, setTab] = useState<Tab>(() => {
-    const t = stored(KEY, 'recipes');
-    return t === 'inventory' || t === 'shopping' ? t : 'recipes';
-  });
-  const pick = (t: Tab) => {
-    setTab(t);
-    store(KEY, t);
-  };
+  const tab = useStore(kitchenTab, (t) => t);
   return (
     <div className={css.kitchen}>
       <KitchenTitle.Provider
         value={
           <span className={css.tabs} role="tablist">
-            {TABS.map(([t, label]) => (
+            {KITCHEN_TABS.map(([t, label]) => (
               <button
                 key={t}
                 role="tab"
                 aria-selected={t === tab}
                 className={t === tab ? css.isOn : undefined}
-                onClick={() => pick(t)}
+                onClick={() => pickKitchenTab(t)}
               >
                 {label}
               </button>
@@ -50,7 +35,7 @@ export function Kitchen() {
           </span>
         }
       >
-        {tab === 'recipes' && <RecipesTab onInventory={() => pick('inventory')} />}
+        {tab === 'recipes' && <RecipesTab onInventory={() => pickKitchenTab('inventory')} />}
         {tab === 'inventory' && <Inventory />}
         {tab === 'shopping' && <Shopping />}
       </KitchenTitle.Provider>

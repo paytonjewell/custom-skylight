@@ -18,11 +18,11 @@ import type { ImportedRecipe } from '../../data/types';
 import { addRecipe, setRecipeImage, updateRecipe } from '../../data/kitchenActions';
 import { prepareRecipeImage } from '../../data/upload';
 import { IS_KIOSK } from '../../app/layout';
-import { closeSheet, go, openSheet, toast } from '../../app/ui';
-import { store } from '../../lib/store';
+import { closeSheet, openSheet, toast } from '../../app/ui';
 import { EmojiTitle } from '../../ui/EmojiTitle';
 import { Icon } from '../../ui/Icon';
 import { SheetHeader } from '../../ui/headers';
+import { openKitchen } from './kitchenTab';
 import { openRecipe } from './RecipeSheet';
 import { recipeImageUrl } from './RecipeArt';
 import css from './AddRecipeSheet.module.css';
@@ -49,14 +49,13 @@ export function checkSharedRecipe(): void {
 
 /** A link shared to the app (a recipe page from the browser): Kitchen, with New recipe importing it */
 export function openSharedRecipe(link: string): void {
-  store('kitchen.tab', 'recipes');
-  go('kitchen');
-  openAddRecipe(link);
+  openKitchen('recipes');
+  openAddRecipe({ link });
 }
 
-/** `link`: start by importing it (e.g. shared to the app from a browser) */
-export function openAddRecipe(link?: string): void {
-  openSheet(() => <AddRecipe link={link} />, { cls: css.sheet });
+/** `link`: start by importing it (e.g. shared to the app from a browser). `title`: start with this name. */
+export function openAddRecipe(start: { link?: string; title?: string } = {}): void {
+  openSheet(() => <AddRecipe link={start.link} title={start.title} />, { cls: css.sheet });
 }
 
 /** The form, filled in from a recipe, to change it */
@@ -72,10 +71,18 @@ const site = (url: string) => {
   }
 };
 
-function AddRecipe({ link: startLink, edit }: { link?: string; edit?: Recipe }) {
+function AddRecipe({
+  link: startLink,
+  title: startTitle = '',
+  edit,
+}: {
+  link?: string;
+  title?: string;
+  edit?: Recipe;
+}) {
   const data = useData('recipes');
-  const [title, setTitle] = useState(edit?.title ?? '');
-  const [emoji, setEmoji] = useState(edit?.emoji ?? '🍽️');
+  const [title, setTitle] = useState(edit?.title ?? startTitle);
+  const [emoji, setEmoji] = useState(edit?.emoji ?? (startTitle ? guessEmoji(startTitle) : '🍽️'));
   const [tags, setTags] = useState<string[]>(edit?.tags ?? ['Dinner']);
   const [newTag, setNewTag] = useState('');
   const [minutes, setMinutes] = useState(edit?.minutes ?? 30);

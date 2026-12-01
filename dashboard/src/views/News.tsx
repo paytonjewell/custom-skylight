@@ -222,7 +222,7 @@ function TopicPage({
   );
 }
 
-function openStory(s: NewsStory, topic: string) {
+export function openStory(s: NewsStory, topic: string) {
   openSheet(() => <StorySheet s={s} topic={topic} />, {
     cls: 'sheet--wide ' + css.sheet,
   });

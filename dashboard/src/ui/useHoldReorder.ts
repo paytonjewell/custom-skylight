@@ -48,7 +48,7 @@ const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').match
  * The element that actually scrolls: `el` itself (the frame, where lists scroll inside their box), or
  * the nearest scrolling ancestor (phones, where each screen scrolls as a whole)
  */
-function scrollingBox(el: HTMLElement): HTMLElement {
+export function scrollingBox(el: HTMLElement): HTMLElement {
   for (let n: HTMLElement | null = el; n; n = n.parentElement) {
     const oy = getComputedStyle(n).overflowY;
     if ((oy === 'auto' || oy === 'scroll') && n.scrollHeight > n.clientHeight) return n;

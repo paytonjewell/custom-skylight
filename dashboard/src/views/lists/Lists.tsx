@@ -21,15 +21,19 @@ import { pluralize } from '../../lib/fmt';
 /** Id of the open list ('grocery' for the grocery list), or null for the grid */
 const open = createStore<string | null>(null);
 export const GROCERY = 'grocery';
-/** Open a list (e.g. from the Today screen's groceries card); null goes back to the grid.
+/** The item the open list was opened at; `n` counts them, so the same one can be asked for again */
+const target = createStore<{ item?: string; n: number }>({ n: 0 });
+/** Open a list (e.g. from the Today screen's groceries card), at one of its items if given (it's
+ *  scrolled to and highlighted); null goes back to the grid.
  *  Leaving a list that's still empty (no name, no items or headings) deletes it, so backing out
  *  of "New list" without typing anything doesn't leave an "Untitled list" behind. */
-export const openList = (id: string | null) => {
+export const openList = (id: string | null, item?: string) => {
   const leaving = open.get();
   if (leaving && leaving !== GROCERY && leaving !== id) {
     const l = dataStore.get().lists.find((x) => x.id === leaving);
     if (l && !l.title.trim() && !l.items.length) deleteList(l.id);
   }
+  target.set((t) => ({ item, n: item ? t.n + 1 : t.n }));
   open.set(id);
 };
 const back = () => openList(null);
@@ -38,14 +42,15 @@ export function Lists() {
   const data = useData('lists');
   const id = useStore(open, (s) => s);
   const list = data.lists.find((l) => l.id === id);
+  const at = useStore(target, (s) => s);
 
   // A list that was deleted (or never existed) falls back to the grid
   useEffect(() => {
     if (id && id !== GROCERY && !list) back();
   }, [id, list]);
 
-  if (id === GROCERY) return <GroceryList onBack={back} />;
-  if (list) return <ChecklistView list={list} onBack={back} />;
+  if (id === GROCERY) return <GroceryList key={at.n} onBack={back} revealId={at.item} />;
+  if (list) return <ChecklistView key={list.id + at.n} list={list} onBack={back} revealId={at.item} />;
   return <Grid lists={data.lists} />;
 }
 

@@ -35,13 +35,23 @@ import { Icon } from '../../ui/Icon';
 import { PageHeader, SheetHeader } from '../../ui/headers';
 import { EmptyNote } from '../../ui/EmptyNote';
 import { useHoldReorder } from '../../ui/useHoldReorder';
+import { useReveal } from '../../ui/useReveal';
 import type { SwipeSide } from '../../ui/useSwipeReveal';
 import { SwipeRow, deleteAction, editAction } from '../../ui/SwipeRow';
 import { EditField } from '../../ui/EditField';
 import { AddBar } from '../../ui/AddBar';
 import css from './ChecklistView.module.css';
 
-export function ChecklistView({ list, onBack }: { list: Checklist; onBack: () => void }) {
+export function ChecklistView({
+  list,
+  onBack,
+  revealId,
+}: {
+  list: Checklist;
+  onBack: () => void;
+  /** The item to open at (useReveal) */
+  revealId?: string;
+}) {
   // The add box is beside the list on the frame, above it on phones
   const phone = useLayout() === 'phone';
   const data = useData('taskDone', 'tasks');
@@ -60,6 +70,7 @@ export function ChecklistView({ list, onBack }: { list: Checklist; onBack: () =>
     container: view,
     scroller,
   });
+  const flash = useReveal(revealId, scroller);
   const byId = new Map(list.items.map((i) => [i.id, i]));
   const lines = list.items.filter((i) => !i.heading);
   const done = lines.filter((i) => i.done).length;
@@ -175,6 +186,7 @@ export function ChecklistView({ list, onBack }: { list: Checklist; onBack: () =>
                 key={id}
                 i={i}
                 lifted={ghost?.id === id}
+                flash={flash === id}
                 props={itemProps(id)}
                 open={swiped?.id === id ? swiped.side : null}
                 onOpenChange={(side) => setSwiped(side ? { id, side } : null)}
@@ -243,6 +255,7 @@ export function ChecklistView({ list, onBack }: { list: Checklist; onBack: () =>
 function Row({
   i,
   lifted,
+  flash,
   props,
   open,
   onOpenChange,
@@ -256,6 +269,7 @@ function Row({
 }: {
   i: ListItem;
   lifted: boolean;
+  flash: boolean;
   props: ReturnType<ReturnType<typeof useHoldReorder>['itemProps']>;
   open: SwipeSide | null;
   onOpenChange: (side: SwipeSide | null) => void;
@@ -276,7 +290,7 @@ function Row({
       onOpenChange={onOpenChange}
       onTap={editing ? undefined : onTap}
       disabled={lifted || editing}
-      className={rowClass(i) + (lifted ? ' ' + css.isLifted : '')}
+      className={rowClass(i) + (lifted ? ' ' + css.isLifted : '') + (flash ? ' ' + css.isFlash : '')}
       slideClass={slideClass(i)}
       rowProps={{ ...props, 'data-id': i.id }}
       // Items have Edit and Remind behind their start, Delete behind their end

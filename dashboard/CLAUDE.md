@@ -92,6 +92,11 @@ WebView too). `native/www/offline.html` shows when the site can't be reached.
   `PersonPicker`, `SheetHeader`…): reuse them rather than copying markup and CSS between sheets.
   Something tapped as a whole that holds buttons of its own gets `role="button" tabIndex={0}` and
   `tappable()` (`ui/tappable.ts`).
+- Search (the lotus, or Ctrl/Cmd+K): `data/search.ts` matches and ranks, `views/search/` shows the
+  results and the add buttons (`quickAdd.tsx`). A new kind of data needs an entry in `searchIndex`
+  (and its case in `lookOf` and `openResult`) to be found, and in `QUICK_ADDS` if it can be added.
+- React Compiler drops a read whose value isn't used (`void el.offsetWidth`, to make the browser apply
+  styles): put it in a plain function outside the component or hook.
 - Dragging: `ui/useDragDrop.tsx` (drop onto targets) and `ui/useHoldReorder.ts` (reorder in place),
   both press-and-hold through `ui/hold.ts`. Swipe rows: `ui/SwipeRow.tsx` (actions per side).
 - Worker: answer with `json<T>()` / `bad()` / `done()` from `worker/http.ts`, naming the answer's type
