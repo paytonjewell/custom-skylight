@@ -382,44 +382,47 @@ function withReminders(tasks: Task[], what: 'list' | 'item', run: (undoTasks: ()
   if (!tasks.length) return run(() => {});
   const n = tasks.length;
   const them = n === 1 ? 'it' : 'them';
-  openSheet(() => (
-    <div className="sheet-pad">
-      <SheetHeader
-        kicker={what === 'list' ? 'Delete list' : 'Delete item'}
-        title={n === 1 ? 'Delete its reminder too?' : `Delete its ${n} reminders too?`}
-      />
-      <p className="sheet-p">
-        This {what} has {n === 1 ? 'a reminder' : `${n} reminders`} on the Tasks screen
-        {n === 1 ? ` (“${tasks[0].title}”)` : ''}. You can delete {them} too, or keep {them} as{' '}
-        {n === 1 ? 'a task' : 'tasks'}.
-      </p>
-      <div className="sheet-actions">
-        <button className="btn btn--ghost" onClick={closeSheet}>
-          Cancel
-        </button>
-        <button
-          className="btn btn--ghost"
-          onClick={() => {
-            closeSheet();
-            unlinkTasks(tasks);
-            run(() => relinkTasks(tasks));
-          }}
-        >
-          Keep as {n === 1 ? 'a task' : 'tasks'}
-        </button>
-        <button
-          className="btn btn--danger"
-          onClick={() => {
-            closeSheet();
-            const gone = tasks.map((t) => deleteTask(t.id));
-            run(() => {
-              for (const g of gone) if (g) restoreTask(g.task, g.done);
-            });
-          }}
-        >
-          Delete {n === 1 ? 'reminder' : 'reminders'}
-        </button>
+  openSheet(
+    () => (
+      <div className="sheet-pad">
+        <SheetHeader
+          kicker={what === 'list' ? 'Delete list' : 'Delete item'}
+          title={n === 1 ? 'Delete its reminder too?' : `Delete its ${n} reminders too?`}
+        />
+        <p className="sheet-p">
+          This {what} has {n === 1 ? 'a reminder' : `${n} reminders`} on the Tasks screen
+          {n === 1 ? ` (“${tasks[0].title}”)` : ''}. You can delete {them} too, or keep {them} as{' '}
+          {n === 1 ? 'a task' : 'tasks'}.
+        </p>
+        <div className="sheet-actions">
+          <button className="btn btn--ghost" onClick={closeSheet}>
+            Cancel
+          </button>
+          <button
+            className="btn btn--ghost"
+            onClick={() => {
+              closeSheet();
+              unlinkTasks(tasks);
+              run(() => relinkTasks(tasks));
+            }}
+          >
+            Keep as {n === 1 ? 'a task' : 'tasks'}
+          </button>
+          <button
+            className="btn btn--danger"
+            onClick={() => {
+              closeSheet();
+              const gone = tasks.map((t) => deleteTask(t.id));
+              run(() => {
+                for (const g of gone) if (g) restoreTask(g.task, g.done);
+              });
+            }}
+          >
+            Delete {n === 1 ? 'reminder' : 'reminders'}
+          </button>
+        </div>
       </div>
-    </div>
-  ));
+    ),
+    { compact: true },
+  );
 }

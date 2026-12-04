@@ -9,7 +9,7 @@
    live previews of each theme.
 
    People don't carry colours: each has a palette slot (tone 0–4, 0 = Family), and each theme
-   defines --t<slot>, --t<slot>-rgb and --t<slot>-ink. Inter for UI text, Fraunces for accents
+   defines --t<slot>, --t<slot>-rgb and --t<slot>-ink. Lato for UI text, Fraunces for accents
    and big numbers; sizes from the type scale (--fs-*). */
 
 /* ---------------------------------------------------------------- shared (all themes) */
@@ -20,7 +20,7 @@
   --c-ink: #FFFFFF;
 
   /* type */
-  --sans: 'Inter Variable', system-ui, -apple-system, 'Helvetica Neue', Roboto, Arial, sans-serif;
+  --sans: 'Lato', system-ui, -apple-system, 'Helvetica Neue', Roboto, Arial, sans-serif;
   --serif: 'Fraunces Variable', Georgia, 'Times New Roman', serif;
   /* Fraunces optical size: low values give the sturdy, soft-serifed look of the Google Fonts specimen;
      "auto" would pick the high-contrast display cut (hairline serifs) at our large sizes. */
@@ -59,26 +59,38 @@
 
 /* ---------------------------------------------------------------- Pastel (default) */
 :root, [data-theme="pastel"] {
-  /* surfaces + ink. Cards float on a cool grey gradient: each is a shade lighter than the backdrop, with
-     a white top edge (--sheen) and a soft shadow (--raise); rows inside a card are lighter again (--paper). */
+  /* surfaces + ink: frosted glass. The backdrop is a soft mesh of the family's colours (--t1…--t4,
+     --t0) over a cool base; cards are see-through white with a bright edge (--raise), so the colours
+     glow through. Cards sit on the backdrop alone, so they need no live blur; what floats over other
+     content (sheets, menus, the tab bar) frosts it with --frost. As in Dark, --card is the raised layer
+     and --paper the set-in one (rows inside cards, sheet backgrounds). */
   --shell: #E9ECF0;    /* flat backdrop colour (fallbacks) */
-  --backdrop-top: #F5F7F9;  /* where the backdrop starts: the phone's status bar (theme.ts) */
-  --backdrop: linear-gradient(170deg, var(--backdrop-top) 0%, #E9ECF0 50%, #DCE1E7 100%);
-  /* The rail: a flat white wash, so it stands apart from the gradient behind it. The phone's tab bar
-     is frosted glass instead (content scrolls under it). */
-  --rail: rgba(255, 255, 255, .55);
-  --bar: rgba(236, 239, 243, .8);
-  --paper: #FCFDFE;    /* sheets; rows inside cards */
-  --paper-2: #E8EBEF;  /* segmented controls, chips, pressed states */
-  --card: #F7F8FA;     /* cards */
+  --backdrop-top: #F1F2F8;  /* where the backdrop starts: the phone's status bar (theme.ts) */
+  --mesh: .42;         /* strength of the family colours in the backdrop */
+  --backdrop:
+    radial-gradient(60% 55% at 6% 8%, rgb(var(--t1-rgb) / var(--mesh)), rgb(var(--t1-rgb) / 0) 70%),
+    radial-gradient(55% 50% at 94% 6%, rgb(var(--t3-rgb) / var(--mesh)), rgb(var(--t3-rgb) / 0) 70%),
+    radial-gradient(60% 60% at 90% 96%, rgb(var(--t2-rgb) / var(--mesh)), rgb(var(--t2-rgb) / 0) 70%),
+    radial-gradient(55% 55% at 8% 94%, rgb(var(--t4-rgb) / var(--mesh)), rgb(var(--t4-rgb) / 0) 70%),
+    radial-gradient(45% 45% at 52% 48%, rgb(var(--t0-rgb) / calc(var(--mesh) * .6)), rgb(var(--t0-rgb) / 0) 70%),
+    linear-gradient(170deg, #F4F6F9 0%, #E6EAEF 100%);
+  /* The rail: a light wash of glass. The phone's tab bar is frosted (content scrolls under it). */
+  --rail: rgba(255, 255, 255, .5);
+  --bar: rgba(244, 246, 250, .7);
+  --frost: blur(24px) saturate(1.5);
+  --paper: rgba(242, 244, 248, .8);   /* sheets (frosted); rows inside cards */
+  --paper-2: rgba(30, 42, 60, .08);   /* segmented controls, chips, pressed states */
+  --card: rgba(255, 255, 255, .58);   /* cards; tiles in sheets */
+  --row-on-tint: rgba(255, 255, 255, .78);  /* rows on a person-tinted column or a sheet */
+  /* Rows set into a card (calendar days, grocery and inventory rows): a soft shade along the top
+     inside edge, like a shallow tray */
+  --inset: inset 0 1px 2px rgba(30, 42, 60, .045), inset 0 0 0 1px rgba(30, 42, 60, .02);
   --lift: #FFFFFF;     /* the raised pill of a segmented control, the rail's active screen */
   --field: #FFFFFF;    /* text inputs */
-  --sheen: linear-gradient(180deg, rgba(255, 255, 255, .6), rgba(255, 255, 255, 0) 70%);
-  --raise: inset 0 1px 0 rgba(255, 255, 255, .9), 0 1px 2px rgba(30, 42, 60, .06), 0 10px 28px -8px rgba(30, 42, 60, .16);
+  --sheen: linear-gradient(180deg, rgba(255, 255, 255, .45), rgba(255, 255, 255, 0) 70%);
+  /* the lift: a bright 1px glass edge (brighter along the top) and a soft shadow */
+  --raise: inset 0 1px 0 rgba(255, 255, 255, .9), inset 0 0 0 1px rgba(255, 255, 255, .55), 0 1px 2px rgba(30, 42, 60, .05), 0 10px 28px -8px rgba(30, 42, 60, .14);
   --raise-sm: inset 0 1px 0 rgba(255, 255, 255, .9), 0 1px 3px rgba(30, 42, 60, .1);
-  /* A coloured card (the verse, a planned dinner): the same lift with a faint top edge, since bright
-     white on a tint looks harsh */
-  --raise-tinted: inset 0 1px 0 rgba(255, 255, 255, .3), 0 1px 2px rgba(30, 42, 60, .06), 0 10px 28px -8px rgba(30, 42, 60, .16);
   --sheet-edge: rgba(255, 255, 255, .6);  /* top edge of sheets */
   --sheet-shadow: rgba(20, 30, 50, .22);
   --ink: #1F1E24;
@@ -115,19 +127,28 @@
 /* ---------------------------------------------------------------- Dark */
 [data-theme="dark"] {
   --shell: #141418;
-  --backdrop-top: #1D1D22;
-  --backdrop: linear-gradient(170deg, var(--backdrop-top) 0%, #16161A 55%, #111114 100%);
+  --backdrop-top: #1A1A20;
+  --mesh: .2;
+  --backdrop:
+    radial-gradient(60% 55% at 6% 8%, rgb(var(--t1-rgb) / var(--mesh)), rgb(var(--t1-rgb) / 0) 70%),
+    radial-gradient(55% 50% at 94% 6%, rgb(var(--t3-rgb) / var(--mesh)), rgb(var(--t3-rgb) / 0) 70%),
+    radial-gradient(60% 60% at 90% 96%, rgb(var(--t2-rgb) / var(--mesh)), rgb(var(--t2-rgb) / 0) 70%),
+    radial-gradient(55% 55% at 8% 94%, rgb(var(--t4-rgb) / var(--mesh)), rgb(var(--t4-rgb) / 0) 70%),
+    radial-gradient(45% 45% at 52% 48%, rgb(var(--t0-rgb) / calc(var(--mesh) * .6)), rgb(var(--t0-rgb) / 0) 70%),
+    linear-gradient(170deg, #1B1B20 0%, #121215 100%);
   --rail: rgba(255, 255, 255, .05);
-  --bar: rgba(38, 38, 44, .8);
-  --paper: #1C1C21;
-  --paper-2: #2C2C33;
-  --card: #222227;
+  --bar: rgba(34, 34, 40, .7);
+  --frost: blur(24px) saturate(1.4);
+  --paper: rgba(24, 24, 29, .82);
+  --paper-2: rgba(255, 255, 255, .08);
+  --card: rgba(255, 255, 255, .055);
+  --row-on-tint: rgba(0, 0, 0, .22);
+  --inset: inset 0 1px 2px rgba(0, 0, 0, .25), inset 0 0 0 1px rgba(0, 0, 0, .08);
   --lift: #3A3A42;
   --field: #2A2A31;
   --sheen: linear-gradient(180deg, rgba(255, 255, 255, .04), rgba(255, 255, 255, 0) 70%);
-  --raise: inset 0 1px 0 rgba(255, 255, 255, .06), 0 10px 28px -8px rgba(0, 0, 0, .55);
+  --raise: inset 0 1px 0 rgba(255, 255, 255, .08), inset 0 0 0 1px rgba(255, 255, 255, .05), 0 10px 28px -8px rgba(0, 0, 0, .55);
   --raise-sm: inset 0 1px 0 rgba(255, 255, 255, .06), 0 1px 3px rgba(0, 0, 0, .4);
-  --raise-tinted: inset 0 1px 0 rgba(255, 255, 255, .04), 0 10px 28px -8px rgba(0, 0, 0, .55);
   --sheet-edge: rgba(255, 255, 255, .05);
   --sheet-shadow: rgba(0, 0, 0, .5);
   --ink: #ECEAE6;

@@ -1,13 +1,18 @@
 /* One person's tasks (PersonTasksSheet.tsx), in their colour. The rows themselves are the Tasks
-   screen's (Tasks.module.css, .sheetList). The list scrolls; the header, settings and buttons stay
-   put (the sheet is at most 720px, less its 66px of padding). */
+   screen's (Tasks.module.css, .sheetList). Frame: the list scrolls; the header, settings and buttons stay
+   put (the sheet is at most 720px, less its 66px of padding). Phone: the full-height sheet scrolls as a
+   whole, its buttons pinned to the bottom. */
 .sheet {
   display: flex; flex-direction: column; gap: 14px; max-height: 654px;
 
   :global(.phone) & { max-height: none; }
 }
-/* Room on the right for the sheet's close button */
-.head { display: flex; align-items: center; gap: 14px; padding-right: 56px; }
+/* Room on the right for the sheet's close button (on phones it has a row of its own, above) */
+.head {
+  display: flex; align-items: center; gap: 14px; padding-right: 56px;
+
+  :global(.phone) & { padding-right: 0; }
+}
 .who { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .who b { font-family: var(--serif); font-size: var(--fs-2xl); font-weight: 600; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .who small { font-size: var(--fs-sm); color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -23,6 +28,6 @@
 .scroll {
   flex: 1 1 auto; min-height: 120px; overflow-y: auto; overscroll-behavior: contain;
 
-  :global(.phone) & { flex: none; max-height: 56vh; }
+  :global(.phone) & { flex: none; min-height: 0; overflow: visible; }
 }
 .sheet > :global(.sheet-actions) { flex: none; }

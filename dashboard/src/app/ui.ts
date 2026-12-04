@@ -66,8 +66,16 @@ export function setMode(mode: Mode): void {
 // ------------------------------------------------------------ pop-ups (one at a time) + toasts
 let nextId = 1;
 
-export function openSheet(render: SheetSpec['render'], opts: { cls?: string; onClose?: () => void } = {}): void {
-  patchUI({ sheet: { id: nextId++, render, ...opts } });
+/**
+ * Open a pop-up. On phones it's a full-height sheet, unless `compact`: a short sheet at the bottom for
+ * quick choices and confirmations. On the frame both are centred pop-ups.
+ */
+export function openSheet(
+  render: SheetSpec['render'],
+  { compact, ...opts }: { cls?: string; onClose?: () => void; compact?: boolean } = {},
+): void {
+  const cls = [opts.cls, compact && 'sheet--compact'].filter(Boolean).join(' ') || undefined;
+  patchUI({ sheet: { id: nextId++, render, ...opts, cls } });
 }
 /** Close the open pop-up without running its onClose (e.g. not going back to where it came from) */
 export function dismissSheet(): void {

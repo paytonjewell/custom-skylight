@@ -13,7 +13,7 @@
 .card.isOn { box-shadow: inset 0 0 0 2px var(--ink); }
 /* The preview carries data-theme, so the theme's tokens apply inside it */
 .prev {
-  display: block; height: 118px; padding: 10px; border-radius: var(--r-sm); background: var(--shell); margin-bottom: 6px;
+  display: block; height: 118px; padding: 10px; border-radius: var(--r-sm); background-color: var(--shell); background-image: var(--backdrop); margin-bottom: 6px;
 
   :global(.phone) & { height: 84px; }
 }

@@ -1,0 +1,30 @@
+/* Leo mode (LeoMode.tsx): the photos over everything but the sleep screen (Overlays.module.css). */
+.leo { position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: 66; background: #000; color: #fff; }
+/* touch-action: none, so swipes and two-finger holds reach the page instead of the browser */
+.photos { position: absolute; top: 0; right: 0; bottom: 0; left: 0; overflow: hidden; touch-action: none; }
+.hint {
+  position: absolute; left: 50%; bottom: 40px; transform: translateX(-50%); pointer-events: none;
+  padding: 12px 22px; border-radius: 999px; background: rgba(20, 20, 22, .6);
+  font-size: var(--fs-md); font-weight: 500; white-space: nowrap;
+}
+
+/* ---------------------------------------------------------------- the PIN pad */
+.scrim { position: absolute; top: 0; right: 0; bottom: 0; left: 0; display: grid; place-items: center; background: rgba(0, 0, 0, .55); }
+.pad {
+  width: 380px; padding: 26px 28px 28px; border-radius: 28px;
+  background: var(--paper); color: var(--ink); box-shadow: 0 24px 64px var(--sheet-shadow), inset 0 1px 0 var(--sheet-edge);
+  display: flex; flex-direction: column; align-items: stretch; gap: 16px;
+}
+.title { font-family: var(--serif); font-size: var(--fs-2xl); font-weight: 600; text-align: center; }
+.dots { height: 28px; display: flex; align-items: center; justify-content: center; gap: 10px; }
+.dotRow { font-size: 18px; letter-spacing: 8px; margin-right: -8px; line-height: 1; }
+.prompt { font-size: var(--fs-md); color: var(--mute); }
+.error { font-size: var(--fs-md); font-weight: 600; color: var(--alert); text-align: center; }
+.keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.key {
+  height: 64px; border-radius: 18px; display: grid; place-items: center;
+  background: var(--paper-2); font-size: var(--fs-2xl); font-weight: 500; font-variant-numeric: tabular-nums;
+}
+.key:active { background: var(--line); }
+.keySmall { font-size: var(--fs-md); color: var(--ink-2); }
+.unlock { width: 100%; }

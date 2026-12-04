@@ -11,6 +11,7 @@ import { useNow } from '../lib/clock';
 import { openSheet } from '../app/ui';
 import { Icon } from '../ui/Icon';
 import { useEdgeFade } from '../ui/hooks';
+import { WeatherBackdrop } from './WeatherBackdrop';
 import css from './WeatherSheet.module.css';
 
 export function openWeatherSheet(): void {
@@ -25,6 +26,7 @@ function WeatherSheet() {
   if (!w || !W) return null;
   return (
     <div className={css.wx + ' sheet-pad'}>
+      <WeatherBackdrop cond={w.cond} className={css.fx} />
       <div className="label">Weather · {W.place}</div>
       <header className={css.head}>
         <span className={css.icon}>

@@ -3,6 +3,8 @@
 // Only the icons imported here end up in the bundle.
 import {
   Asterisk,
+  Baby,
+  Delete,
   Bed,
   Bell,
   Calendar,
@@ -45,6 +47,7 @@ import {
   Refrigerator,
   Settings,
   Smile,
+  ShoppingBasket,
   ShoppingCart,
   Snowflake,
   SquareCheckBig,
@@ -71,6 +74,9 @@ export const ICONS = {
   calendar: Calendar,
   tasks: SquareCheckBig,
   list: ListChecks,
+  basket: ShoppingBasket,
+  baby: Baby,
+  backspace: Delete,
   news: Newspaper,
   photo: Image,
   // actions and controls

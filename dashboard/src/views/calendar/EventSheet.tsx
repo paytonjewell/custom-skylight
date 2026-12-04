@@ -27,7 +27,7 @@ export function openEventSheet(e: CalEvent): void {
     );
     return;
   }
-  openSheet(() => <EventSheet e={e} />, { cls: css.sheet });
+  openSheet(() => <EventSheet e={e} />, { cls: css.sheet, compact: true });
 }
 
 function EventSheet({ e }: { e: CalEvent }) {
@@ -116,7 +116,7 @@ function EventSheet({ e }: { e: CalEvent }) {
 
 /** Events that didn't fit side by side in a time slot */
 export function openMoreSheet(list: CalEvent[]): void {
-  openSheet(() => <MoreSheet list={list} />);
+  openSheet(() => <MoreSheet list={list} />, { compact: true });
 }
 
 function MoreSheet({ list }: { list: CalEvent[] }) {

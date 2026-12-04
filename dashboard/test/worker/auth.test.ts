@@ -2,7 +2,7 @@
 // the cross-origin check
 import { SELF, env } from 'cloudflare:test';
 import { describe, expect, test } from 'vitest';
-import { ORIGIN, client, postPin, signIn } from './helpers';
+import { ORIGIN, PIN, client, postPin, signIn } from './helpers';
 
 describe('signed out', () => {
   test('API calls get 401, so the app reloads into the sign-in page', async () => {
@@ -89,5 +89,28 @@ describe('cross-origin requests', () => {
       headers: { Cookie: cookie, Origin: 'https://evil.example' },
     });
     expect(get.status).toBe(200);
+  });
+});
+
+describe('unlocking Leo mode (POST /api/pin)', () => {
+  test('the right PIN unlocks; a wrong one is refused without signing the device out', async () => {
+    const api = client(await signIn('203.0.113.60'));
+    expect((await api('POST', '/api/pin', { pin: PIN })).status).toBe(204);
+    const wrong = await api('POST', '/api/pin', { pin: '000000' });
+    expect(wrong.status).toBe(403);
+    expect(await wrong.json()).toEqual({ error: 'That PIN isn’t right.' });
+    expect((await api('POST', '/api/pin', {})).status).toBe(403);
+  });
+
+  test('five wrong tries in a minute stop that device trying, even with the right PIN', async () => {
+    const api = client(await signIn('203.0.113.61'));
+    for (let i = 0; i < 5; i++) expect((await api('POST', '/api/pin', { pin: '111111' })).status).toBe(403);
+    expect((await api('POST', '/api/pin', { pin: PIN })).status).toBe(429);
+    // Another device isn't held up
+    expect((await client(await signIn('203.0.113.62'))('POST', '/api/pin', { pin: PIN })).status).toBe(204);
+  });
+
+  test('only for signed-in devices', async () => {
+    expect((await client('hq_device=nottherealtokenatall123')('POST', '/api/pin', { pin: PIN })).status).toBe(401);
   });
 });

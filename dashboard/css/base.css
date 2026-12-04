@@ -24,7 +24,7 @@ body {
   -webkit-user-select: none;
   user-select: none;
   touch-action: manipulation;
-  /* Fraunces' optical size, fixed once for the whole app (Inter has no such axis, so it's unaffected).
+  /* Fraunces' optical size, fixed once for the whole app (Lato has no such axis, so it's unaffected).
      Low values give the sturdy, soft-serifed cut; "auto" would pick hairline serifs at our large sizes. */
   font-optical-sizing: none; font-variation-settings: 'opsz' var(--serif-opsz);
 }

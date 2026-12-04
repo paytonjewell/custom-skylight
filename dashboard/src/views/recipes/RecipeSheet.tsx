@@ -245,7 +245,7 @@ function RecipeSheet({ id, day }: { id: string; day?: string }) {
 
 // ------------------------------------------------------------ "I have this": pick what it is in the kitchen
 function openHaveIt(recipeId: string, name: string): void {
-  openSheet(() => <HaveIt recipeId={recipeId} name={name} />);
+  openSheet(() => <HaveIt recipeId={recipeId} name={name} />, { compact: true });
 }
 function HaveIt({ recipeId, name }: { recipeId: string; name: string }) {
   const data = useData('inventory');

@@ -12,6 +12,8 @@ import { News } from '../views/News';
 import { Photos } from '../views/Photos';
 import { openSearch } from '../views/search/SearchSheet';
 import { Ambient, SheetHost, Sleep, Toasts } from './Overlays';
+import { LeoMode } from './LeoMode';
+import { leo } from './leo';
 import { UpdateBanner } from './UpdateBanner';
 import { SCREENS } from './screens';
 import { isSleepTime, setBacklight } from './sleep';
@@ -92,6 +94,8 @@ export function App() {
       {IS_APP && <UpdateBanner />}
       <SheetHost />
       <Ambient active={mode === 'ambient'} />
+      {/* Leo mode is for the frame; phones never show it */}
+      {!phone && <LeoMode />}
       <Sleep />
       {SHOW_DIAG && <Diag />}
     </div>
@@ -116,14 +120,18 @@ function Rail({ view }: { view: ViewName }) {
           onClick={(e) => {
             if (e.detail === 0) go(v);
           }}
+          aria-label={SCREENS[v].label}
+          aria-current={v === view ? 'page' : undefined}
         >
           <Icon name={SCREENS[v].icon} size={26} />
-          <span>{SCREENS[v].label}</span>
         </button>
       ))}
-      <button className={css.item + ' ' + css.theme} aria-label="Choose a colour theme" onClick={openThemeSheet}>
+      <button
+        className={css.item + ' ' + css.theme}
+        aria-label={`Colour theme: ${theme.label}`}
+        onClick={openThemeSheet}
+      >
         <Icon name={theme.icon} size={24} />
-        <span>{theme.label}</span>
       </button>
     </nav>
   );
@@ -160,12 +168,12 @@ function TabBar({ view }: { view: ViewName }) {
       key={v}
       className={css.tab + (v === view ? ' ' + css.isActive : '')}
       aria-current={v === view ? 'page' : undefined}
+      aria-label={SCREENS[v].label}
       onClick={() => tap(v)}
     >
       <span className={css.tabInd}>
-        <Icon name={SCREENS[v].icon} size={24} />
+        <Icon name={SCREENS[v].icon} size={26} />
       </span>
-      <span>{SCREENS[v].label}</span>
     </button>
   );
 
@@ -202,12 +210,12 @@ function TabBar({ view }: { view: ViewName }) {
           className={css.tab + (inMore || menu ? ' ' + css.isActive : '')}
           aria-haspopup="menu"
           aria-expanded={menu}
+          aria-label="More"
           onClick={() => setMenu(!menu)}
         >
           <span className={css.tabInd}>
-            <Icon name="more" size={24} className="i--fill" />
+            <Icon name="more" size={26} className="i--fill" />
           </span>
-          <span>More</span>
         </button>
       </nav>
     </>
@@ -396,9 +404,15 @@ function useIdle() {
       const s = ui.get();
       const sec = idleTick();
       const sleepy = isSleepTime(clockNow());
+      // Leo mode stays up when left alone, except that the frame still sleeps at night (and wakes back into it)
+      const leoOn = leo.get();
       if (s.mode === 'ambient' && sleepy) return setMode('sleep');
-      if (s.mode === 'sleep' && !sleepy) return setMode('ambient');
+      if (s.mode === 'sleep' && !sleepy) return setMode(leoOn ? 'day' : 'ambient');
       if (s.mode === 'day' && sec >= IDLE_AFTER) {
+        if (leoOn) {
+          if (sleepy) setMode('sleep');
+          return;
+        }
         closeSheet();
         setMode(sleepy ? 'sleep' : 'ambient');
       }

@@ -16,19 +16,15 @@ import { useLayout } from '../app/layout';
 import { openThemeSheet } from '../app/ThemeSheet';
 import { EmptyNote } from '../ui/EmptyNote';
 import { Icon } from '../ui/Icon';
-import { Ring, ringLabel } from '../ui/Ring';
+import { Ring } from '../ui/Ring';
 import { CountdownChip } from '../ui/CountdownChip';
-import { toneStyle } from '../ui/people';
+import { Avatar, toneStyle } from '../ui/people';
 import { useEdgeFade } from '../ui/hooks';
 import { openWeatherSheet } from './WeatherSheet';
 import { HomeCalendar } from './HomeCalendar';
 import { openPersonTasks } from './tasks/PersonTasksSheet';
-import { openRecipe } from './recipes/RecipeSheet';
-import { pickDinner } from './recipes/Recipes';
-import { readiness } from '../data/kitchen';
 import { useGroceryActions } from './lists/useGroceryActions';
 import css from './Home.module.css';
-import { RecipeArt } from './recipes/RecipeArt';
 
 export function Home({ active }: { active: boolean }) {
   const events = useEvents();
@@ -51,10 +47,10 @@ export function Home({ active }: { active: boolean }) {
           {...tappable(() => go('calendar'))}
           aria-label="Open the calendar"
         >
-          <div className={css.time + ' num display-num'}>
-            {fmt.time(now, false)}
-            <span className={css.ampm}>{fmt.ampm(now)}</span>
+          <div className={css.clockDate}>
+            <b>{fmt.day(now)},</b> {fmt.month(now)} {now.getDate()}
           </div>
+          <div className={css.time + ' num display-num'}>{fmt.time(now, false)}</div>
         </div>
         <div className={css.mid}>
           <Countdowns list={countdowns(events, now)} active={active} />
@@ -80,7 +76,6 @@ export function Home({ active }: { active: boolean }) {
       </div>
 
       <div className={css.side}>
-        <DinnerCard now={now} />
         <TasksCard now={now} />
         <GroceriesCard />
         <VerseCard now={now} />
@@ -122,7 +117,7 @@ function Weather({ events, now }: { events: CalEvent[]; now: Date }) {
         <span>
           <b>{w.summary}.</b>
           <br />
-          {w.advice}.
+          <small>{w.advice}.</small>
         </span>
         <Icon name="right" size={18} />
       </span>
@@ -136,33 +131,35 @@ function TasksCard({ now }: { now: Date }) {
   const due = dueToday(data.tasks, data.taskDone, dayOf(now)).filter((x) => !x.task.habit);
   // In the order of the Tasks screen's columns (dragged there, saved on this device)
   const who = useTaskLanes(data);
-  const left = due.filter((x) => !x.done).length;
-  // On a phone the rings can be wider than the card: they scroll sideways, edges fading like the countdowns
-  const rings = useRef<HTMLDivElement>(null);
-  useEdgeFade(rings, due.length);
   return (
     <div className={css.chores + ' card'}>
-      {/* The heading opens Tasks; each ring opens that person's tasks for today */}
-      <button className={css.choresHead + ' label'} onClick={() => go('tasks')}>
-        Tasks · {due.length ? (left ? `${left} left today` : 'all done') : 'nothing today'}{' '}
-        <Icon name="right" size={14} />
+      {/* The icon opens Tasks; each ring opens that person's tasks for today */}
+      <button className={css.cardIcon + ' ' + css.choresIcon} aria-label="Open Tasks" onClick={() => go('tasks')}>
+        <Icon name="tasks" size={22} />
       </button>
-      <div className={css.rings} ref={rings}>
+      {!due.length && (
+        <EmptyNote className={css.choresEmpty}>
+          <i>Nothing</i> due today
+        </EmptyNote>
+      )}
+      <div className={css.rings}>
         {who.map((id) => {
-          // Everyone always has a ring; an empty one means nothing today
+          // Only people with something today get a ring
           const list = due.filter((x) => x.task.who === id);
+          if (!list.length) return null;
           const done = list.filter((x) => x.done).length;
-          const all = list.length > 0 && done === list.length;
+          const p = person(data, id);
+          // The ring shows how much is done; the avatar inside says whose it is
           return (
             <button
               key={id}
-              className={css.ring + (all ? ' ' + css.isDone : '')}
-              style={toneStyle(person(data, id))}
+              className={css.ring}
+              style={toneStyle(p)}
               onClick={() => openPersonTasks(id)}
+              aria-label={`${laneName(data, id)}: ${done} of ${list.length} done`}
             >
-              <Ring done={done} total={list.length || 1} size={64} />
-              <b className="num">{ringLabel(done, list.length)}</b>
-              <span>{laneName(data, id)}</span>
+              <Ring done={done} total={list.length} size={56} />
+              <Avatar p={p} size={38} className={css.ringAvatar} />
             </button>
           );
         })}
@@ -171,49 +168,9 @@ function TasksCard({ now }: { now: Date }) {
   );
 }
 
-/** Tonight's dinner from the Kitchen plan: tap to open the recipe (and cook), or to plan one */
-function DinnerCard({ now }: { now: Date }) {
-  const data = useData('inventory', 'mealPlan', 'recipes');
-  const today = dayOf(now);
-  const r = data.recipes.find((x) => x.id === data.mealPlan[today]);
-  if (!r) {
-    return (
-      <button className={css.dinner + ' card'} onClick={() => pickDinner(today)}>
-        <span className={css.dinnerArt}>🍽️</span>
-        <span className={css.dinnerText}>
-          <span className="label">Tonight’s dinner</span>
-          <b>Nothing planned</b>
-        </span>
-        <span className={css.dinnerGo}>
-          Plan <Icon name="right" size={16} />
-        </span>
-      </button>
-    );
-  }
-  const missing = data.inventory.length ? readiness(r, data.inventory).missing : null;
-  return (
-    <button
-      className={css.dinner + ' card'}
-      style={toneStyle({ tone: r.tone })}
-      onClick={() => openRecipe(r.id, today)}
-    >
-      <RecipeArt r={r} className={css.dinnerArt} tile />
-      <span className={css.dinnerText}>
-        <span className="label">Tonight’s dinner</span>
-        <b>{r.title}</b>
-        <small>
-          {r.minutes} min
-          {missing && (missing.length ? ` · need ${missing.map((i) => i.name).join(', ')}` : ' · everything’s here')}
-        </small>
-      </span>
-      <Icon name="right" size={20} />
-    </button>
-  );
-}
-
 /**
  * Groceries: an "Add item" bar, then what's on the list (newest first) as rows to check off. The
- * count sits top right; the heading opens the full list. Scrolls when it's long.
+ * heading opens the full list. Scrolls when it's long.
  */
 function GroceriesCard() {
   const data = useData('groceries', 'inventory');
@@ -234,19 +191,16 @@ function GroceriesCard() {
     <div className={css.shop + ' card'}>
       <div className={css.shopHead}>
         <button
-          className="label"
+          className={css.cardIcon}
+          aria-label="Open the grocery list"
           onClick={() => {
             openList(GROCERY);
             go('lists');
           }}
         >
-          Groceries <Icon name="right" size={14} />
+          <Icon name="basket" size={22} />
         </button>
-        <span className={css.count}>
-          <b className="num">{open.length}</b> to get
-        </span>
-      </div>
-      <div className={css.shopList}>
+        {/* Beside the icon, outside the scrolling list, so it stays put at the top */}
         {adding ? (
           <input
             className={css.addRow + ' ' + css.addInput}
@@ -272,6 +226,8 @@ function GroceriesCard() {
             <Icon name="plus" size={20} /> Add item
           </button>
         )}
+      </div>
+      <div className={css.shopList}>
         {!open.length && !adding && (
           <EmptyNote className={css.shopEmpty}>
             All stocked up.
@@ -298,15 +254,15 @@ function GroceriesCard() {
 
 function VerseCard({ now }: { now: Date }) {
   const v = verseOfDay(useData('people', 'verse', 'verses'), now);
-  const size = v.text.length > 180 ? ' ' + css.isVeryLong : v.text.length > 100 ? ' ' + css.isLong : '';
+  const n = v.text.length;
+  const size = n > 320 ? ' ' + css.isLongest : n > 180 ? ' ' + css.isVeryLong : n > 100 ? ' ' + css.isLong : '';
   // Tap for the whole verse (a long one can be cut short here)
   return (
     <button
       className={css.verse + ' card'}
-      onClick={() => openSheet(() => <VerseSheet text={v.text} ref_={v.ref} version={v.version} />)}
+      onClick={() => openSheet(() => <VerseSheet text={v.text} ref_={v.ref} version={v.version} />, { compact: true })}
     >
-      <div className="label">Verse of the day</div>
-      <p className={css.verseText + ' serif' + size}>
+      <p className={css.verseText + size}>
         <VerseText text={v.text} />
       </p>
       <div className={css.verseRef}>
@@ -337,8 +293,7 @@ function VerseText({ text }: { text: string }) {
 function VerseSheet({ text, ref_, version }: { text: string; ref_: string; version?: string }) {
   return (
     <div className="sheet-pad">
-      <div className="label">Verse of the day</div>
-      <p className={css.verseFull + ' serif'}>
+      <p className={css.verseFull}>
         <VerseText text={text} />
       </p>
       <div className={css.verseRef}>

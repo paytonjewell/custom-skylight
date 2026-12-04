@@ -1,6 +1,7 @@
 // PIN sign-in. A correct PIN registers the device and gives it a long-lived cookie holding a random
 // token; only the token's SHA-256 is stored (devices table). Delete a device's row to sign it out.
 import { sha256, sha256Hex } from './hash';
+import { bad, done, readJson } from './http';
 import { signInPage } from './signin-page';
 
 const COOKIE = 'hq_device';
@@ -122,4 +123,31 @@ export async function signOut(req: Request, env: Env, device: Device): Promise<R
   await env.DB.prepare('DELETE FROM devices WHERE id = ?').bind(device.id).run();
   for (const [k, v] of cache) if (v.device.id === device.id) cache.delete(k);
   return new Response(null, { status: 204, headers: { 'Set-Cookie': cookieHeader(req, '', 0) } });
+}
+
+// Unlocking Leo mode on the frame (src/app/LeoMode.tsx) asks for the PIN again. Wrong tries are counted
+// per device, apart from sign-in's limits, so a toddler pressing digits can't lock new devices out of
+// signing in. Kept per Worker instance: this is a signed-in device, so a lighter limit is enough.
+const UNLOCK = { max: 5, ms: 60 * 1000 };
+const unlockFails = new Map<string, number[]>();
+
+/**
+ * POST /api/pin { pin }: whether this is the dashboard's PIN. 204 when it is; 403 when it isn't (not
+ * 401, which would make the app reload into the sign-in page); 429 after too many wrong tries.
+ */
+export async function checkPin(req: Request, env: Env, device: Device): Promise<Response> {
+  const body = await readJson<{ pin?: unknown }>(req);
+  const pin = typeof body?.pin === 'string' ? body.pin : '';
+  const secret = env.DASHBOARD_PIN ?? '';
+  const now = Date.now();
+  const recent = (unlockFails.get(device.id) ?? []).filter((t) => now - t < UNLOCK.ms);
+  if (recent.length >= UNLOCK.max) return bad('Too many wrong PINs. Wait a minute and try again.', 429);
+  // Constant time, as at sign-in
+  const ok = secret.length >= MIN_PIN && crypto.subtle.timingSafeEqual(await sha256(pin), await sha256(secret));
+  if (!ok) {
+    unlockFails.set(device.id, [...recent, now]);
+    return bad('That PIN isn’t right.', 403);
+  }
+  unlockFails.delete(device.id);
+  return done();
 }

@@ -1,10 +1,11 @@
 // The calendar on Today: this week (default), a day's schedule, or five weeks as a month, picked from
 // a small menu (remembered on each device). The arrows, or a swipe, step through days, weeks or
 // five-week blocks; a couple of minutes after someone leaves it elsewhere, it goes back to today.
-// Tapping a day opens it on the Calendar screen; tapping an event opens the event.
+// Tapping a day opens it on the Calendar screen; tapping an event opens the event. In the week, a day
+// with a dinner planned (Kitchen) shows it at the bottom: its picture and name, which open the recipe.
 import { tappable } from '../ui/tappable';
 import { useEffect, useRef, useState } from 'react';
-import type { CalEvent } from '../data/types';
+import type { CalEvent, Recipe } from '../data/types';
 import { useData } from '../data/store';
 import { useCalendarEvents } from '../data/hooks';
 import { allDayOn, dayWeather, evLabel, timedOn } from '../data/select';
@@ -14,11 +15,14 @@ import { store, stored } from '../lib/store';
 import { useLayout } from '../app/layout';
 import { go } from '../app/ui';
 import { Icon } from '../ui/Icon';
-import { Dots, eventStyle } from '../ui/people';
+import { Dots, eventStyle, toneStyle } from '../ui/people';
+import { dayOf } from '../lib/repeat';
 import { EmptyNote } from '../ui/EmptyNote';
 import { Pager, type PagerHandle } from '../ui/Pager';
 import { openEventSheet } from './calendar/EventSheet';
 import { openCalendarAt } from './calendar/Calendar';
+import { openRecipe } from './recipes/RecipeSheet';
+import { RecipeArt } from './recipes/RecipeArt';
 import { MonthGrid, weekStart } from './calendar/MonthGrid';
 import css from './HomeCalendar.module.css';
 
@@ -81,8 +85,8 @@ export function HomeCalendar({ now }: { now: Date }) {
   return (
     <section className={css.card + ' card'}>
       <header className={css.head}>
-        <button className={css.label + ' label'} onClick={() => go('calendar')}>
-          <Icon name="calendar" size={18} /> Calendar
+        <button className={css.cardIcon} aria-label="Open the calendar" onClick={() => go('calendar')}>
+          <Icon name="calendar" size={22} />
         </button>
         <b className={css.title}>{title}</b>
         <div className={css.menuWrap}>
@@ -150,7 +154,7 @@ const range = (a: Date, b: Date) =>
 
 // ------------------------------------------------------------ week: 7 days and "Next week"
 function Week({ start, now, next }: { start: Date; now: Date; next: () => void }) {
-  const data = useData('ALL', 'family', 'people', 'weather');
+  const data = useData('ALL', 'family', 'people', 'weather', 'mealPlan', 'recipes');
   const events = useCalendarEvents();
   const phone = useLayout() === 'phone';
   const after = addDays(start, 7);
@@ -160,7 +164,11 @@ function Week({ start, now, next }: { start: Date; now: Date; next: () => void }
       {[0, 1, 2, 3, 4, 5, 6].map((i) => {
         const d = addDays(start, i);
         const list = dayEvents(events, d);
-        const fits = phone || list.length <= PER_DAY ? list : list.slice(0, PER_DAY - 1);
+        const day = dayOf(d);
+        const meal = data.recipes.find((r) => r.id === data.mealPlan[day]);
+        // A planned dinner takes the room of one event
+        const room = meal ? PER_DAY - 1 : PER_DAY;
+        const fits = phone || list.length <= room ? list : list.slice(0, room - 1);
         const wx = dayWeather(data.weather, d);
         const today = sameDay(d, now);
         return (
@@ -196,6 +204,7 @@ function Week({ start, now, next }: { start: Date; now: Date; next: () => void }
               </button>
             ))}
             {fits.length < list.length && <span className={css.more}>+{list.length - fits.length} more</span>}
+            {meal && <Meal recipe={meal} day={day} />}
           </div>
         );
       })}
@@ -208,8 +217,37 @@ function Week({ start, now, next }: { start: Date; now: Date; next: () => void }
   );
 }
 
-// ------------------------------------------------------------ day: a schedule
+/** A day's planned dinner, at the bottom of the day: its picture and name; tap for the recipe */
+function Meal({ recipe, day }: { recipe: Recipe; day: string }) {
+  return (
+    <button
+      className={css.meal}
+      style={toneStyle({ tone: recipe.tone })}
+      onClick={(ev) => {
+        ev.stopPropagation();
+        openRecipe(recipe.id, day);
+      }}
+    >
+      <RecipeArt r={recipe} className={css.mealArt} tile />
+      <b>{recipe.title}</b>
+    </button>
+  );
+}
+
+// ------------------------------------------------------------ day: a schedule, and the day's dinner under it
 function Schedule({ date, now }: { date: Date; now: Date }) {
+  const data = useData('mealPlan', 'recipes');
+  const day = dayOf(date);
+  const meal = data.recipes.find((r) => r.id === data.mealPlan[day]);
+  return (
+    <div className={css.dayView}>
+      <ScheduleList date={date} now={now} />
+      {meal && <Meal recipe={meal} day={day} />}
+    </div>
+  );
+}
+
+function ScheduleList({ date, now }: { date: Date; now: Date }) {
   const data = useData('ALL', 'family', 'people');
   const events = useCalendarEvents();
   const list = dayEvents(events, date);

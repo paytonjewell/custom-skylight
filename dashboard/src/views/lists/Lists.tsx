@@ -93,7 +93,7 @@ function Grid({ lists }: { lists: Checklist[] }) {
         )}
       </PageHeader>
       <div className={css.grid} ref={grid} data-dragging={ghost ? '' : undefined} data-scroll-top>
-        <button className={css.card + ' ' + css.pinned + ' surface'} onClick={() => openList(GROCERY)}>
+        <button className={css.card + ' surface'} onClick={() => openList(GROCERY)}>
           <span className={css.cardHead}>
             <span className={css.emoji}>🛒</span>
             <span className={css.pin + ' label label--sm'}>

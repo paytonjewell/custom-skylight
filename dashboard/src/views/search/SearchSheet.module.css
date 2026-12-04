@@ -1,15 +1,12 @@
 /* Search (SearchSheet.tsx): the field and the add buttons stay put, the results scroll under them.
-   Frame: near the top (.sheet--top). Phone: a full-height sheet (it shrinks above the keyboard).
+   Frame: near the top (.sheet--top). Phone: the shared full-height sheet (it shrinks above the keyboard).
    .sheet is doubled to win over the shared .sheet. */
 .sheet.sheet {
   width: 760px;
   display: flex; flex-direction: column; overflow: hidden;
 
   /* The sheet itself scrolls, so dragging down closes it only from the top (useDragToClose) */
-  :global(.phone) & {
-    width: auto; height: calc(100% - 40px);
-    display: block; overflow: auto;
-  }
+  :global(.phone) & { width: auto; display: block; overflow: auto; }
 }
 .search {
   flex: 1; min-height: 0; display: flex; flex-direction: column;
@@ -20,13 +17,13 @@
   flex: none; padding: 14px 24px 16px; border-bottom: 1px solid var(--line);
 
   /* Over the results scrolling under it, below the sheet's grab handle (z-index 3) and Close (4) */
-  :global(.phone) & { position: sticky; top: 0; z-index: 2; padding: 12px 16px; background: var(--paper); }
+  :global(.phone) & { position: sticky; top: 0; z-index: 2; padding: 12px 16px; background: var(--paper); -webkit-backdrop-filter: var(--frost); backdrop-filter: var(--frost); }
 }
-/* Room on the right for the sheet's Close */
+/* Room on the right for the sheet's Close (on phones it has a row of its own, above) */
 .field {
   height: 60px; margin-right: 56px; display: flex; align-items: center; gap: 14px; color: var(--mute);
 
-  :global(.phone) & { height: 44px; margin-right: 50px; gap: 10px; }
+  :global(.phone) & { height: 44px; margin-right: 0; gap: 10px; }
 }
 .field input {
   flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; outline: none; background: none;

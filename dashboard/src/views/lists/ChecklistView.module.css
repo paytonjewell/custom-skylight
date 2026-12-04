@@ -223,6 +223,8 @@
     padding: 8px;
     gap: 8px;
     border-radius: 16px;
+    -webkit-backdrop-filter: var(--frost);
+    backdrop-filter: var(--frost);
   }
 }
 .addButtons {

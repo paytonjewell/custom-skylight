@@ -1,6 +1,14 @@
 /* Weather details sheet */
 .sheet { width: 940px; max-height: 760px; }
-.wx { padding-top: 30px; }
+.wx { padding-top: 30px; position: relative; }
+/* The moving weather (WeatherBackdrop) behind everything, fading out down the sheet; the cards and
+   tiles stay solid over it */
+.wx > * { position: relative; z-index: 1; }
+.wx > canvas.fx {
+  position: absolute; top: 0; left: 0; z-index: 0; width: 100%; height: 100%; pointer-events: none;
+  -webkit-mask-image: linear-gradient(#000 0, #000 35%, transparent 80%);
+  mask-image: linear-gradient(#000 0, #000 35%, transparent 80%);
+}
 
 /* ---------------------------------------------------------------- current conditions */
 .head { display: flex; align-items: center; gap: 16px; margin-top: 8px; }

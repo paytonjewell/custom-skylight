@@ -11,7 +11,7 @@ import { THEMES, setAutoDark, setThemeChoice, useThemeSettings, type ThemeName }
 import css from './ThemeSheet.module.css';
 
 export function openThemeSheet(): void {
-  openSheet(() => <ThemeSheet />, { cls: 'sheet--wide' });
+  openSheet(() => <ThemeSheet />, { cls: 'sheet--wide', compact: true });
 }
 
 /** Theme picker: live previews of each theme (theme tokens apply to any element with data-theme) */

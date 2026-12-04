@@ -53,6 +53,8 @@ const send = (method: string, path: string, body?: unknown) =>
   );
 
 export const api = {
+  /** Whether `pin` is the dashboard's PIN (unlocking Leo mode); throws with a message saying why not */
+  checkPin: (pin: string) => send('POST', '/api/pin', { pin }),
   news: async (): Promise<NewsInfo> => (await call('/api/news')).json(),
   // Kitchen: recipes, the dinner plan and what's on hand (worker/kitchen.ts)
   kitchen: async (): Promise<KitchenInfo> => (await call('/api/kitchen')).json(),

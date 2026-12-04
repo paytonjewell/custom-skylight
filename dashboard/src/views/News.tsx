@@ -225,6 +225,7 @@ function TopicPage({
 export function openStory(s: NewsStory, topic: string) {
   openSheet(() => <StorySheet s={s} topic={topic} />, {
     cls: 'sheet--wide ' + css.sheet,
+    compact: true,
   });
 }
 

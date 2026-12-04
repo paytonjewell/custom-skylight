@@ -215,7 +215,7 @@ function usedUp(i: InventoryItem): void {
     );
     return;
   }
-  openSheet(() => <AllOut item={gone} />);
+  openSheet(() => <AllOut item={gone} />, { compact: true });
 }
 
 function AllOut({ item }: { item: InventoryItem }) {
@@ -281,7 +281,7 @@ function Row({ i, drag, lifted }: { i: InventoryItem; drag: DragProps; lifted: b
 
 // ------------------------------------------------------------ edit one
 export function openInventoryItem(id: string): void {
-  openSheet(() => <ItemSheet id={id} />);
+  openSheet(() => <ItemSheet id={id} />, { compact: true });
 }
 function ItemSheet({ id }: { id: string }) {
   const data = useData('foodAliases', 'groceries', 'inventory');

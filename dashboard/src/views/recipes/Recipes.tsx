@@ -256,7 +256,7 @@ function WeekPlan({
 }
 
 /** Choose a recipe for a day's dinner */
-export function pickDinner(day: string): void {
+function pickDinner(day: string): void {
   openSheet(() => <PickDinner day={day} />, { cls: 'sheet--wide' });
 }
 function PickDinner({ day }: { day: string }) {

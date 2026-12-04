@@ -1,6 +1,6 @@
 // White Lotus HQ Worker: PIN gate in front of everything, the photo, list, grocery, task and news APIs, and the app's
 // static files.
-import { authenticate, signIn, signOut, type Device } from './auth';
+import { authenticate, checkPin, signIn, signOut, type Device } from './auth';
 import { signInPage } from './signin-page';
 import { privacyPage } from './privacy-page';
 import { getNews, refreshNews } from './news/news';
@@ -199,6 +199,8 @@ async function route(
   if (path === '/api/app' && m === 'GET') return getAppRelease(env);
   if (path === '/api/app/apk' && m === 'GET') return serveApk(env);
   if (path === '/api/signout' && m === 'POST') return signOut(req, env, device);
+  // Unlocking Leo mode on the frame
+  if (path === '/api/pin' && m === 'POST') return checkPin(req, env, device);
   return null;
 }
 

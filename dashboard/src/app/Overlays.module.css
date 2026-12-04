@@ -52,6 +52,6 @@
 [data-mode="ambient"] .ambient { display: block; }
 
 /* ---------------------------------------------------------------- sleep (black; the kiosk turns the backlight down) */
-.sleep { position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: 66; background: #000; display: none; cursor: none; touch-action: none; }
+.sleep { position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: 67; background: #000; display: none; cursor: none; touch-action: none; }
 [data-mode="sleep"] .sleep { display: block; }
 

@@ -207,6 +207,7 @@ function AddButton({ primary }: { primary?: boolean }) {
 function openPhotoSheet(p: Photo): void {
   openSheet((close) => <PhotoSheet p={p} close={close} />, {
     cls: 'sheet--wide ' + css.sheet,
+    compact: true,
   });
 }
 

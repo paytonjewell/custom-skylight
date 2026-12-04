@@ -3,7 +3,9 @@
 .home {
   height: 100%;
   display: grid;
-  grid-template-columns: repeat(12, 1fr);
+  /* minmax(0, …): a plain 1fr column never gets narrower than its content, so one long unbroken line
+     would push the side column off the screen instead of truncating */
+  grid-template-columns: repeat(12, minmax(0, 1fr));
   grid-template-rows: auto 1fr;
   gap: 16px;
 
@@ -12,7 +14,8 @@
 
 /* ---------------------------------------------------------------- top row: clock | countdown chips | weather */
 .top {
-  grid-column: 1 / -1;
+  /* Pulled up into the screen's top padding: the clock and weather sit close to the top edge */
+  grid-column: 1 / -1; margin-top: -14px;
   display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; column-gap: 32px;
   padding-bottom: 6px;
 
@@ -20,18 +23,22 @@
   :global(.phone) & {
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas: "date theme" "wx wx" "cds cds";
-    gap: 14px 8px; padding-bottom: 0; border-bottom: 0;
+    gap: 14px 8px; margin-top: 0; padding-bottom: 0; border-bottom: 0;
   }
 }
 .clock {
+  display: flex; flex-direction: column; gap: 10px;
+
   :global(.phone) & { display: none; }
 }
+/* The date over the clock, in the sans (on phones the date is the screen's serif heading instead) */
+.clockDate { font-size: var(--fs-md); font-weight: 500; color: var(--ink-2); line-height: 1; white-space: nowrap; text-transform: lowercase; }
+.clockDate b { font-weight: 600; color: var(--ink); }
 .theme {
   :global(.phone) & { grid-area: theme; align-self: start; margin-right: -8px; }
 }
 
-.time { font-size: 136px; font-weight: 800; line-height: .8; letter-spacing: -.03em; display: flex; align-items: flex-start; }
-.ampm { font-size: var(--fs-xl); font-weight: 400; letter-spacing: .04em; color: var(--mute); margin: 6px 0 0 10px; }
+.time { font-size: 108px; font-weight: 800; line-height: .8; letter-spacing: -.03em; display: flex; align-items: flex-start; }
 .date {
   font-size: var(--fs-xl); font-weight: 400; color: var(--ink-2);
   font-family: var(--serif);
@@ -42,14 +49,14 @@
   :global(.phone) & { display: none; }
 }
 
-/* middle column: countdown chips on top, date centered along the bottom */
+/* middle column: the countdown chips (the date shows over the clock; phones show this one) */
 .mid {
-  min-width: 0; align-self: stretch; display: flex; flex-direction: column; justify-content: space-between; gap: 12px;
+  min-width: 0; align-self: center; display: flex; flex-direction: column; justify-content: center; gap: 12px;
 
   :global(.phone) & { display: contents; }
 }
-.mid .date { align-self: center; }
-:global(.phone) .mid .date { grid-area: date; align-self: center; font-size: var(--fs-xl); line-height: 1.15; }
+.mid .date { display: none; }
+:global(.phone) .mid .date { display: block; grid-area: date; align-self: center; font-size: var(--fs-xl); line-height: 1.15; }
 
 /* scrolls sideways; useEdgeFade (src/ui/hooks.ts) sets --fade-l / --fade-r only on edges with hidden chips */
 .cds {
@@ -104,6 +111,9 @@
   :global(.phone) & { flex: 1; min-width: 0; justify-content: flex-end; text-align: right; font-size: var(--fs-sm); }
 }
 .wxSay b { font-weight: 500; color: var(--ink); }
+/* The tagline ("Umbrella weather.") a step under the forecast line */
+.wxSay small { font-size: var(--fs-sm); }
+:global(.phone) .wxSay small { font-size: var(--fs-xs); }
 /* the arrow hangs outside so the two lines center under the temperature */
 .wxSay { position: relative; }
 .wxSay :global(.i) { position: absolute; left: 100%; top: 50%; margin: -9px 0 0 6px; color: var(--mute); }
@@ -116,70 +126,68 @@
 
 /* ---------------------------------------------------------------- side column */
 .side {
-  grid-column: 9 / 13; display: grid; grid-template-rows: 76px 144px minmax(170px, 1fr) minmax(0, auto); gap: 12px; min-height: 0;
+  /* The verse is as tall as its text; groceries take the rest, but always show "Add item" and two items
+     (190px: the card's padding, the 48px add row, and two 48px rows with their gaps) */
+  grid-column: 9 / 13; display: grid; grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 92px minmax(190px, 1fr) minmax(0, auto); gap: 12px; min-height: 0; min-width: 0;
 
-  :global(.phone) & { display: flex; flex-direction: column; gap: 12px; }
+  /* Phone: its cards join the screen's column, so Tasks can come before the calendar (order, below) */
+  :global(.phone) & { display: contents; }
 }
-/* verse of the day, tinted with palette slot 1 (purple / sage / dusty blue, depending on the theme) */
-.verse { display: flex; flex-direction: column; gap: 14px; min-height: 0; max-height: 232px; overflow: hidden; text-align: left; background: rgb(var(--t1-rgb) / calc(var(--tint) * 1.6)); box-shadow: var(--raise-tinted); }
+/* Phone order: date and weather, Tasks, the calendar, groceries, the verse */
+:global(.phone) .chores { order: 1; }
+:global(.phone) .main { order: 2; }
+:global(.phone) .shop { order: 3; }
+:global(.phone) .verse { order: 4; }
+/* verse of the day: a card like the others */
+.verse { display: flex; flex-direction: column; gap: 14px; min-height: 0; overflow: hidden; text-align: left; }
 .verse::after {
   /* Small enough to sit in the label's row, clear of the verse below it */
   content: '\201C'; position: absolute; right: 18px; top: -6px; pointer-events: none;
-  font-family: var(--serif); font-size: 80px; font-weight: 700; line-height: 1; color: var(--t1); opacity: .35;
+  font-family: var(--serif); font-size: 80px; font-weight: 700; line-height: 1; color: var(--mute); opacity: .3;
 }
 .verseText {
-  position: relative; z-index: 1; margin: auto 0; font-size: var(--fs-lg); font-weight: 500; line-height: 1.3;
+  /* padding-right: clear of the big quote mark in the corner */
+  padding-right: 34px;
+  position: relative; z-index: 1; margin: auto 0; font-size: var(--fs-xl); font-weight: 500; line-height: 1.35;
   /* Too long for the card: it fades out above the reference (tap for the whole verse) */
   /* (the fade sits over empty padding when the verse fits) */
   min-height: 0; overflow: hidden; padding-bottom: 12px;
   -webkit-mask-image: linear-gradient(#000 calc(100% - 16px), transparent); mask-image: linear-gradient(#000 calc(100% - 16px), transparent);
 }
-.verseText.isLong {
-  font-size: var(--fs-md);
-
-  :global(.phone) & { font-size: var(--fs-lg); }
-}
-/* the longest verses still fit the card on the frame */
-.verseText.isVeryLong {
-  font-size: var(--fs-sm); line-height: 1.32;
-
-  :global(.phone) & { font-size: var(--fs-md); }
-}
+/* Longer verses a step smaller each time, so the card (as tall as its verse) doesn't crowd out the groceries */
+.verseText.isLong { font-size: var(--fs-lg); }
+.verseText.isVeryLong { font-size: var(--fs-md); }
+.verseText.isLongest { font-size: var(--fs-sm); }
 .verseRef { position: relative; z-index: 1; flex: none; font-size: var(--fs-sm); font-weight: 600; color: var(--ink-2); }
 .verse:active { filter: brightness(.97); }
 .verseFull { margin: 12px 0 14px; font-size: var(--fs-xl); font-weight: 500; line-height: 1.35; }
 .verseRef span { margin-left: 6px; font-size: var(--fs-2xs); font-weight: 500; letter-spacing: .12em; color: var(--mute); }
 .sc { font-variant: small-caps; }
 
-.chores { display: flex; flex-direction: column; gap: 12px; }
-/* Card titles on Today: sentence case, like the section headings ("Tasks · 44 left today ›") */
-.chores > :global(.label), .shopHead :global(.label), .verse > :global(.label) {
-  font-size: var(--fs-lg); font-weight: 600; letter-spacing: -.01em; color: var(--ink);
+.chores {
+  /* The icon on the left, the rings (or "Nothing due today") spread across the rest, centred in the card */
+  display: flex; align-items: center; gap: 10px;
 }
-.choresHead { display: flex; align-items: center; gap: 2px; align-self: flex-start; }
+/* A card's heading: the icon of the screen it opens, muted (pulled out to line up with the content) */
+.cardIcon {
+  width: 40px; height: 40px; margin-left: -8px; flex: none;
+  border-radius: 50%; display: grid; place-items: center; color: var(--mute);
+}
+.cardIcon:active { background: var(--paper-2); }
+.choresEmpty { flex: 1; text-align: left; }
 .rings {
-  display: flex; justify-content: space-between;
-
-  /* Phone: chore rings scroll sideways (edges fade like the countdowns) instead of overflowing the card */
-  :global(.phone) & {
-    justify-content: flex-start; gap: 14px; overflow-x: auto; overscroll-behavior-x: contain;
-    margin: 0 -20px; padding: 0 20px;
-    --fade-l: 0px; --fade-r: 0px;
-    -webkit-mask-image: linear-gradient(90deg, transparent, #000 var(--fade-l), #000 calc(100% - var(--fade-r)), transparent);
-    mask-image: linear-gradient(90deg, transparent, #000 var(--fade-l), #000 calc(100% - var(--fade-r)), transparent);
-  }
+  /* Spread evenly across the card, however many there are (they shrink to fit if there are lots) */
+  flex: 1; min-width: 0; display: flex; justify-content: space-evenly; gap: 4px;
 }
 .ring {
-  position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; border-radius: var(--r-sm);
-
-  :global(.phone) & { flex: none; }
+  flex: 0 1 56px; min-width: 0;
+  position: relative; display: grid; place-items: center; border-radius: 50%;
 }
-/* Over the ring: as wide as the button (the ring is centred in it, and a long name makes the button
-   wider than the ring); 'case' lifts the "–" (nothing today) to the middle of the digits */
-.ring :global(.num) { position: absolute; top: 0; left: 0; right: 0; height: 64px; display: grid; place-items: center; font-size: var(--fs-md); font-feature-settings: 'case'; }
-.ring span { font-size: var(--fs-sm); color: var(--ink-2); }
-.ring.isDone :global(.ring-bg) { fill: var(--c); }
-.ring.isDone :global(.num) { color: var(--c-ink); }
+/* More people than fit: the rings shrink with their slots rather than spill over */
+.ring > svg { width: 100%; max-width: 56px; height: auto; }
+/* The person's avatar in the middle of their ring */
+.ringAvatar { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); }
 .ring:active { transform: scale(.94); }
 
 /* Groceries: heading and count, then "Add item" and the items, which scroll */
@@ -188,10 +196,8 @@
 
   :global(.phone) & { max-height: 300px; }
 }
-.shopHead { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.shopHead :global(.label) { display: flex; align-items: center; gap: 2px; }
-.count { font-size: var(--fs-sm); color: var(--mute); white-space: nowrap; }
-.count b { font-size: var(--fs-lg); font-weight: 600; color: var(--ink); margin-right: 2px; }
+.shopHead { display: flex; align-items: center; gap: 10px; }
+.shopHead .addRow { flex: 1; width: auto; min-width: 0; }
 .shopList {
   flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 6px;
   margin: 0 -6px; padding: 0 6px;
@@ -200,10 +206,11 @@
   flex: none; min-height: 48px; width: 100%; padding: 0 14px; border-radius: var(--r-sm);
   display: flex; align-items: center; gap: 8px; text-align: left; font-size: var(--fs-md);
 }
-.addRow { color: var(--ink-2); background: rgb(var(--accent-rgb) / .22); font-weight: 500; }
-.addRow:active { background: rgb(var(--accent-rgb) / .35); }
-.addInput { border: 0; outline: none; color: var(--ink); font: inherit; font-size: var(--fs-md); box-shadow: inset 0 0 0 2px var(--accent); }
-.item { justify-content: space-between; background: var(--paper); }
+/* "Add item": a soft outline on the card, so it reads as a button rather than another item */
+.addRow { color: var(--ink-2); background: transparent; box-shadow: inset 0 0 0 1.5px var(--line); font-weight: 500; }
+.addRow:active { background: var(--paper-2); }
+.addInput { border: 0; outline: none; color: var(--ink); font: inherit; font-size: var(--fs-md); background: var(--field); box-shadow: inset 0 0 0 1.5px var(--ink-2); }
+.item { justify-content: space-between; background: var(--paper); box-shadow: var(--inset); }
 /* Nothing to buy: a quiet line in the middle of the space the list would fill */
 .shopEmpty {
   margin: auto 0; padding: 12px 0; text-align: center;
@@ -218,17 +225,3 @@
 .item.isTicked span { text-decoration: line-through; color: var(--mute); }
 .item.isTicked i { background: var(--accent-deep); box-shadow: none; }
 
-/* Tonight's dinner: one row (emoji, title, time and what's missing) */
-/* (button.dinner: outranks the shared button.card { display: block }) */
-button.dinner {
-  display: flex; align-items: center; gap: 12px; padding: 10px 16px 10px 10px; text-align: left; min-height: 0;
-  background: var(--c-tint, var(--card));
-}
-/* A planned dinner is tinted in its recipe's colour: a faint top edge, no white sheen */
-button.dinner[style] { box-shadow: var(--raise-tinted); }
-.dinner:active { filter: brightness(.97); }
-.dinnerArt { width: 56px; height: 56px; flex: none; border-radius: var(--r-sm); display: grid; place-items: center; font-size: 32px; line-height: 1; background: var(--paper); filter: var(--emoji-filter); }
-.dinnerText { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
-.dinnerText b { font-size: var(--fs-md); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.dinnerText small { font-size: var(--fs-xs); color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.dinnerGo { display: flex; align-items: center; gap: 2px; font-size: var(--fs-sm); font-weight: 600; color: var(--ink-2); }

@@ -8,10 +8,11 @@
   width: var(--stage-w, 1280px); height: 800px;
   margin: -400px 0 0 calc(var(--stage-w, 1280px) / -2);
   transform-origin: 50% 50%;
-  background: var(--shell) var(--backdrop);
+  /* (a colour can't go before the gradient layers in the background shorthand) */
+  background-color: var(--shell); background-image: var(--backdrop);
   overflow: hidden;
   display: grid;
-  grid-template-columns: 96px 1fr;
+  grid-template-columns: 84px 1fr;
 
   :global(.phone) & {
     position: fixed; top: 0; right: 0; bottom: 0; left: 0;
@@ -20,9 +21,10 @@
   }
 }
 
-/* ---------------------------------------------------------------- rail: a pill floating on the backdrop, in a flat light wash */
+/* ---------------------------------------------------------------- rail: a pill floating on the backdrop, in a flat light wash.
+   Icons only; the screen showing is a solid ink tile (no pill-on-pill shadows). */
 .rail {
-  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
   margin: 12px 0 12px 12px; padding: 10px 0;
   border-radius: 32px;
   background: var(--rail);
@@ -30,28 +32,27 @@
   z-index: 5;
 }
 /* The lotus opens search */
-.logo { width: 68px; height: 60px; flex: none; margin-bottom: 4px; display: grid; place-items: center; border-radius: var(--r-sm); }
+.logo { width: 56px; height: 56px; flex: none; margin-bottom: 6px; display: grid; place-items: center; border-radius: 18px; }
 .logo:active { background: var(--line); }
 /* The lotus is a mask filled with the theme's ink, so it follows every theme like the text does;
    its cut-outs show the rail behind. -webkit- prefix for older Android WebViews on the frames. */
 .lotus {
-  display: block; width: 52px; height: 52px;
+  display: block; width: 46px; height: 46px;
   background-color: var(--ink);
   -webkit-mask: url('../assets/white-lotus.svg') center / contain no-repeat;
   mask: url('../assets/white-lotus.svg') center / contain no-repeat;
 }
 .item {
-  width: 68px; height: 68px; border-radius: var(--r-sm);
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
-  font-size: var(--fs-2xs); font-weight: 500;
-  color: var(--mute);
+  width: 56px; height: 56px; border-radius: 18px;
+  display: grid; place-items: center;
+  color: var(--ink-2);
   position: relative;
 }
-.item :global(.i) { width: 24px; height: 24px; stroke-width: 1.6; color: var(--ink-2); }
-.item.isActive { background: var(--lift); color: var(--ink); box-shadow: var(--raise-sm); }
-.item.isActive :global(.i) { color: var(--ink); }
-.item:active { background: var(--line); }
-.theme { margin-top: auto; height: 60px; }
+.item :global(.i) { width: 26px; height: 26px; stroke-width: 1.6; }
+.item.isActive { background: var(--ink); color: var(--on-ink); }
+.item.isActive :global(.i) { stroke-width: 1.9; }
+.item:active:not(.isActive) { background: rgb(var(--ink-rgb) / .07); }
+.theme { margin-top: auto; }
 .theme :global(.i) { width: 22px; height: 22px; }
 
 /* ---------------------------------------------------------------- screens: one soft panel, like a document page */
@@ -83,13 +84,13 @@
 :global(.phone #view-photos) { padding: var(--safe-top) 0 var(--tabbar-clear); overflow: hidden; }
 
 /* ---------------------------------------------------------------- phone tab bar: a frosted pill floating above the bottom edge;
-   the active tab (icon and label) is a raised pill inside it. Screens scroll under it (their bottom padding clears it). */
+   icons only (the More menu has names); the active tab is a raised pill inside it. Screens scroll under it (their bottom padding clears it). */
 .tabbar {
   position: absolute; left: 12px; right: 12px; bottom: calc(var(--safe-bottom) + 10px); z-index: 5;
   display: flex; height: var(--tabbar-h); padding: 5px;
   border-radius: calc(var(--tabbar-h) / 2);
   background: var(--bar);
-  -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4);
+  -webkit-backdrop-filter: var(--frost); backdrop-filter: var(--frost);
   box-shadow: var(--raise);
 }
 .tab {
@@ -114,6 +115,7 @@
   position: absolute; right: 12px; bottom: calc(var(--tabbar-clear) + 8px);
   min-width: 200px; padding: 6px; border-radius: 18px;
   background: var(--paper); box-shadow: 0 12px 36px rgba(0, 0, 0, .22), 0 0 0 1px var(--line);
+  -webkit-backdrop-filter: var(--frost); backdrop-filter: var(--frost);
   animation: rise .16s ease-out;
 }
 .menuItem {
@@ -131,7 +133,7 @@
   position: absolute; top: calc(var(--safe-top) - 44px); left: 50%; z-index: 30;
   width: 40px; height: 40px; margin-left: -20px; border-radius: 50%;
   display: grid; place-items: center; opacity: 0; pointer-events: none;
-  background: var(--paper); color: var(--mute);
+  background: var(--paper); color: var(--mute); -webkit-backdrop-filter: var(--frost); backdrop-filter: var(--frost);
   box-shadow: 0 4px 14px rgba(0, 0, 0, .18), 0 0 0 1px var(--line);
 }
 .ptr.isReady { color: var(--ink); }

@@ -133,8 +133,9 @@ a.btn--solid { color: var(--on-ink); }
 .ring-fg { fill: none; stroke: var(--c); stroke-width: 5; stroke-linecap: round; }
 
 /* ---------------------------------------------------------------- sheets (src/app/Overlays.tsx, opened with openSheet)
-   Centred pop-ups on the frame; bottom sheets on phones. Sheets add their own class (openSheet's
-   cls) to restyle the parts below. */
+   Centred pop-ups on the frame. On phones, full-height sheets (just under the status bar, content from
+   the top, the actions pinned to the bottom), or short bottom sheets for quick choices (sheet--compact).
+   Sheets add their own class (openSheet's cls) to restyle the parts below. */
 .sheet-layer { position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: 50; pointer-events: none; }
 .sheet-layer.is-open { pointer-events: auto; }
 .sheet-scrim { position: absolute; top: 0; right: 0; bottom: 0; left: 0; background: rgba(0, 0, 0, .5); opacity: 0; }
@@ -142,14 +143,15 @@ a.btn--solid { color: var(--on-ink); }
 .sheet {
   position: absolute; left: 50%; top: 50%;
   width: 620px; max-height: 720px; overflow: auto;
-  background: var(--paper); border-radius: 28px;
+  background: var(--paper); border-radius: 28px; -webkit-backdrop-filter: var(--frost); backdrop-filter: var(--frost);
   transform: translate(-50%, -44%) scale(.97); opacity: 0;
   box-shadow: 0 24px 64px var(--sheet-shadow), inset 0 1px 0 var(--sheet-edge);
 
-  /* Phone: a bottom sheet */
+  /* Phone: full height, a sliver of the screen showing above it */
   .phone & {
-    left: 0; right: 0; top: auto; bottom: 0;
-    width: auto; max-height: calc(100% - 40px);
+    left: 0; right: 0; top: calc(var(--safe-top) + 10px); bottom: 0;
+    width: auto; max-height: none;
+    display: flex; flex-direction: column;
     border-radius: 22px 22px 0 0;
     padding-bottom: var(--safe-bottom);
     transform: none;
@@ -162,6 +164,11 @@ a.btn--solid { color: var(--on-ink); }
   }
 }
 .sheet-layer.is-open .sheet { transform: translate(-50%, -50%); opacity: 1; }
+/* Phone: a sheet at the bottom as tall as what's in it (quick looks and choices), up to full height */
+.phone .sheet.sheet--compact { top: auto; max-height: calc(100% - var(--safe-top) - 10px); display: block; }
+/* Phone, full height: the content fills the sheet, so its actions (Save, Done…) sit at the bottom */
+.phone .sheet:not(.sheet--compact) > .sheet-pad { flex: 1 0 auto; display: flex; flex-direction: column; }
+.phone .sheet:not(.sheet--compact) > .sheet-pad > .sheet-actions { margin-top: auto; }
 .phone .sheet-layer.is-open .sheet { transform: none; animation: sheet-up .26s var(--ease-glide); }
 @keyframes sheet-up { from { transform: translateY(100%); } to { transform: none; } }
 @media (prefers-reduced-motion: reduce) {
@@ -170,22 +177,18 @@ a.btn--solid { color: var(--on-ink); }
 .sheet--wide { width: 900px; }
 /* Frame: near the top instead of centred, so the on-screen keyboard covers less of a sheet that's
    mostly typing, and one that changes height only grows downward */
-.sheet--top {
-  top: 40px;
-
-  .phone & { top: auto; }
-}
+.sheet--top { top: 40px; }
 .sheet-layer.is-open .sheet--top { transform: translateX(-50%); }
 .sheet-x {
   position: absolute; right: 14px; top: 14px; z-index: 2;
   width: var(--tap); height: var(--tap); border-radius: 50%;
   display: grid; place-items: center; color: var(--ink-2);
 
-  /* Phone: stays in the top-right corner while the sheet scrolls: sticky, with a negative bottom
-     margin so it takes no room above the content */
+  /* Phone: a row of its own at the top (so it never covers the content), staying in the corner while
+     the sheet scrolls */
   .phone & {
-    position: sticky; top: 12px; right: auto; z-index: 4;
-    width: 40px; height: 40px; margin: 12px 10px -52px auto;
+    position: sticky; top: 12px; right: auto; z-index: 4; flex: none;
+    width: 40px; height: 40px; margin: 12px 12px 0 auto;
     background: var(--paper-2); color: var(--ink);
   }
 }
@@ -193,12 +196,13 @@ a.btn--solid { color: var(--on-ink); }
 .sheet-pad {
   padding: 34px 36px 32px;
 
-  .phone & { padding: 28px 18px 20px; }
+  /* Phone: the close button's row sits above it */
+  .phone & { padding: 4px 18px 20px; }
 }
 .sheet-h {
   font-size: var(--fs-4xl); line-height: 1.05; margin: 6px 0 22px;
 
-  .phone & { font-size: var(--fs-3xl); margin: 4px 0 16px; padding-right: 40px; }
+  .phone & { font-size: var(--fs-3xl); margin: 4px 0 16px; }
 }
 .sheet-p {
   font-size: var(--fs-lg); color: var(--ink-2); margin: -8px 0 24px;
@@ -211,7 +215,7 @@ a.btn--solid { color: var(--on-ink); }
   display: flex; justify-content: flex-end; gap: 12px;
   position: sticky; bottom: 0; z-index: 2;
   margin: 26px -36px -32px; padding: 16px 36px 24px;
-  background: var(--paper); border-top: 1px solid var(--line);
+  background: var(--paper); border-top: 1px solid var(--line); -webkit-backdrop-filter: var(--frost); backdrop-filter: var(--frost);
 
   .phone & {
     flex-wrap: wrap;
