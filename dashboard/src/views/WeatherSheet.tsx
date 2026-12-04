@@ -15,7 +15,7 @@ import { WeatherBackdrop } from './WeatherBackdrop';
 import css from './WeatherSheet.module.css';
 
 export function openWeatherSheet(): void {
-  openSheet(() => <WeatherSheet />, { cls: 'sheet--wide ' + css.sheet });
+  openSheet(() => <WeatherSheet />, { cls: 'sheet--wide sheet--bleed ' + css.sheet });
 }
 
 function WeatherSheet() {

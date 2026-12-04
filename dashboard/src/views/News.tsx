@@ -224,7 +224,8 @@ function TopicPage({
 
 export function openStory(s: NewsStory, topic: string) {
   openSheet(() => <StorySheet s={s} topic={topic} />, {
-    cls: 'sheet--wide ' + css.sheet,
+    // the story's picture runs up under the close button
+    cls: (s.img ? 'sheet--wide sheet--bleed ' : 'sheet--wide ') + css.sheet,
     compact: true,
   });
 }

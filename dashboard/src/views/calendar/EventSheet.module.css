@@ -7,7 +7,8 @@
   background: var(--c-fill, var(--c)); color: var(--c-ink); padding: 34px 36px 30px;
   --stripe: 28px;
 
-  :global(.phone) & { padding: 30px 18px 20px; }
+  /* Phone: the band runs up under the floating close button (sheet--bleed) */
+  :global(.phone) & { padding: 64px 18px 20px; }
 }
 .band h2 { font-size: var(--fs-5xl); line-height: 1.05; margin: 8px 0 12px; padding-right: 50px; }
 :global(.phone) .band h2 { font-size: var(--fs-4xl); padding-right: 40px; }

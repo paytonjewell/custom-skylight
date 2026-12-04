@@ -193,6 +193,10 @@ a.btn--solid { color: var(--on-ink); }
   }
 }
 .sheet-x:active { background: var(--paper-2); }
+/* Phone: a sheet whose content has a background running to the top edge (the event's colour band, the
+   moving weather) floats the close button over it instead of giving it a row of its own: that row
+   would show as a plain strip above. The content keeps clear of the button itself. */
+.phone .sheet--bleed > .sheet-x { margin-bottom: -52px; }
 .sheet-pad {
   padding: 34px 36px 32px;
 

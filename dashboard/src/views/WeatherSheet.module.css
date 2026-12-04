@@ -1,6 +1,11 @@
 /* Weather details sheet */
 .sheet { width: 940px; max-height: 760px; }
-.wx { padding-top: 30px; position: relative; }
+.wx {
+  padding-top: 30px; position: relative;
+
+  /* Phone: the weather runs up under the floating close button (sheet--bleed) */
+  :global(.phone) & { padding-top: 60px; }
+}
 /* The moving weather (WeatherBackdrop) behind everything, fading out down the sheet; the cards and
    tiles stay solid over it */
 .wx > * { position: relative; z-index: 1; }

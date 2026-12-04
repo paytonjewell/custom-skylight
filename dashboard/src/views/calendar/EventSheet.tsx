@@ -27,7 +27,7 @@ export function openEventSheet(e: CalEvent): void {
     );
     return;
   }
-  openSheet(() => <EventSheet e={e} />, { cls: css.sheet, compact: true });
+  openSheet(() => <EventSheet e={e} />, { cls: 'sheet--bleed ' + css.sheet, compact: true });
 }
 
 function EventSheet({ e }: { e: CalEvent }) {
