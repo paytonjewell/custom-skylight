@@ -19,6 +19,9 @@ import android.widget.RemoteViews;
 import androidx.core.content.ContextCompat;
 import androidx.core.widget.RemoteViewsCompat;
 import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 import java.util.Locale;
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -27,8 +30,9 @@ import org.json.JSONObject;
  * The Tasks home screen widget: one person's tasks for today, drawn like the Tasks screen (cards,
  * the person's colour behind each emoji, Inter and Fraunces, the Pastel or Dark theme with the
  * phone's light or dark mode). The server works out the list (worker/widget.ts, GET
- * /api/widget/tasks); this only draws it. Set up in TasksWidgetConfigure: whose tasks, and how solid
- * the background is.
+ * /api/widget/tasks); this only draws it. Set up in TasksWidgetConfigure: whose tasks, which sections
+ * and which tasks (the Tasks screen's show settings, sent with the fetch), and how solid the
+ * background is.
  *
  * Refreshed every 30 minutes (tasks_widget_info.xml), when the app's tasks change (WidgetPlugin), and
  * after "Done" on a reminder. The last list is kept, so the widget still shows it when offline.
@@ -36,6 +40,16 @@ import org.json.JSONObject;
 public class TasksWidget extends AppWidgetProvider {
 
     static final String PREFS = "tasks_widget";
+
+    /** The Tasks screen's sections (SECTIONS in src/views/tasks/settings.ts) and its All / To do / Done */
+    static final String[][] SECTIONS = {
+        { "habits", "Habits" },
+        { "anytime", "Anytime" },
+        { "morning", "Morning" },
+        { "afternoon", "Afternoon" },
+        { "evening", "Evening" },
+    };
+    static final String[][] SHOWS = { { "all", "All" }, { "todo", "To do" }, { "done", "Done" } };
 
     /** Person colours, light and dark (--t0…--t4, --tN-ink in css/tokens.css); 0 is Family / Anyone */
     private static final int[][] TONE = {
@@ -71,12 +85,20 @@ public class TasksWidget extends AppWidgetProvider {
     @Override
     public void onDeleted(Context ctx, int[] ids) {
         SharedPreferences.Editor e = prefs(ctx).edit();
-        for (int id : ids) e.remove("person_" + id).remove("opacity_" + id).remove("cache_" + id);
+        for (int id : ids) {
+            e.remove("person_" + id).remove("opacity_" + id).remove("cache_" + id).remove("sections_" + id).remove("show_" + id);
+        }
         e.apply();
     }
 
     static SharedPreferences prefs(Context ctx) {
         return ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+    }
+
+    /** A widget's ticked sections, or null for all of them */
+    static List<String> sections(SharedPreferences p, int id) {
+        String s = p.getString("sections_" + id, "");
+        return s.isEmpty() ? null : new ArrayList<>(Arrays.asList(s.split(",")));
     }
 
     /** Refresh every Tasks widget (in a job, which has network access even in the background) */
@@ -106,7 +128,14 @@ public class TasksWidget extends AppWidgetProvider {
         if (cached != null) show(ctx, mgr, id, cached);
         String json;
         try {
-            json = Dashboard.get(ctx, "/api/widget/tasks?person=" + Uri.encode(person));
+            String sections = p.getString("sections_" + id, "");
+            String show = p.getString("show_" + id, "all");
+            json = Dashboard.get(
+                ctx,
+                "/api/widget/tasks?person=" + Uri.encode(person) +
+                (sections.isEmpty() ? "" : "&sections=" + Uri.encode(sections)) +
+                ("all".equals(show) ? "" : "&show=" + Uri.encode(show))
+            );
         } catch (Exception e) {
             Log.w("TasksWidget", "Fetch failed for widget " + id + ": " + e);
             // Offline or signed out: the last list stays up; with none, say why
@@ -126,14 +155,15 @@ public class TasksWidget extends AppWidgetProvider {
 
     private static void show(Context ctx, AppWidgetManager mgr, int id, String json) {
         try {
-            mgr.updateAppWidget(id, draw(ctx, id, new JSONObject(json), prefs(ctx).getInt("opacity_" + id, 100)));
+            SharedPreferences p = prefs(ctx);
+            mgr.updateAppWidget(id, draw(ctx, id, new JSONObject(json), p.getInt("opacity_" + id, 100), p.getString("show_" + id, "all")));
         } catch (Exception e) {
             Log.w("TasksWidget", "Drawing failed for widget " + id, e);
             mgr.updateAppWidget(id, message(ctx, id, "Couldn’t show the tasks"));
         }
     }
 
-    private static RemoteViews draw(Context ctx, int id, JSONObject w, int opacity) throws Exception {
+    private static RemoteViews draw(Context ctx, int id, JSONObject w, int opacity, String show) throws Exception {
         RemoteViews rv = new RemoteViews(ctx.getPackageName(), R.layout.widget_tasks);
         background(rv, opacity);
 
@@ -164,12 +194,14 @@ public class TasksWidget extends AppWidgetProvider {
             JSONArray list = group.getJSONArray("items");
             for (int i = 0; i < list.length(); i++) items.addItem(row++, task(ctx, list.getJSONObject(i), tone, habits));
         }
-        if (total > 0 && done == total) items.addItem(row++, new RemoteViews(ctx.getPackageName(), R.layout.widget_all_done));
+        // "All done" under the list; with Done showing, the done tasks themselves say so
+        if (total > 0 && done == total && !"done".equals(show)) items.addItem(row++, new RemoteViews(ctx.getPackageName(), R.layout.widget_all_done));
 
-        boolean empty = total == 0;
+        // Nothing to list: nothing today, or nothing done yet with Done showing
+        boolean empty = row == 0;
         rv.setViewVisibility(R.id.widget_list, empty ? View.GONE : View.VISIBLE);
         rv.setViewVisibility(R.id.widget_empty, empty ? View.VISIBLE : View.GONE);
-        rv.setTextViewText(R.id.widget_empty, "Nothing to do today");
+        rv.setTextViewText(R.id.widget_empty, total > 0 && "done".equals(show) ? "Nothing done yet" : "Nothing to do today");
         RemoteViewsCompat.setRemoteAdapter(ctx, rv, id, R.id.widget_list, items.build());
         rv.setPendingIntentTemplate(R.id.widget_list, openTemplate(ctx, id));
         return rv;

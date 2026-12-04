@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- One person to pick on the widget's setup screen -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="60dp"
     android:layout_marginBottom="8dp"
@@ -36,5 +37,5 @@
         android:src="@drawable/widget_check"
         android:visibility="invisible"
         android:importantForAccessibility="no"
-        android:tint="@color/hq_ink" />
+        app:tint="@color/hq_ink" />
 </LinearLayout>

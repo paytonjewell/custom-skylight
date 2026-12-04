@@ -3,7 +3,7 @@
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/hq_paper"
+    android:background="@color/hq_shell"
     android:fitsSystemWindows="true">
 
     <LinearLayout
@@ -50,6 +50,29 @@
             android:text="Loading…"
             android:textColor="@color/hq_mute"
             android:textSize="16sp" />
+
+        <!-- The Tasks screen's show settings, for this widget alone -->
+        <TextView
+            style="@style/WidgetSetupLabel"
+            android:text="Sections" />
+
+        <LinearLayout
+            android:id="@+id/setup_sections"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical" />
+
+        <TextView
+            style="@style/WidgetSetupLabel"
+            android:text="Show" />
+
+        <LinearLayout
+            android:id="@+id/setup_show"
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:background="@drawable/widget_seg"
+            android:orientation="horizontal"
+            android:padding="4dp" />
 
         <TextView
             style="@style/WidgetSetupLabel"

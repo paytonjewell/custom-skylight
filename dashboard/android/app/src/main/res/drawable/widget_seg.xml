@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A segmented control's track (the dashboard's .seg) -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@color/hq_paper_2" />
+    <corners android:radius="999dp" />
+</shape>

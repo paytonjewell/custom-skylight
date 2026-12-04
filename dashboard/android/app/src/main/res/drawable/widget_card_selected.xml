@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The picked person on the widget's setup screen -->
+<!-- A picked option on the widget's setup screen -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <solid android:color="@color/hq_card" />
+    <solid android:color="@color/hq_row" />
     <stroke android:width="2dp" android:color="@color/hq_ink" />
-    <corners android:radius="12dp" />
+    <corners android:radius="14dp" />
 </shape>

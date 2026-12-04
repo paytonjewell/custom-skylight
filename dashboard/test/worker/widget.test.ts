@@ -50,6 +50,40 @@ describe('tasks widget', () => {
     expect(w.groups[1].items[0]).toMatchObject({ done: false, note: '9:00 AM' });
   });
 
+  test('the widget’s own settings: which sections, and all, to do or done', async () => {
+    // Anyone's tasks: no other test adds any
+    const api = client(await signIn('203.0.113.92'));
+    const today = localNow('America/Chicago').day;
+    const daily = { kind: 'daily', start: '2026-01-01' };
+    const add = (t: Record<string, unknown>) => api('POST', '/api/tasks', { ...base, ...t });
+    await add({ id: 'wtask011', title: 'Walk', who: 'any', repeat: daily, slot: 'morning' });
+    await add({ id: 'wtask012', title: 'Read', who: 'any', repeat: daily, slot: 'morning' });
+    await add({ id: 'wtask013', title: 'Floss', who: 'any', repeat: daily, slot: 'anytime', habit: true });
+    await add({ id: 'wtask014', title: 'Dishes', who: 'any', repeat: daily, slot: 'evening' });
+    await api('PUT', `/api/tasks/wtask011/done/${today}`, { at: new Date().toISOString(), by: 'john' });
+    const get = async (q: string) => (await api('GET', `/api/widget/tasks?person=any${q}`)).json<WidgetTasks>();
+    const rows = (w: WidgetTasks) => w.groups.map((g) => [g.label, g.items.map((i) => i.title)]);
+
+    // All: done ones last in their group
+    expect(rows(await get(''))).toEqual([
+      ['Habits', ['Floss']],
+      ['Morning', ['Read', 'Walk']],
+      ['Evening', ['Dishes']],
+    ]);
+    // Sections: counts are only theirs; unknown ids are ignored
+    const morning = await get('&sections=morning,nope');
+    expect(morning).toMatchObject({ done: 1, total: 2 });
+    expect(rows(morning)).toEqual([['Morning', ['Read', 'Walk']]]);
+    expect(rows(await get('&show=todo'))).toEqual([
+      ['Habits', ['Floss']],
+      ['Morning', ['Read']],
+      ['Evening', ['Dishes']],
+    ]);
+    const done = await get('&show=done&sections=habits,morning');
+    expect(rows(done)).toEqual([['Morning', ['Walk']]]);
+    expect(done).toMatchObject({ done: 1, total: 3 });
+  });
+
   test('only real people (or Anyone)', async () => {
     const api = client(await signIn('203.0.113.91'));
     expect((await api('GET', '/api/widget/tasks?person=nobody')).status).toBe(404);

@@ -431,9 +431,11 @@ export interface WidgetTasks {
   person: { id: string; name: string; tone: number };
   /** Today, in the household's time zone ('YYYY-MM-DD') */
   day: string;
+  /** In the shown sections (the widget's settings) */
   done: number;
   total: number;
-  /** Habits first, then the parts of the day, as on the Tasks screen; empty ones left out */
+  /** Habits first, then the parts of the day, as on the Tasks screen; only the tasks `show` lets
+   * through, done ones last; empty groups left out */
   groups: { label: string; items: WidgetTask[] }[];
 }
 export interface WidgetTask {
