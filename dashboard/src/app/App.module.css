@@ -8,10 +8,10 @@
   width: var(--stage-w, 1280px); height: 800px;
   margin: -400px 0 0 calc(var(--stage-w, 1280px) / -2);
   transform-origin: 50% 50%;
-  background: var(--shell);
+  background: var(--shell) var(--backdrop);
   overflow: hidden;
   display: grid;
-  grid-template-columns: 84px 1fr;
+  grid-template-columns: 96px 1fr;
 
   :global(.phone) & {
     position: fixed; top: 0; right: 0; bottom: 0; left: 0;
@@ -20,11 +20,13 @@
   }
 }
 
-/* ---------------------------------------------------------------- rail */
+/* ---------------------------------------------------------------- rail: a pill floating on the backdrop, in a flat light wash */
 .rail {
   display: flex; flex-direction: column; align-items: center; gap: 4px;
-  padding: 14px 0 12px;
-  background: var(--shell);
+  margin: 12px 0 12px 12px; padding: 10px 0;
+  border-radius: 32px;
+  background: var(--rail);
+  box-shadow: var(--raise);
   z-index: 5;
 }
 /* The lotus opens search */
@@ -46,23 +48,18 @@
   position: relative;
 }
 .item :global(.i) { width: 24px; height: 24px; stroke-width: 1.6; color: var(--ink-2); }
-.item.isActive { background: var(--paper-2); color: var(--ink); }
+.item.isActive { background: var(--lift); color: var(--ink); box-shadow: var(--raise-sm); }
 .item.isActive :global(.i) { color: var(--ink); }
 .item:active { background: var(--line); }
 .theme { margin-top: auto; height: 60px; }
 .theme :global(.i) { width: 22px; height: 22px; }
-.clock { padding: 10px 0; width: 100%; text-align: center; line-height: 1; position: relative; overflow: hidden; border-radius: var(--r-sm); }
-.clock b { display: block; font-size: var(--fs-lg); font-weight: 500; font-variant-numeric: tabular-nums; }
-.clock span { font-size: var(--fs-2xs); font-weight: 500; letter-spacing: .12em; color: var(--mute); }
 
 /* ---------------------------------------------------------------- screens: one soft panel, like a document page */
 .views {
   position: relative; overflow: hidden;
-  margin: 10px 10px 10px 0;
-  background: var(--paper);
-  border-radius: 22px;
+  margin: 4px 4px 4px 0;
 
-  :global(.phone) & { flex: 1; min-height: 0; margin: 0; border-radius: 0; }
+  :global(.phone) & { flex: 1; min-height: 0; margin: 0; }
 }
 /* Every screen stays mounted; inactive ones skip rendering (content-visibility) */
 .view {
@@ -71,7 +68,8 @@
   /* Phone: each screen scrolls on its own, so switching tabs keeps every screen's place. Screens
      only ever scroll up and down; sideways scrolling belongs to rows built for it (chips etc.) */
   :global(.phone) & {
-    padding: calc(var(--safe-top) + 14px) var(--pad) 28px;
+    /* clear of the floating tab bar at the bottom */
+    padding: calc(var(--safe-top) + 14px) var(--pad) calc(var(--tabbar-h) + var(--safe-bottom) + 28px);
     overflow-y: auto; overscroll-behavior-y: contain;
     overflow-x: hidden;
   }
@@ -81,29 +79,30 @@
 .bleed { padding: 0; }
 :global(#view-calendar) { padding-top: 14px; }
 /* Phone: these two scroll inside themselves (the hour grid, the photo grid) */
-:global(.phone #view-calendar) { padding: calc(var(--safe-top) + 10px) var(--pad) 0; overflow: hidden; }
-:global(.phone #view-photos) { padding: var(--safe-top) 0 0; overflow: hidden; }
+:global(.phone #view-calendar) { padding: calc(var(--safe-top) + 10px) var(--pad) var(--tabbar-clear); overflow: hidden; }
+:global(.phone #view-photos) { padding: var(--safe-top) 0 var(--tabbar-clear); overflow: hidden; }
 
-/* ---------------------------------------------------------------- phone tab bar: icon with a pill behind it when active, label underneath */
+/* ---------------------------------------------------------------- phone tab bar: a frosted pill floating above the bottom edge;
+   the active tab (icon and label) is a raised pill inside it. Screens scroll under it (their bottom padding clears it). */
 .tabbar {
-  flex: none; display: flex;
-  height: calc(var(--tabbar-h) + var(--safe-bottom));
-  padding-bottom: var(--safe-bottom);
-  /* The page's own colour: Android paints its gesture bar below an installed app in the theme colour,
-     which is this same --paper (theme.ts), so the two read as one surface. A hairline marks the top. */
-  background: var(--paper); border-top: 1px solid var(--line);
-  position: relative; z-index: 5;
+  position: absolute; left: 12px; right: 12px; bottom: calc(var(--safe-bottom) + 10px); z-index: 5;
+  display: flex; height: var(--tabbar-h); padding: 5px;
+  border-radius: calc(var(--tabbar-h) / 2);
+  background: var(--bar);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4);
+  box-shadow: var(--raise);
 }
 .tab {
   flex: 1; min-width: 0;
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  border-radius: calc((var(--tabbar-h) - 10px) / 2);
   font-size: var(--fs-xs); font-weight: 500; color: var(--mute);
 }
-.tabInd { width: 56px; height: 30px; border-radius: 15px; display: grid; place-items: center; color: var(--ink-2); }
+.tabInd { display: grid; place-items: center; color: var(--ink-2); }
 .tab :global(.i) { stroke-width: 1.8; }
-.tab.isActive { color: var(--ink); }
-.tab.isActive .tabInd { background: var(--paper-2); color: var(--ink); }
-.tab:active .tabInd { background: var(--line); }
+.tab.isActive { background: var(--lift); color: var(--ink); box-shadow: var(--raise-sm); }
+.tab.isActive .tabInd { color: var(--ink); }
+.tab:active:not(.isActive):not(.tabLogo) { background: rgb(var(--ink-rgb) / .06); }
 
 /* The lotus in the middle: search */
 .tabLogo .lotus { width: 46px; height: 46px; }
@@ -112,7 +111,7 @@
 /* "More" menu: a small card above the tab bar's right end */
 .menuLayer { position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: 40; }
 .menu {
-  position: absolute; right: 8px; bottom: calc(var(--tabbar-h) + var(--safe-bottom) + 8px);
+  position: absolute; right: 12px; bottom: calc(var(--tabbar-clear) + 8px);
   min-width: 200px; padding: 6px; border-radius: 18px;
   background: var(--paper); box-shadow: 0 12px 36px rgba(0, 0, 0, .22), 0 0 0 1px var(--line);
   animation: rise .16s ease-out;

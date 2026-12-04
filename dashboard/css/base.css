@@ -70,15 +70,15 @@ ul { margin: 0; padding: 0; list-style: none; }
    Bold upright for headings; the <i> part of a line is a lighter italic aside. */
 .serif { font-family: var(--serif); font-weight: 600; letter-spacing: -.015em; }
 .serif i, i.serif { font-style: italic; font-weight: 400; color: var(--mute); }
+/* A quiet sentence-case line above a title or field ("Friday, Dec 4 · 44 left") */
 .label {
-  font-size: var(--fs-xs);
+  font-size: var(--fs-sm);
   font-weight: 500;
-  letter-spacing: .14em;
-  text-transform: uppercase;
+  letter-spacing: 0;
   color: var(--mute);
   line-height: 1.2;
   display: flex; align-items: center; gap: 6px;
 }
-.label--sm { display: block; font-size: var(--fs-xs); letter-spacing: .12em; }
+.label--sm { display: block; font-size: var(--fs-xs); }
 .label--light { color: rgba(255, 255, 255, .7); }
 .label--on { color: var(--c-ink); opacity: .75; }

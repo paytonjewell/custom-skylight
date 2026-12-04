@@ -6,7 +6,7 @@
   position: absolute; left: 84px; right: 0; bottom: 28px; display: flex; justify-content: center; pointer-events: none; z-index: 60;
 
   /* Phone: just above the tab bar */
-  :global(.phone) & { left: 12px; right: 12px; bottom: calc(var(--tabbar-h) + var(--safe-bottom) + 12px); }
+  :global(.phone) & { left: 12px; right: 12px; bottom: calc(var(--tabbar-clear) + 12px); }
 }
 .toast {
   pointer-events: auto;

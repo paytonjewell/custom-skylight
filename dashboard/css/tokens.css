@@ -44,8 +44,8 @@
 
   /* shape + space: --r for cards and panels; --r-sm for what sits inside one (rows, tiles, emoji
      boxes, inputs). Pills use 999px, or half their height. */
-  --r: 16px;
-  --r-sm: 12px;
+  --r: 24px;
+  --r-sm: 14px;
   --pad: 28px;
   --tap: 60px;
 
@@ -59,17 +59,33 @@
 
 /* ---------------------------------------------------------------- Pastel (default) */
 :root, [data-theme="pastel"] {
-  /* surfaces + ink */
-  --shell: #F1F1F1;    /* outer frame + rail */
-  --paper: #FAFAFA;    /* main panel */
-  --paper-2: #EDEDED;  /* segmented controls, chips, pressed states */
-  --card: #F3F3F3;     /* list rows + cards */
+  /* surfaces + ink. Cards float on a cool grey gradient: each is a shade lighter than the backdrop, with
+     a white top edge (--sheen) and a soft shadow (--raise); rows inside a card are lighter again (--paper). */
+  --shell: #E9ECF0;    /* flat backdrop colour (fallbacks) */
+  --backdrop-top: #F5F7F9;  /* where the backdrop starts: the phone's status bar (theme.ts) */
+  --backdrop: linear-gradient(170deg, var(--backdrop-top) 0%, #E9ECF0 50%, #DCE1E7 100%);
+  /* The rail: a flat white wash, so it stands apart from the gradient behind it. The phone's tab bar
+     is frosted glass instead (content scrolls under it). */
+  --rail: rgba(255, 255, 255, .55);
+  --bar: rgba(236, 239, 243, .8);
+  --paper: #FCFDFE;    /* sheets; rows inside cards */
+  --paper-2: #E8EBEF;  /* segmented controls, chips, pressed states */
+  --card: #F7F8FA;     /* cards */
+  --lift: #FFFFFF;     /* the raised pill of a segmented control, the rail's active screen */
   --field: #FFFFFF;    /* text inputs */
+  --sheen: linear-gradient(180deg, rgba(255, 255, 255, .6), rgba(255, 255, 255, 0) 70%);
+  --raise: inset 0 1px 0 rgba(255, 255, 255, .9), 0 1px 2px rgba(30, 42, 60, .06), 0 10px 28px -8px rgba(30, 42, 60, .16);
+  --raise-sm: inset 0 1px 0 rgba(255, 255, 255, .9), 0 1px 3px rgba(30, 42, 60, .1);
+  /* A coloured card (the verse, a planned dinner): the same lift with a faint top edge, since bright
+     white on a tint looks harsh */
+  --raise-tinted: inset 0 1px 0 rgba(255, 255, 255, .3), 0 1px 2px rgba(30, 42, 60, .06), 0 10px 28px -8px rgba(30, 42, 60, .16);
+  --sheet-edge: rgba(255, 255, 255, .6);  /* top edge of sheets */
+  --sheet-shadow: rgba(20, 30, 50, .22);
   --ink: #1F1E24;
   --ink-rgb: 31 30 36;
   --ink-2: #4A4952;
-  --mute: #8A8992;
-  --line: #E3E3E6;
+  --mute: #868A93;
+  --line: #E0E4E9;
   --on-ink: #FFFFFF;   /* text on solid-ink surfaces (selected tabs, today markers) */
   --toast: #1F1E24;    /* toast background (text is always white) */
 
@@ -80,6 +96,7 @@
   --t3: #9EC5EC; --t3-rgb: 158 197 236; --t3-ink: #1F3550;
   --t4: #A8D8B5; --t4-rgb: 168 216 181; --t4-ink: #1E4029;
   --tint: .3;           /* strength of person-coloured backgrounds (pastels need more on white) */
+  --wash: .16;          /* the faint shade of a person's colour over a whole Tasks column */
   --emoji-filter: saturate(.55);  /* chore emoji, softened to match */
 
   /* Width of each colour band on events shared by several people (eventStyle in src/ui/people.tsx) */
@@ -98,10 +115,21 @@
 /* ---------------------------------------------------------------- Dark */
 [data-theme="dark"] {
   --shell: #141418;
+  --backdrop-top: #1D1D22;
+  --backdrop: linear-gradient(170deg, var(--backdrop-top) 0%, #16161A 55%, #111114 100%);
+  --rail: rgba(255, 255, 255, .05);
+  --bar: rgba(38, 38, 44, .8);
   --paper: #1C1C21;
   --paper-2: #2C2C33;
-  --card: #25252B;
+  --card: #222227;
+  --lift: #3A3A42;
   --field: #2A2A31;
+  --sheen: linear-gradient(180deg, rgba(255, 255, 255, .04), rgba(255, 255, 255, 0) 70%);
+  --raise: inset 0 1px 0 rgba(255, 255, 255, .06), 0 10px 28px -8px rgba(0, 0, 0, .55);
+  --raise-sm: inset 0 1px 0 rgba(255, 255, 255, .06), 0 1px 3px rgba(0, 0, 0, .4);
+  --raise-tinted: inset 0 1px 0 rgba(255, 255, 255, .04), 0 10px 28px -8px rgba(0, 0, 0, .55);
+  --sheet-edge: rgba(255, 255, 255, .05);
+  --sheet-shadow: rgba(0, 0, 0, .5);
   --ink: #ECEAE6;
   --ink-rgb: 236 234 230;
   --ink-2: #C4C2BE;
@@ -117,6 +145,7 @@
   --t3: #5F89B5; --t3-rgb: 95 137 181;  --t3-ink: #EEF4FB;
   --t4: #5E9873; --t4-rgb: 94 152 115;  --t4-ink: #EEF7F1;
   --tint: .24;
+  --wash: .12;
   --emoji-filter: saturate(.6) brightness(.95);
 
   --accent: #6FB386;
@@ -144,7 +173,7 @@
 .phone {
   --pad: 16px;
   --tap: 48px;
-  --r: 14px;
+  --r: 18px;
   /* phone type scale: a touch smaller, and much smaller at the top (narrow screens) */
   --fs-2xs: 11px;
   --fs-xs: 12px;
@@ -159,4 +188,6 @@
   --tabbar-h: 64px;
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
+  /* How far up the floating tab bar reaches (its height, its gap and the gesture area) */
+  --tabbar-clear: calc(var(--tabbar-h) + var(--safe-bottom) + 10px);
 }

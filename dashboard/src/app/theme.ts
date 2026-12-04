@@ -6,7 +6,6 @@ import { useNow } from '../lib/clock';
 import { useData } from '../data/store';
 import { afterDark } from '../data/select';
 import type { IconName } from '../ui/icons';
-import { useLayout } from './layout';
 
 export const THEMES = {
   pastel: { label: 'Pastel', icon: 'palette', blurb: 'Soft purple, pink, blue and green on white' },
@@ -43,16 +42,15 @@ export function useTheme(): ThemeName {
 /** Apply the effective theme to <html> (only when it changes). Used once, by App. */
 export function useApplyTheme(): ThemeName {
   const theme = useTheme();
-  const phone = useLayout() === 'phone';
   useLayoutEffect(() => {
     document.documentElement.dataset.theme = theme;
     store('themeApplied', theme);
     // Phone browsers tint their status bar with theme-color (and Android its gesture bar below an
-    // installed app); the frame's kiosk ignores it. On a phone both bars border the screen's panel and
-    // the tab bar, which are --paper.
+    // installed app); the frame's kiosk ignores it. It's where the backdrop's gradient starts, so the
+    // status bar runs on into the screen.
     const css = getComputedStyle(document.documentElement);
-    const bar = css.getPropertyValue(phone ? '--paper' : '--shell').trim();
+    const bar = css.getPropertyValue('--backdrop-top').trim();
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', bar);
-  }, [theme, phone]);
+  }, [theme]);
   return theme;
 }

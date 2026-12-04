@@ -31,17 +31,22 @@
   /* !important: the column count is set inline */
   :global(.phone) & { flex: none; grid-template-columns: 1fr !important; }
 }
-.lane { display: flex; flex-direction: column; min-height: 0; border-radius: var(--r); overflow: hidden; }
-.head { display: flex; align-items: center; gap: 8px; padding: 14px 10px 14px 12px; background: var(--c); color: var(--c-ink); text-align: left; }
-.head:active { filter: brightness(.95); }
-.head :global(.avatar) { background: var(--c-ink); color: var(--c); }
-.head > div:nth-child(2) { display: flex; flex-direction: column; flex: 1; min-width: 0; line-height: 1.1; }
-.head b { font-size: var(--fs-md); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.sub { font-size: var(--fs-xs); opacity: .75; }
-.ring { position: relative; width: 40px; height: 40px; flex: none; margin-right: 2px; }
-.ring :global(.ring-bg) { stroke: rgba(255, 255, 255, .3); }
-.ring :global(.ring-fg) { stroke: var(--c-ink); }
-.ring :global(.num) { position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: grid; place-items: center; }
+/* A column is a raised card washed all over with a faint, see-through shade of the person's colour
+   (--wash: the same colour reads as faint on both themes); the heading sits on it in ink, with the
+   avatar and ring in their colour */
+.lane {
+  display: flex; flex-direction: column; min-height: 0; border-radius: var(--r); overflow: hidden;
+  background-image: linear-gradient(rgb(var(--c-rgb) / var(--wash)), rgb(var(--c-rgb) / var(--wash))), var(--sheen);
+}
+.head { display: flex; align-items: center; gap: 12px; padding: 16px 14px 10px 14px; text-align: left; }
+.head:active { opacity: .7; }
+.head > div:nth-child(2) { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; line-height: 1.1; }
+.head b { font-size: var(--fs-lg); font-weight: 600; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sub { font-size: var(--fs-sm); color: var(--ink-2); }
+.ring { position: relative; width: 40px; height: 40px; flex: none; margin-right: 2px; color: var(--c); }
+.ring :global(.ring-bg) { stroke: rgb(var(--c-rgb) / .35); }
+.ring :global(.ring-fg) { stroke: var(--c); }
+.ring :global(.num) { position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: grid; place-items: center; color: var(--c); }
 
 .list {
   flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 10px;
@@ -50,7 +55,7 @@
   :global(.phone) & { flex: none; overflow: visible; }
 }
 .group { display: flex; flex-direction: column; gap: 6px; }
-.groupLabel { margin: 0 0 2px 4px; font-size: var(--fs-xs); font-weight: 500; letter-spacing: .12em; text-transform: uppercase; color: var(--mute); }
+.groupLabel { margin: 0 0 2px 4px; font-size: var(--fs-sm); font-weight: 600; color: var(--mute); }
 .none { padding: 18px 4px; text-align: center; font-family: var(--serif); font-style: italic; font-size: var(--fs-md); color: var(--mute); }
 .allDone { text-align: center; font-size: var(--fs-lg); padding: 8px 0 4px; color: var(--mute); }
 

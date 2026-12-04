@@ -10,6 +10,7 @@
 .head { display: flex; align-items: center; gap: 6px; min-height: 44px; }
 .label {
   display: flex; align-items: center; gap: 6px; padding: 0 4px;
+  font-size: var(--fs-lg); font-weight: 600; letter-spacing: -.01em; color: var(--ink);
 
   /* Phone: no room beside the controls */
   :global(.phone) & { display: none; }

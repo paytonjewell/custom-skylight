@@ -2,8 +2,7 @@
 // frame (or a black sleep screen during the sleep hours). On a phone (src/app/layout.ts): full-screen scrolling screens and a bottom tab bar.
 import { Kitchen } from '../views/recipes/Kitchen';
 import { useEffect, useLayoutEffect, useRef, useState, type ComponentType, type RefObject } from 'react';
-import { fmt } from '../lib/fmt';
-import { now as clockNow, useNow } from '../lib/clock';
+import { now as clockNow } from '../lib/clock';
 import { Icon } from '../ui/Icon';
 import { Home } from '../views/Home';
 import { Calendar } from '../views/calendar/Calendar';
@@ -101,7 +100,6 @@ export function App() {
 
 function Rail({ view }: { view: ViewName }) {
   const theme = THEMES[useTheme()];
-  const now = useNow();
   return (
     <nav className={css.rail} aria-label="Sections">
       <button className={css.logo} aria-label="Search or add anything" onClick={openSearch}>
@@ -127,10 +125,6 @@ function Rail({ view }: { view: ViewName }) {
         <Icon name={theme.icon} size={24} />
         <span>{theme.label}</span>
       </button>
-      <div className={css.clock}>
-        <b>{fmt.time(now, false)}</b>
-        <span>{fmt.ampm(now)}</span>
-      </div>
     </nav>
   );
 }

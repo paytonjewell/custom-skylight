@@ -14,7 +14,7 @@
 .top {
   grid-column: 1 / -1;
   display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; column-gap: 32px;
-  padding-bottom: 18px; border-bottom: 1px solid var(--line);
+  padding-bottom: 6px;
 
   /* Phone: date (with the theme button), weather, then countdown chips; no big clock */
   :global(.phone) & {
@@ -55,11 +55,13 @@
 .cds {
   min-width: 0; display: flex; gap: 10px;
   overflow-x: auto; overscroll-behavior-x: contain;
+  /* Room for the chips' shadows, which the scrolling row would otherwise cut into a hard line */
+  padding-top: 4px; padding-bottom: 20px; margin-top: -4px; margin-bottom: -20px;
   --fade-l: 0px; --fade-r: 0px;
   -webkit-mask-image: linear-gradient(90deg, transparent, #000 var(--fade-l), #000 calc(100% - var(--fade-r)), transparent);
   mask-image: linear-gradient(90deg, transparent, #000 var(--fade-l), #000 calc(100% - var(--fade-r)), transparent);
 
-  :global(.phone) & { grid-area: cds; margin: 0 calc(-1 * var(--pad)); padding: 0 var(--pad); }
+  :global(.phone) & { grid-area: cds; margin: -4px calc(-1 * var(--pad)) -20px; padding: 4px var(--pad) 20px; }
   :global(.phone) &:empty { display: none; }
 }
 
@@ -119,7 +121,7 @@
   :global(.phone) & { display: flex; flex-direction: column; gap: 12px; }
 }
 /* verse of the day, tinted with palette slot 1 (purple / sage / dusty blue, depending on the theme) */
-.verse { display: flex; flex-direction: column; gap: 14px; min-height: 0; max-height: 232px; overflow: hidden; text-align: left; background: rgb(var(--t1-rgb) / calc(var(--tint) * 1.6)); }
+.verse { display: flex; flex-direction: column; gap: 14px; min-height: 0; max-height: 232px; overflow: hidden; text-align: left; background: rgb(var(--t1-rgb) / calc(var(--tint) * 1.6)); box-shadow: var(--raise-tinted); }
 .verse::after {
   /* Small enough to sit in the label's row, clear of the verse below it */
   content: '\201C'; position: absolute; right: 18px; top: -6px; pointer-events: none;
@@ -150,6 +152,10 @@
 .sc { font-variant: small-caps; }
 
 .chores { display: flex; flex-direction: column; gap: 12px; }
+/* Card titles on Today: sentence case, like the section headings ("Tasks · 44 left today ›") */
+.chores > :global(.label), .shopHead :global(.label), .verse > :global(.label) {
+  font-size: var(--fs-lg); font-weight: 600; letter-spacing: -.01em; color: var(--ink);
+}
 .choresHead { display: flex; align-items: center; gap: 2px; align-self: flex-start; }
 .rings {
   display: flex; justify-content: space-between;
@@ -218,6 +224,8 @@ button.dinner {
   display: flex; align-items: center; gap: 12px; padding: 10px 16px 10px 10px; text-align: left; min-height: 0;
   background: var(--c-tint, var(--card));
 }
+/* A planned dinner is tinted in its recipe's colour: a faint top edge, no white sheen */
+button.dinner[style] { box-shadow: var(--raise-tinted); }
 .dinner:active { filter: brightness(.97); }
 .dinnerArt { width: 56px; height: 56px; flex: none; border-radius: var(--r-sm); display: grid; place-items: center; font-size: 32px; line-height: 1; background: var(--paper); filter: var(--emoji-filter); }
 .dinnerText { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
