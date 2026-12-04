@@ -24,7 +24,7 @@
     margin: 0 calc(-1 * var(--pad)); padding: 3px var(--pad); border-radius: 0; background: transparent; gap: 6px;
 
     & button { flex: none; padding: 0 14px; background: var(--paper-2); border-radius: 999px; }
-    & button:global(.is-on) { background: var(--ink); }
+    & button:global(.is-on) { background: var(--ink); color: var(--on-ink); }
   }
 }
 

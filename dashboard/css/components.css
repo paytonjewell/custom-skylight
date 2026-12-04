@@ -99,7 +99,7 @@ a.btn--solid { color: var(--on-ink); }
   color: var(--ink-2); white-space: nowrap; text-align: center;
 }
 .phone .seg button { flex: 1; min-width: 0; min-height: 40px; padding: 0 6px; font-size: var(--fs-sm); }
-.seg button.is-on { background: var(--lift); color: var(--ink); font-weight: 600; box-shadow: var(--raise-sm); }
+.seg button.is-on { background: var(--seg-on); color: var(--seg-on-ink); font-weight: 600; box-shadow: var(--seg-on-shadow); }
 .seg button .num { font-size: var(--fs-md); opacity: .55; margin-left: 4px; }
 .phone .seg button .num { font-size: var(--fs-sm); }
 
