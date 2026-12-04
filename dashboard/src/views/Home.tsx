@@ -127,8 +127,8 @@ function Weather({ events, now }: { events: CalEvent[]; now: Date }) {
 
 /** Today's tasks per person (habits not counted); tap to open Tasks */
 function TasksCard({ now }: { now: Date }) {
-  const data = useData('family', 'people', 'taskDone', 'tasks');
-  const due = dueToday(data.tasks, data.taskDone, dayOf(now)).filter((x) => !x.task.habit);
+  const data = useData('family', 'people', 'taskChanges', 'taskDone', 'tasks');
+  const due = dueToday(data.tasks, data.taskDone, dayOf(now), data.taskChanges).filter((x) => !x.task.habit);
   // In the order of the Tasks screen's columns (dragged there, saved on this device)
   const who = useTaskLanes(data);
   return (

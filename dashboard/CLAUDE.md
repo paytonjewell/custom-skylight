@@ -92,6 +92,11 @@ WebView too). `native/www/offline.html` shows when the site can't be reached.
   `PersonPicker`, `SheetHeader`…): reuse them rather than copying markup and CSS between sheets.
   Something tapped as a whole that holds buttons of its own gets `role="button" tabIndex={0}` and
   `tappable()` (`ui/tappable.ts`).
+- Repeating tasks can change one occurrence on its own (`TaskChange`, D1 `task_changes`): skipped,
+  moved to another day, or another person, part of the day, time or reminder (never the title or
+  emoji). `dueItem`/`dueOn`/`nextDue` (`src/data/tasks.ts`) apply them, so pass `taskChanges` to every
+  call; a row's `x.task` is the occurrence as it is that day, and the task itself is in `data.tasks`.
+  Repeating Google events are edited or deleted one occurrence or the whole series (`series`).
 - Search (the lotus, or Ctrl/Cmd+K): `data/search.ts` matches and ranks, `views/search/` shows the
   results and the add buttons (`quickAdd.tsx`). A new kind of data needs an entry in `searchIndex`
   (and its case in `lookOf` and `openResult`) to be found, and in `QUICK_ADDS` if it can be added.

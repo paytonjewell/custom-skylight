@@ -1,7 +1,7 @@
 // Search across everything (src/views/search/SearchSheet.tsx). Two steps, so typing stays quick on the
 // frame: searchIndex reads all the data once, then search matches what's typed against it. Pure functions.
 import { person } from './select';
-import { doneByTask, nextDue, type NextDue } from './tasks';
+import { changesByTask, doneByTask, nextDue, type NextDue } from './tasks';
 import { dayDiff, dayOf } from '../lib/repeat';
 import type { CalEvent, Checklist, Data, Grocery, InventoryItem, ListItem, NewsStory, Recipe, Task } from './types';
 
@@ -16,6 +16,7 @@ export type SearchData = Pick<
   | 'people'
   | 'recipes'
   | 'stores'
+  | 'taskChanges'
   | 'taskDone'
   | 'tasks'
 >;
@@ -147,8 +148,9 @@ export function searchIndex(d: SearchData, now: Date): Entry[] {
   for (const e of repeating.values()) addEvent(e);
 
   const done = doneByTask(d.taskDone);
+  const ch = changesByTask(d.taskChanges);
   for (const t of d.tasks) {
-    const next = nextDue(t, done.get(t.id) ?? [], today);
+    const next = nextDue(t, done.get(t.id) ?? [], today, ch.get(t.id));
     add({ kind: 'task', item: t, next }, t.title, [name(t.who), t.habit ? 'habit' : ''], {
       old: next.done,
       order: next.day ? dayDiff(today, next.day) : Infinity,

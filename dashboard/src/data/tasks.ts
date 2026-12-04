@@ -1,11 +1,16 @@
 // What's due: which tasks show on the Tasks screen for a day, from the tasks, their repeat rules
-// (src/lib/repeat.ts) and when they were done. Pure functions.
+// (src/lib/repeat.ts), when they were done, and occurrences changed on their own (TaskChange:
+// skipped, moved to another day, or someone else's, another part of the day, time or reminder).
+// Pure functions, shared with the Worker (reminders, the phone widget).
 import { carriesOver, dayOf, dueAfter, nextOccurrence, occursOn, prevOccurrence, shiftDay } from '../lib/repeat';
-import type { Slot, Task, TaskDone } from './types';
+import type { Slot, Task, TaskChange, TaskDone } from './types';
 
 /** A task as it shows on a day: the due day it's for, and whether that's been done */
 export interface DueItem {
+  /** The task as it is this time (an occurrence's own who, part of the day, time and reminder) */
   task: Task;
+  /** This occurrence's own changes, if it has any */
+  change?: TaskChange;
   /** The due day this counts for ('YYYY-MM-DD'); checking it off records this day */
   day: string;
   done: TaskDone | null;
@@ -28,6 +33,26 @@ export function doneByTask(done: TaskDone[]): Map<string, TaskDone[]> {
   return m;
 }
 
+/** Occurrence changes by task id (none when there aren't any yet, as in a copy saved before they existed) */
+export function changesByTask(changes: TaskChange[] | undefined): Map<string, TaskChange[]> {
+  const m = new Map<string, TaskChange[]>();
+  for (const c of changes ?? []) m.set(c.task, [...(m.get(c.task) ?? []), c]);
+  return m;
+}
+
+/** The task as one occurrence has it */
+export function withChange(t: Task, c: TaskChange | undefined): Task {
+  if (!c) return t;
+  return {
+    ...t,
+    who: c.who ?? t.who,
+    slot: c.slot ?? t.slot,
+    time: c.time !== undefined ? c.time : t.time,
+    remind: c.remind !== undefined ? c.remind : t.remind,
+    notify: c.notify ?? t.notify,
+  };
+}
+
 /** The latest due day it was done for */
 const lastDay = (rows: TaskDone[]) =>
   rows.reduce<string | undefined>((a, r) => (!a || r.day > a ? r.day : a), undefined);
@@ -38,12 +63,38 @@ const checkedOn = (r: TaskDone) => dayOf(new Date(r.at));
  * One task on `day` (seen from `today`), or null if it doesn't show. Past days show what was due
  * and what was done; future days show what's coming. Overdue carry-overs only show on today.
  */
-export function dueItem(t: Task, rows: TaskDone[], day: string, today: string): DueItem | null {
+export function dueItem(
+  t: Task,
+  rows: TaskDone[],
+  day: string,
+  today: string,
+  /** This task's occurrence changes */
+  changes: TaskChange[] = [],
+): DueItem | null {
   const r = t.repeat;
-  // A repeating task due this very day is that day's: done only if this day was checked off. (A
-  // check-off made this day for another day, like catching up on yesterday, mustn't stand in for it.)
-  if (r && r.kind !== 'afterDone' && occursOn(r, day)) {
-    return { task: t, day, done: rows.find((x) => x.day === day) ?? null, overdue: false };
+  const changeOn = (d: string) => (changes.length ? changes.find((c) => c.day === d) : undefined);
+  /** The occurrence due on `due`, as it is this time */
+  const occurrence = (due: string, overdue: boolean): DueItem => {
+    const change = changeOn(due);
+    return {
+      task: withChange(t, change),
+      ...(change ? { change } : {}),
+      day: due,
+      done: rows.find((x) => x.day === due) ?? null,
+      overdue,
+    };
+  };
+  if (r && r.kind !== 'afterDone') {
+    // A repeating task due this very day is that day's: done only if this day was checked off. (A
+    // check-off made this day for another day, like catching up on yesterday, mustn't stand in for
+    // it.) Unless that occurrence was skipped, or moved to another day.
+    if (occursOn(r, day)) {
+      const c = changeOn(day);
+      if (!c?.skip && !c?.moveTo) return occurrence(day, false);
+    }
+    // An occurrence moved onto this day
+    const moved = changes.find((c) => c.moveTo === day && !c.skip && occursOn(r, c.day));
+    if (moved) return occurrence(moved.day, false);
   }
 
   // Checked off on this day: shows (ticked) that day, whatever due day it was for
@@ -59,15 +110,22 @@ export function dueItem(t: Task, rows: TaskDone[], day: string, today: string): 
     return null;
   }
   if (r.kind === 'afterDone') {
+    // Its changes are for the day it's due (it has only the one occurrence at a time)
     const due = dueAfter(r, lastDay(rows));
-    if (day === today && due <= today) return { task: t, day: today, done: null, overdue: due < today };
-    return day > today && due === day ? { task: t, day, done: null, overdue: false } : null;
+    const change = changeOn(due);
+    const task = withChange(t, change);
+    const extra = change ? { change } : {};
+    if (day === today && due <= today) return { task, ...extra, day: today, done: null, overdue: due < today };
+    return day > today && due === day ? { task, ...extra, day, done: null, overdue: false } : null;
   }
   if (day !== today || !carriesOver(r)) return null;
-  // The last due day before today, if it was missed
+  // The last due day before today, if it was missed (a skipped one wasn't; one moved to today or
+  // later isn't missed yet)
   const prev = prevOccurrence(r, shiftDay(today, -1));
   if (!prev || rows.some((x) => x.day === prev)) return null;
-  return { task: t, day: prev, done: null, overdue: true };
+  const c = changeOn(prev);
+  if (c?.skip || (c?.moveTo && c.moveTo >= today)) return null;
+  return occurrence(prev, true);
 }
 
 /**
@@ -80,10 +138,13 @@ export function dueOn(
   done: TaskDone[] | Map<string, TaskDone[]>,
   day: string,
   today: string,
+  /** Occurrence changes, or changesByTask of them */
+  changes: TaskChange[] | Map<string, TaskChange[]> = [],
 ): DueItem[] {
   const by = done instanceof Map ? done : doneByTask(done);
+  const ch = changes instanceof Map ? changes : changesByTask(changes);
   return tasks
-    .map((t) => dueItem(t, by.get(t.id) ?? [], day, today))
+    .map((t) => dueItem(t, by.get(t.id) ?? [], day, today, ch.get(t.id)))
     .filter((x): x is DueItem => !!x)
     .sort(
       (a, b) =>
@@ -95,7 +156,8 @@ export function dueOn(
 }
 
 /** Today's list */
-export const dueToday = (tasks: Task[], done: TaskDone[], today: string) => dueOn(tasks, done, today, today);
+export const dueToday = (tasks: Task[], done: TaskDone[], today: string, changes: TaskChange[] = []) =>
+  dueOn(tasks, done, today, today, changes);
 
 /** A done item that was checked off after the day it was due ("done late") */
 export const doneLate = (x: DueItem): boolean => !!x.done && checkedOn(x.done) > x.day;
@@ -108,13 +170,21 @@ export interface NextDue {
   /** A one-off that's been done */
   done: boolean;
 }
-export function nextDue(t: Task, rows: TaskDone[], today: string): NextDue {
+export function nextDue(t: Task, rows: TaskDone[], today: string, changes: TaskChange[] = []): NextDue {
   if (!t.repeat) {
     if (rows.length) return { day: null, overdue: false, done: true };
     return { day: t.due, overdue: !!t.due && t.due < today, done: false };
   }
   // Due (or overdue) today and not done yet
-  const now = dueItem(t, rows, today, today);
+  const now = dueItem(t, rows, today, today, changes);
   if (now && !now.done) return { day: now.day, overdue: now.overdue, done: false };
-  return { day: nextOccurrence(t.repeat, shiftDay(today, 1), lastDay(rows)), overdue: false, done: false };
+  // The next occurrence that isn't skipped (one moved shows on the day it moved to)
+  let from = shiftDay(today, 1);
+  for (let i = 0; i < 100; i++) {
+    const next = nextOccurrence(t.repeat, from, lastDay(rows));
+    const c = next ? changes.find((x) => x.day === next) : undefined;
+    if (!next || !c?.skip) return { day: c?.moveTo ?? next, overdue: false, done: false };
+    from = shiftDay(next, 1);
+  }
+  return { day: null, overdue: false, done: false };
 }

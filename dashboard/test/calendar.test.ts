@@ -28,6 +28,7 @@ test('Google events become records; cancelled ones are dropped', () => {
       location: '',
       notes: '',
       recurring: true,
+      series: 'abc',
     },
   );
   assert.equal(toRecord({ id: 'x', status: 'cancelled' }, 'cal1'), null);

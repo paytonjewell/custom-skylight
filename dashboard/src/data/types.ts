@@ -83,6 +83,8 @@ export interface EventRecord {
   location: string;
   notes: string;
   recurring: boolean;
+  /** One occurrence of a repeating event: Google's id for the whole series (to change or delete all of it) */
+  series?: string;
   /** People chosen for it on the dashboard (person ids, or ['family']); else whose it is comes from its calendar */
   people?: string[];
   /** This calendar only has a guest's copy; the event belongs to another calendar */
@@ -124,6 +126,26 @@ export interface Task {
   created: string;
   /** Its place in its group, when dragged into one (lower first); null/absent: the usual order */
   position?: number | null;
+}
+
+/**
+ * One occurrence of a repeating task changed on its own ("just this one"): skipped, moved to another
+ * day, or given to someone else, another part of the day, time or reminder. Its title and emoji
+ * always come from the task. Unset fields keep the task's.
+ */
+export interface TaskChange {
+  task: string;
+  /** The due day it's an occurrence for ('YYYY-MM-DD'); checking it off counts for this day */
+  day: string;
+  /** Not due this time */
+  skip?: boolean;
+  /** Shows on this day instead */
+  moveTo?: string;
+  who?: string;
+  slot?: Slot;
+  time?: string | null;
+  remind?: string | null;
+  notify?: string[];
 }
 
 /** One completion of a task */
@@ -309,6 +331,8 @@ export interface Data {
   tasks: Task[];
   /** Completions, newest last (the Worker sends about the last year) */
   taskDone: TaskDone[];
+  /** Occurrences of repeating tasks changed on their own */
+  taskChanges: TaskChange[];
   stores: GroceryStore[];
   catOrder: Record<string, string[]>;
   groceries: Grocery[];
@@ -362,6 +386,7 @@ export interface GroceriesInfo {
 export interface TasksInfo {
   tasks: Task[];
   done: TaskDone[];
+  changes: TaskChange[];
 }
 
 /** GET /api/events */

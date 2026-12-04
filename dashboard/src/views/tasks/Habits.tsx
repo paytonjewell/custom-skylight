@@ -20,7 +20,7 @@ export function Habits({
   people,
   today,
 }: {
-  data: Pick<Data, 'tasks' | 'taskDone' | 'people' | 'family' | 'lists'>;
+  data: Pick<Data, 'tasks' | 'taskDone' | 'taskChanges' | 'people' | 'family' | 'lists'>;
   people: string[];
   today: string;
 }) {
@@ -62,7 +62,7 @@ function HabitCard({
   start,
   weeks,
 }: {
-  data: Pick<Data, 'tasks' | 'taskDone' | 'people' | 'family' | 'lists'>;
+  data: Pick<Data, 'tasks' | 'taskDone' | 'taskChanges' | 'people' | 'family' | 'lists'>;
   t: Task;
   rows: TaskDone[];
   today: string;
@@ -71,7 +71,13 @@ function HabitCard({
 }) {
   const p = person(data, t.who);
   const s = habitStats(t, rows, today, shiftDay(today, -400));
-  const now = dueItem(t, rows, today, today);
+  const now = dueItem(
+    t,
+    rows,
+    today,
+    today,
+    data.taskChanges.filter((c) => c.task === t.id),
+  );
   const doneToday = !!now?.done;
   const days = Array.from({ length: weeks * 7 }, (_, i) => shiftDay(start, i));
   return (

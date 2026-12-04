@@ -45,7 +45,7 @@ import css from './Tasks.module.css';
 // Home (Today's rings) reads the columns' order from here
 
 export function Tasks() {
-  const data = useData('family', 'lists', 'people', 'taskDone', 'tasks');
+  const data = useData('family', 'lists', 'people', 'taskChanges', 'taskDone', 'tasks');
   const now = useNow();
   const status = useTaskStatus();
   const people = useStore(peopleFilter.store, (s) => s);
@@ -71,7 +71,7 @@ export function Tasks() {
   const { rowProps, layer: dragLayer } = useTaskRows(day, today);
 
   // Everything due, done or not: counts and "All done!" use all of it, even when done tasks are hidden
-  const due = dueOn(data.tasks, data.taskDone, day, today);
+  const due = dueOn(data.tasks, data.taskDone, day, today, data.taskChanges);
   const allLanes = useTaskLanes(data);
   const lanes = allLanes.filter((id) => showing(people, id));
   // Hold a column's heading, then drag it to another place (the order of hidden columns is kept)

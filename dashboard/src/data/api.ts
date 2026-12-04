@@ -20,6 +20,7 @@ import type {
   Recipe,
   RecipeImage,
   Task,
+  TaskChange,
   TaskDone,
   TasksInfo,
   Verse,
@@ -136,6 +137,10 @@ export const api = {
   markDone: (id: string, day: string, p: { at: string; by: string | null }) =>
     send('PUT', `/api/tasks/${id}/done/${day}`, p),
   unmarkDone: (id: string, day: string) => send('DELETE', `/api/tasks/${id}/done/${day}`),
+  /** One occurrence of a repeating task, changed on its own (replaces its earlier change) */
+  setTaskChange: (id: string, day: string, c: Omit<TaskChange, 'task' | 'day'>) =>
+    send('PUT', `/api/tasks/${id}/changes/${day}`, c),
+  clearTaskChange: (id: string, day: string) => send('DELETE', `/api/tasks/${id}/changes/${day}`),
   // phone reminders (worker/push.ts)
   push: async (): Promise<PushInfo> => (await call('/api/push')).json(),
   savePush: (sub: PushSubscriptionJSON, person: string, tz: string) => send('PUT', '/api/push', { ...sub, person, tz }),
@@ -152,9 +157,13 @@ export const api = {
   editCalendar: (id: string, p: CalendarChange) => send('PATCH', `/api/calendars/${id}`, p),
   disconnectGoogle: (id: string) => send('DELETE', `/api/google/accounts/${id}`),
   events: async (): Promise<EventRecord[]> => ((await (await call('/api/events')).json()) as EventsInfo).events,
-  addEvent: (e: EventRecord) => send('POST', '/api/events', e),
+  /** `recurrence`: an RRULE (src/lib/rrule.ts) to make it repeat */
+  addEvent: (e: EventRecord, recurrence?: string) => send('POST', '/api/events', recurrence ? { ...e, recurrence } : e),
   editEvent: (calendar: string, id: string, p: EventChange) =>
     send('PATCH', `/api/events/${calendar}/${encodeURIComponent(id)}`, p),
+  /** Every occurrence of a repeating event (`from`: the start of the occurrence it was changed from) */
+  editSeries: (calendar: string, series: string, p: EventChange, from: string) =>
+    send('PATCH', `/api/events/${calendar}/${encodeURIComponent(series)}`, { ...p, scope: 'all', from }),
   deleteEvent: (calendar: string, id: string) => send('DELETE', `/api/events/${calendar}/${encodeURIComponent(id)}`),
   /** The restored event (its id is `newId` if Google wouldn't bring the old one back), or null */
   restoreEvent: async (e: EventRecord, newId: string): Promise<EventRecord | null> => {

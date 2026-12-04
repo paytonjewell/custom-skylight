@@ -24,7 +24,7 @@ import {
   orderItems,
   orderLists,
 } from './lists';
-import { addTask, deleteTask, editTask, getTasks, markDone, unmarkDone } from './tasks';
+import { addTask, clearChange, deleteTask, editTask, getTasks, markDone, setChange, unmarkDone } from './tasks';
 import {
   addEvent,
   callback,
@@ -239,6 +239,10 @@ async function taskRoute(req: Request, env: Env, path: string, m: string): Promi
   const [id, day] = pathParts(path, '/api/tasks/*/done/*', (p, i) => (i ? isDay(p) : isId(p))) ?? [];
   if (day && m === 'PUT') return markDone(req, env, id, day);
   if (day && m === 'DELETE') return unmarkDone(env, id, day);
+  // One occurrence of a repeating task, changed on its own
+  const [cid, cday] = pathParts(path, '/api/tasks/*/changes/*', (p, i) => (i ? isDay(p) : isId(p))) ?? [];
+  if (cday && m === 'PUT') return setChange(req, env, cid, cday);
+  if (cday && m === 'DELETE') return clearChange(env, cid, cday);
   return null;
 }
 

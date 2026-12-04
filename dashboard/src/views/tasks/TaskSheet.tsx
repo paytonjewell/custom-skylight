@@ -1,16 +1,27 @@
 // Add or edit a task: what, who, how often, when in the day, and whether it's a habit. The common
 // repeats are one tap (Once, Daily, Weekdays, Weekly, Monthly); the rest (every few days, weeks or
 // months; the 1st Thursday, or the day before it) are under Custom. Repeats can count from the due
-// date (the calendar) or from when it was last done ("1 week after it's done").
+// date (the calendar) or from when it was last done ("1 week after it's done"). Opened from one day's
+// row, a repeating task can be changed just that once (who, part of the day, which day, reminder; or
+// skipped) or every time. Its title and emoji are always the task's, every time.
 import { Chip, DateChip } from '../../ui/Chip';
 import { useState } from 'react';
 import type { Slot, Task } from '../../data/types';
 import { useData } from '../../data/store';
-import { addTask, deleteTask, editTask, restoreTask, type TaskFields } from '../../data/actions';
-import { SLOTS } from '../../data/tasks';
+import {
+  addTask,
+  changeOccurrence,
+  deleteTask,
+  editTask,
+  restoreTask,
+  setTaskChange,
+  type TaskFields,
+} from '../../data/actions';
+import { SLOTS, withChange } from '../../data/tasks';
+import { Segmented } from '../../ui/Segmented';
 import { dayOf, describeRepeat, shiftDay } from '../../lib/repeat';
 import { now as clockNow } from '../../lib/clock';
-import { fmtDateShort } from '../../lib/days';
+import { fmtDate, fmtDateShort } from '../../lib/days';
 import { peopleWithPhones, usePush } from '../../data/push';
 import { closeSheet, dismissSheet, go, openSheet, toast } from '../../app/ui';
 import { openList } from '../lists/Lists';
@@ -25,14 +36,39 @@ import { taskPickerPeople } from './settings';
 /** A reminder's time when it's first turned on, by part of the day */
 const REMIND_AT: Record<Slot, string> = { morning: '08:00', afternoon: '13:00', evening: '18:00', anytime: '09:00' };
 
-/** `back`: what to reopen once the editor closes (saved, cancelled or deleted), e.g. a person's sheet */
-export function openTaskSheet(task?: Task, defaults?: Partial<TaskFields>, back?: () => void): void {
-  openSheet(() => <TaskSheet task={task} defaults={defaults} />, { cls: 'sheet--wide', onClose: back });
+/**
+ * `back`: what to reopen once the editor closes (saved, cancelled or deleted), e.g. a person's sheet.
+ * `occurrence`: the due day of the row it was opened from, so a repeating task can be changed just then.
+ */
+export function openTaskSheet(
+  task?: Task,
+  defaults?: Partial<TaskFields>,
+  back?: () => void,
+  occurrence?: string,
+): void {
+  openSheet(() => <TaskSheet task={task} defaults={defaults} occurrence={occurrence} />, {
+    cls: 'sheet--wide',
+    onClose: back,
+  });
 }
 
-function TaskSheet({ task, defaults }: { task?: Task; defaults?: Partial<TaskFields> }) {
-  const data = useData('family', 'lists', 'people');
+function TaskSheet({
+  task,
+  defaults,
+  occurrence,
+}: {
+  task?: Task;
+  defaults?: Partial<TaskFields>;
+  occurrence?: string;
+}) {
+  const data = useData('family', 'lists', 'people', 'taskChanges');
   const [today] = useState(() => dayOf(clockNow()));
+  /** A repeating task opened from one day's row: that occurrence's due day */
+  const occ = task?.repeat && occurrence ? occurrence : null;
+  const oneChange = occ ? data.taskChanges.find((c) => c.task === task!.id && c.day === occ) : undefined;
+  /** This time only, or every time (the task itself) */
+  const [scope, setScope] = useState<'one' | 'all'>('all');
+  const one = !!occ && scope === 'one';
 
   const [title, setTitle] = useState(task?.title ?? defaults?.title ?? '');
   const [who, setWho] = useState(task?.who ?? defaults?.who ?? 'any');
@@ -44,26 +80,62 @@ function TaskSheet({ task, defaults }: { task?: Task; defaults?: Partial<TaskFie
   const [onCalendar, setOnCalendar] = useState(task?.onCalendar ?? defaults?.onCalendar ?? false);
   const [remind, setRemind] = useState<string | null>(task?.remind ?? null);
   const [notify, setNotify] = useState<string[]>(task?.notify ?? []);
+  // Just this occurrence: starting from how it is this time
+  const [oneState] = useState(() => (task && occ ? withChange(task, oneChange) : null));
+  const [oneWho, setOneWho] = useState(oneState?.who ?? 'any');
+  const [oneSlot, setOneSlot] = useState<Slot>(oneState?.slot ?? 'anytime');
+  const [oneRemind, setOneRemind] = useState<string | null>(oneState?.remind ?? null);
+  const [oneNotify, setOneNotify] = useState<string[]>(oneState?.notify ?? []);
+  const [oneDay, setOneDay] = useState(oneChange?.moveTo ?? occ ?? today);
+  // The controls both ways share, pointed at this time's values or the task's
+  const W = one ? oneWho : who;
+  const setW = one ? setOneWho : setWho;
+  const S = one ? oneSlot : slot;
+  const setS = one ? setOneSlot : setSlot;
+  const R = one ? oneRemind : remind;
+  const setR = one ? setOneRemind : setRemind;
+  const N = one ? oneNotify : notify;
+  const setN = one ? setOneNotify : setNotify;
   const myPerson = usePush((s) => s.person);
   usePush((s) => s.info); // re-render when who has phones loads
   const phones = peopleWithPhones();
   /** People a reminder can go to (not pets) */
   const humans = phonePeople(data.people);
   const turnOnRemind = () => {
-    setRemind(REMIND_AT[slot]);
+    setR(REMIND_AT[S]);
     // To the person it's for if they're a person; otherwise whoever's phone this is
-    if (!notify.length) {
-      const forWho = humans.find((p) => p.id === who)?.id ?? myPerson;
-      setNotify(forWho ? [forWho] : []);
+    if (!N.length) {
+      const forWho = humans.find((p) => p.id === W)?.id ?? myPerson;
+      setN(forWho ? [forWho] : []);
     }
   };
-  const noPhone = notify.filter((id) => !phones.includes(id));
+  const noPhone = N.filter((id) => !phones.includes(id));
   /** The list this is a reminder from (if it still exists) */
   const fromList = data.lists.find((l) => l.id === (task?.listId ?? defaults?.listId));
 
   const repeat = toRepeat(often, today);
 
   const save = () => {
+    if (task && occ && one) {
+      closeSheet();
+      // The title and emoji are the task's, every time
+      const name = title.trim() || task.title;
+      if (name !== task.title || emoji !== task.emoji) editTask(task.id, { title: name, emoji });
+      const was = changeOccurrence(task.id, occ, {
+        who: oneWho,
+        slot: oneSlot,
+        remind: oneRemind && oneNotify.length ? oneRemind : null,
+        notify: oneRemind ? oneNotify : [],
+        moveTo: oneDay !== occ ? oneDay : undefined,
+      });
+      toast(
+        <>
+          Changed <b>{name}</b> for {fmtDate(occ)}
+        </>,
+        { icon: 'check', undo: () => setTaskChange(task.id, occ, was) },
+      );
+      return;
+    }
     const f: TaskFields = {
       title: title.trim() || 'New task',
       emoji,
@@ -96,13 +168,24 @@ function TaskSheet({ task, defaults }: { task?: Task; defaults?: Partial<TaskFie
   const remove = () => {
     if (!task) return;
     closeSheet();
+    // Just this time: skip it
+    if (occ && one) {
+      const was = changeOccurrence(task.id, occ, { skip: true });
+      toast(
+        <>
+          Skipped <b>{task.title}</b> for {fmtDate(occ)}
+        </>,
+        { icon: 'later', undo: () => setTaskChange(task.id, occ, was) },
+      );
+      return;
+    }
     const gone = deleteTask(task.id);
     if (gone)
       toast(
         <>
           Deleted <b>{task.title}</b>
         </>,
-        { icon: 'trash', undo: () => restoreTask(gone.task, gone.done) },
+        { icon: 'trash', undo: () => restoreTask(gone.task, gone.done, gone.changes) },
       );
   };
 
@@ -142,18 +225,47 @@ function TaskSheet({ task, defaults }: { task?: Task; defaults?: Partial<TaskFie
         </div>
       )}
 
+      {occ && (
+        <>
+          <div className="label">This repeats. Change…</div>
+          <Segmented
+            options={[
+              ['one', `Just this one (${fmtDateShort(occ)})`],
+              ['all', 'Every time'],
+            ]}
+            value={scope}
+            onChange={setScope}
+          />
+          {one && <p className={css.hint}>The name and emoji stay the same every time.</p>}
+        </>
+      )}
+
       <div className="label">Who</div>
       <PersonPicker
         {...taskPickerPeople(data)}
         everyone={data.family}
         everyoneLabel="Anyone"
-        selected={[who === 'any' ? 'family' : who]}
-        onPick={(id) => setWho(id === 'family' ? 'any' : id)}
+        selected={[W === 'any' ? 'family' : W]}
+        onPick={(id) => setW(id === 'family' ? 'any' : id)}
       />
 
-      <RepeatPicker value={often} onChange={setOften} />
+      {one && occ && (
+        <>
+          <div className="label">Day</div>
+          <div className="chips">
+            <Chip on={oneDay === occ} onClick={() => setOneDay(occ)}>
+              {fmtDateShort(occ)}
+            </Chip>
+            <DateChip on={oneDay !== occ} value={oneDay} onChange={(v) => v && setOneDay(v)}>
+              {oneDay !== occ ? 'Moved to ' + fmtDateShort(oneDay) : 'Move to another day'}
+            </DateChip>
+          </div>
+        </>
+      )}
+
+      {!one && <RepeatPicker value={often} onChange={setOften} />}
       {/* A one-off's due day */}
-      {!repeat && (
+      {!one && !repeat && (
         <div className={css.more}>
           <div className="chips">
             <Chip on={!due} onClick={() => setDue(null)}>
@@ -176,40 +288,34 @@ function TaskSheet({ task, defaults }: { task?: Task; defaults?: Partial<TaskFie
           </div>
         </div>
       )}
-      {repeat && <p className={css.summary}>{describeRepeat(repeat)}</p>}
+      {!one && repeat && <p className={css.summary}>{describeRepeat(repeat)}</p>}
 
       <div className="label">When</div>
       <div className="chips">
         {SLOTS.map(([id, label]) => (
-          <Chip key={id} on={slot === id} onClick={() => setSlot(id)}>
+          <Chip key={id} on={S === id} onClick={() => setS(id)}>
             {label}
           </Chip>
         ))}
       </div>
 
       <label className={css.toggle}>
-        <input
-          type="checkbox"
-          checked={!!remind}
-          onChange={(e) => (e.target.checked ? turnOnRemind() : setRemind(null))}
-        />
+        <input type="checkbox" checked={!!R} onChange={(e) => (e.target.checked ? turnOnRemind() : setR(null))} />
         <span>
           <b>Remind on phones</b>
-          <small>
-            {remind ? 'A notification when it’s due, unless it’s done' : 'Send a notification when it’s due'}
-          </small>
+          <small>{R ? 'A notification when it’s due, unless it’s done' : 'Send a notification when it’s due'}</small>
         </span>
       </label>
-      {remind && (
+      {R && (
         <div className={css.more}>
           <div className={css.basis}>
             <span>At</span>
             <input
               className={css.time}
               type="time"
-              value={remind}
+              value={R}
               required
-              onChange={(e) => e.target.value && setRemind(e.target.value)}
+              onChange={(e) => e.target.value && setR(e.target.value)}
             />
           </div>
           <div className={css.basis}>
@@ -218,10 +324,10 @@ function TaskSheet({ task, defaults }: { task?: Task; defaults?: Partial<TaskFie
           <PersonPicker
             people={humans}
             avatarSize={44}
-            selected={notify}
-            onPick={(id) => setNotify((n) => (n.includes(id) ? n.filter((x) => x !== id) : [...n, id]))}
+            selected={N}
+            onPick={(id) => setN((n) => (n.includes(id) ? n.filter((x) => x !== id) : [...n, id]))}
           />
-          {!notify.length ? (
+          {!N.length ? (
             <p className={css.hint}>Pick who gets the reminder.</p>
           ) : (
             noPhone.length > 0 && (
@@ -234,15 +340,17 @@ function TaskSheet({ task, defaults }: { task?: Task; defaults?: Partial<TaskFie
         </div>
       )}
 
-      <label className={css.toggle}>
-        <input type="checkbox" checked={onCalendar} onChange={(e) => setOnCalendar(e.target.checked)} />
-        <span>
-          <b>Show on calendar</b>
-          <small>On each day it’s due, where it can be checked off (not added to Google)</small>
-        </span>
-      </label>
+      {!one && (
+        <label className={css.toggle}>
+          <input type="checkbox" checked={onCalendar} onChange={(e) => setOnCalendar(e.target.checked)} />
+          <span>
+            <b>Show on calendar</b>
+            <small>On each day it’s due, where it can be checked off (not added to Google)</small>
+          </span>
+        </label>
+      )}
 
-      {repeat && (
+      {!one && repeat && (
         <label className={css.toggle}>
           <input type="checkbox" checked={habit} onChange={(e) => setHabit(e.target.checked)} />
           <span>
@@ -255,7 +363,18 @@ function TaskSheet({ task, defaults }: { task?: Task; defaults?: Partial<TaskFie
       <div className="sheet-actions">
         {task && (
           <button className={'btn btn--ghost ' + css.delete} onClick={remove}>
-            Delete
+            {one ? 'Skip this one' : 'Delete'}
+          </button>
+        )}
+        {one && oneChange && (
+          <button
+            className="btn btn--ghost"
+            onClick={() => {
+              closeSheet();
+              setTaskChange(task!.id, occ!, null);
+            }}
+          >
+            Back to usual
           </button>
         )}
         <button className="btn btn--ghost" onClick={closeSheet}>

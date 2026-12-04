@@ -12,7 +12,7 @@ export function useEvents(): CalEvent[] {
 /** What the Calendar screen shows: events, and tasks marked "Show on calendar" */
 export function useCalendarEvents(): CalEvent[] {
   const events = useEvents();
-  const data = useData('ALL', 'taskDone', 'tasks');
+  const data = useData('ALL', 'taskChanges', 'taskDone', 'tasks');
   // By day, not the clock's minute: React Compiler then recomputes them only when the tasks or the day change
   const tasks = taskEvents(data, dayOf(useNow()));
   return tasks.length ? events.concat(tasks) : events;

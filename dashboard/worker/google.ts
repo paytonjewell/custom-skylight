@@ -9,11 +9,13 @@
 // properties (WHO, EMOJI), hidden in Google; the title stays as typed.
 //
 // Repeating events come as their single occurrences (singleEvents), so changing one changes just that
-// occurrence, as in Google Calendar's "This event".
+// occurrence, as in Google Calendar's "This event". The dashboard can make one too: it sends Google the
+// repeat (an RRULE, src/lib/rrule.ts) and fetches the occurrences straight back.
 import type { CalendarInfo, EventRecord } from '../src/data/types';
-import { isDay } from '../src/lib/repeat';
+import { dayDiff, isDay, shiftDay } from '../src/lib/repeat';
+import { RRULE_RE } from '../src/lib/rrule';
 import { bad, done, json, jsonText, notFound, readJson } from './http';
-import { ID, PERSON } from './validate';
+import { ID, PERSON, validTz } from './validate';
 
 const AUTH_URL = 'https://accounts.google.com/o/oauth2/v2/auth';
 const TOKEN_URL = 'https://oauth2.googleapis.com/token';
@@ -258,6 +260,8 @@ interface GCalendar {
 interface GTime {
   date?: string;
   dateTime?: string;
+  /** Set on repeating events (the zone the repeat follows) */
+  timeZone?: string;
 }
 interface GEvent {
   id: string;
@@ -378,6 +382,7 @@ export function toRecord(e: GEvent, calendar: string): EventRecord | null {
     location: e.location ?? '',
     notes: e.description ?? '',
     recurring: !!e.recurringEventId,
+    ...(e.recurringEventId ? { series: e.recurringEventId } : {}),
     ...(who?.length ? { people: who } : {}),
     ...(e.extendedProperties?.private?.[EMOJI] ? { emoji: e.extendedProperties.private[EMOJI].slice(0, 32) } : {}),
     ...(e.organizer && !e.organizer.self ? { guest: true } : {}),
@@ -716,22 +721,45 @@ const failed = (e: unknown) =>
     ? bad(e.status === 401 ? e.message + '. Connect it again in Calendar settings.' : e.message, 502)
     : null;
 
-/** POST /api/events ({ id, calendar, title, start, end, allDay, location?, notes? }) */
+/**
+ * POST /api/events ({ id, calendar, title, start, end, allDay, location?, notes?, recurrence? }).
+ * `recurrence`: an RRULE (src/lib/rrule.ts) to make it repeat.
+ */
 export async function addEvent(req: Request, env: Env): Promise<Response> {
   const b = await readJson<Record<string, unknown>>(req);
   const f = eventFields(b, false);
   if (!b || !f || typeof b.id !== 'string' || !NEW_GID.test(b.id) || typeof b.calendar !== 'string')
     return bad('Expected an event');
+  const rrule = b.recurrence;
+  if (rrule !== undefined && (typeof rrule !== 'string' || rrule.length > 200 || !RRULE_RE.test(rrule)))
+    return bad('That repeat isn’t one the dashboard makes');
   const at = await calendarFor(env, b.calendar);
   if (!at?.c.writable) return bad('Can’t add to that calendar', 403);
   try {
+    const g = toGoogle(f, false);
+    if (rrule) {
+      g.recurrence = [rrule];
+      // Google needs a time zone to repeat a timed event (so 3:30 PM stays 3:30 PM across daylight
+      // saving): the household's
+      if (!f.allDay) {
+        const timeZone = validTz(env.HOME_TZ) ? env.HOME_TZ : 'UTC';
+        g.start = { dateTime: f.start, timeZone };
+        g.end = { dateTime: f.end, timeZone };
+      }
+    }
     const e = await gapi<GEvent>(env, at.a, `/calendars/${enc(at.c.google_id)}/events`, {
       method: 'POST',
-      body: JSON.stringify({ id: b.id, ...toGoogle(f, false) }),
+      body: JSON.stringify({ id: b.id, ...g }),
     });
     const rec = toRecord(e, at.c.id)!;
-    await putEvent(env, rec);
-    return json(rec, 201);
+    if (!rrule) {
+      await putEvent(env, rec);
+      return json(rec, 201);
+    }
+    // Google answers with the series, not its occurrences: copy the calendar again to get them (the
+    // app reloads its events after this)
+    await syncCalendar(env, at.c, at.a);
+    return json({ ...rec, recurring: true }, 201);
   } catch (e) {
     // Already there (a retry after a lost reply): fine
     if (e instanceof GoogleError && e.status === 409) return json({ ok: true });
@@ -747,6 +775,8 @@ export async function editEvent(req: Request, env: Env, calId: string, gid: stri
   if (!b || !f) return bad('Expected event fields');
   let at = await calendarFor(env, calId);
   if (!at?.c.writable) return bad('Can’t change that calendar', 403);
+  // The whole series (`gid` is its id), from one occurrence's form
+  if (b.scope === 'all') return editSeries(env, at, gid, f, b.from);
   try {
     // Moving to another calendar (same Google account only; Google can't move between accounts)
     if (typeof b.calendar === 'string' && b.calendar !== calId) {
@@ -774,7 +804,50 @@ export async function editEvent(req: Request, env: Env, calId: string, gid: stri
   }
 }
 
-/** DELETE /api/events/:calendar/:id */
+/**
+ * PATCH /api/events/:calendar/:series { ...fields, scope: 'all', from }: change every occurrence of a
+ * repeating event, from one occurrence's form. Times move the whole series by as much as that
+ * occurrence moved (`from`: its start before the change), as Google Calendar's "All events" does;
+ * switching between all day and timed is for one occurrence at a time. Occurrences changed on
+ * their own keep their changes. The calendar is copied again to bring back the occurrences.
+ */
+async function editSeries(
+  env: Env,
+  at: { c: CalendarRow; a: AccountRow },
+  sid: string,
+  f: Partial<EventRecord>,
+  from: unknown,
+): Promise<Response> {
+  const { start, end, allDay, ...rest } = f;
+  const path = `/calendars/${enc(at.c.google_id)}/events/${enc(sid)}`;
+  try {
+    const g = toGoogle(rest, false);
+    if (start !== undefined && end !== undefined) {
+      const master = await gapi<GEvent>(env, at.a, path);
+      if (!master.start || !master.end) return bad('Couldn’t read that repeating event', 502);
+      if (allDay !== !!master.start.date) return bad('Switch between all day and a time one event at a time');
+      if (typeof from !== 'string' || (allDay ? !isDay(from) : Number.isNaN(Date.parse(from))))
+        return bad('Expected the occurrence’s start');
+      if (allDay) {
+        const s = shiftDay(master.start.date!, dayDiff(from, start));
+        g.start = { date: s };
+        g.end = { date: shiftDay(s, dayDiff(start, end)) };
+      } else {
+        const s = Date.parse(master.start.dateTime!) + (Date.parse(start) - Date.parse(from));
+        const timeZone = master.start.timeZone ?? (validTz(env.HOME_TZ) ? env.HOME_TZ : 'UTC');
+        g.start = { dateTime: new Date(s).toISOString(), timeZone };
+        g.end = { dateTime: new Date(s + Date.parse(end) - Date.parse(start)).toISOString(), timeZone };
+      }
+    }
+    await gapi(env, at.a, path, { method: 'PATCH', body: JSON.stringify(g) });
+    await syncCalendar(env, at.c, at.a);
+    return done();
+  } catch (e) {
+    return failed(e) ?? Promise.reject(e);
+  }
+}
+
+/** DELETE /api/events/:calendar/:id (an occurrence, or a whole repeating series by its id) */
 export async function deleteEvent(env: Env, calId: string, gid: string): Promise<Response> {
   if (!GID.test(gid)) return bad('Bad event');
   const at = await calendarFor(env, calId);
@@ -786,6 +859,10 @@ export async function deleteEvent(env: Env, calId: string, gid: string): Promise
     if (!(e instanceof GoogleError && (e.status === 404 || e.status === 410))) return failed(e) ?? Promise.reject(e);
   }
   await dropEvent(env, at.c.id, gid);
+  // A whole series: its occurrences go too
+  await env.DB.prepare("DELETE FROM events WHERE calendar_id = ? AND json_extract(data, '$.series') = ?")
+    .bind(at.c.id, gid)
+    .run();
   return done();
 }
 

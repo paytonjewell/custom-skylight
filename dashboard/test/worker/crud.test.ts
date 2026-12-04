@@ -326,3 +326,55 @@ describe('photos', () => {
     expect((await api('POST', '/api/photos/known', { hashes: [...hashes, hash(500)] })).status).toBe(400);
   });
 });
+
+describe('one occurrence of a repeating task, changed on its own', () => {
+  const day = new Date(Date.now() + 2 * 864e5).toISOString().slice(0, 10);
+  test('set, loaded with the tasks, replaced, cleared, and gone with the task', async () => {
+    const t = {
+      id: 'taskchg1',
+      title: 'Dishes',
+      emoji: '',
+      who: 'john',
+      repeat: { kind: 'daily', start: '2026-11-01' },
+      due: null,
+      slot: 'evening',
+      time: null,
+      habit: false,
+      onCalendar: false,
+      remind: null,
+      notify: [],
+      listId: null,
+      listItemId: null,
+      created: '2026-11-01T12:00:00.000Z',
+    };
+    expect((await api('POST', '/api/tasks', t)).status).toBe(201);
+    const path = `/api/tasks/taskchg1/changes/${day}`;
+    // Only what an occurrence can have of its own: never the title or emoji
+    expect((await api('PUT', path, { title: 'Nope' })).status).toBe(400);
+    expect((await api('PUT', path, { who: 'not a person!' })).status).toBe(400);
+    expect((await api('PUT', '/api/tasks/nosuchtask/changes/' + day, { skip: true })).status).toBe(404);
+
+    expect((await api('PUT', path, { who: 'mary', slot: 'morning', remind: '07:30', notify: ['mary'] })).status).toBe(
+      204,
+    );
+    const changes = async () =>
+      ((await (await api('GET', '/api/tasks')).json()) as { changes: Record<string, unknown>[] }).changes.filter(
+        (c) => c.task === 'taskchg1',
+      );
+    expect(await changes()).toEqual([
+      { task: 'taskchg1', day, who: 'mary', slot: 'morning', remind: '07:30', notify: ['mary'] },
+    ]);
+    // Replaced as a whole
+    expect((await api('PUT', path, { skip: true })).status).toBe(204);
+    expect(await changes()).toEqual([{ task: 'taskchg1', day, skip: true }]);
+    // Back to the usual
+    expect((await api('DELETE', path)).status).toBe(204);
+    expect(await changes()).toEqual([]);
+    // Deleting the task takes its changes with it
+    expect((await api('PUT', path, { moveTo: day })).status).toBe(204);
+    expect((await api('DELETE', '/api/tasks/taskchg1')).status).toBe(204);
+    expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM task_changes WHERE task_id = 'taskchg1'").first('n')).toBe(
+      0,
+    );
+  });
+});

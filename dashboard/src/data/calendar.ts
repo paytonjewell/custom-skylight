@@ -1,5 +1,5 @@
 // Google Calendar events and tasks as the calendar shows them. Pure functions.
-import { doneByTask, dueOn } from './tasks';
+import { changesByTask, doneByTask, dueOn } from './tasks';
 import { holidayEmoji } from './holidays';
 import { shiftDay } from '../lib/repeat';
 import type { Calendar, CalEvent, Data, EventRecord, Person } from './types';
@@ -92,15 +92,16 @@ const TASK_DAYS = 62;
  * Tasks with "Show on calendar", as all-day items for each day they're due (from two months back to
  * two months ahead). Tapping one checks it off (src/views/calendar/EventSheet.tsx).
  */
-export function taskEvents(d: Pick<Data, 'tasks' | 'taskDone' | 'ALL'>, today: string): CalEvent[] {
+export function taskEvents(d: Pick<Data, 'tasks' | 'taskDone' | 'taskChanges' | 'ALL'>, today: string): CalEvent[] {
   const tasks = d.tasks.filter((t) => t.onCalendar);
   if (!tasks.length) return [];
   const by = doneByTask(d.taskDone);
+  const ch = changesByTask(d.taskChanges);
   const out: CalEvent[] = [];
   for (let i = -TASK_DAYS; i <= TASK_DAYS; i++) {
     const day = shiftDay(today, i);
     const [y, m, dd] = day.split('-').map(Number);
-    for (const x of dueOn(tasks, by, day, today)) {
+    for (const x of dueOn(tasks, by, day, today, ch)) {
       const t = x.task;
       out.push({
         id: `task:${t.id}:${day}`,

@@ -175,6 +175,7 @@ function Search() {
     'people',
     'recipes',
     'stores',
+    'taskChanges',
     'taskDone',
     'tasks',
     'weather',

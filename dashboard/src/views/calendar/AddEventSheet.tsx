@@ -2,14 +2,29 @@
 // the day, all day or the times, and where. New events go on the default calendar (Calendar settings).
 // Who it's for starts as whose the calendar says (names in the title, on one that goes by names) and
 // can be changed; a change is kept on the event. The title is saved exactly as typed.
-// Editing one occurrence of a repeating event changes just that occurrence.
-import { dayOf } from '../../lib/repeat';
+// A new event can repeat, as tasks do (the same "How often", less what Google can't repeat), with an
+// end: never, after so many times, or on a day. Google keeps the repeat (src/lib/rrule.ts). Editing or
+// deleting an occurrence of a repeating event asks: just this one, or all of them.
+import { dayOf, describeRepeat, nextOccurrence, weekdayOf } from '../../lib/repeat';
+import { toRRule, type RepeatEnd } from '../../lib/rrule';
+import { RepeatPicker } from '../tasks/RepeatPicker';
+import { toControls, toRepeat } from '../tasks/repeatControls';
 import { Stepper } from '../../ui/Stepper';
 import { Chip, DateChip } from '../../ui/Chip';
 import { useState } from 'react';
-import type { CalEvent, Calendar } from '../../data/types';
+import type { CalEvent, Calendar, EventRecord } from '../../data/types';
 import { dataStore, useData } from '../../data/store';
-import { addCalEvent, deleteCalEvent, editCalEvent, restoreCalEvent, type EventFields } from '../../data/actions';
+import {
+  addCalEvent,
+  deleteCalEvent,
+  deleteCalSeries,
+  editCalEvent,
+  editCalSeries,
+  restoreCalEvent,
+  type EventFields,
+} from '../../data/actions';
+import { Segmented } from '../../ui/Segmented';
+import { SheetHeader } from '../../ui/headers';
 import { recordOf, whoFor } from '../../data/calendar';
 import { calendarPeople, person } from '../../data/select';
 import { addDays, dayStart, sameDay, pad2 } from '../../lib/dates';
@@ -50,16 +65,59 @@ export function openEditEventSheet(e: CalEvent): void {
   openSheet(() => <EventForm event={e} />, { cls: 'sheet--wide' });
 }
 
-/** Delete an event, with Undo */
+/** Delete an event, with Undo; for a repeating one, asks first: just this one, or all of them */
 export function removeEvent(e: CalEvent): void {
   const r = recordOf(dataStore.get(), e);
   if (!r) return;
+  if (r.series) openSheet(() => <DeleteRepeating r={r} />, { compact: true });
+  else deleteOne(r);
+}
+
+function deleteOne(r: EventRecord): void {
   deleteCalEvent(r);
   toast(
     <>
       Deleted <b>{r.title}</b>
     </>,
     { icon: 'trash', undo: () => restoreCalEvent(r) },
+  );
+}
+
+/** Deleting an occurrence of a repeating event: this one (with Undo), or the whole series */
+function DeleteRepeating({ r }: { r: EventRecord }) {
+  return (
+    <div className="sheet-pad">
+      <SheetHeader kicker="Repeating event" title={`Delete “${r.title}”?`} />
+      <div className="sheet-actions">
+        <button className="btn btn--ghost" onClick={closeSheet}>
+          Cancel
+        </button>
+        <button
+          className="btn btn--ghost"
+          onClick={() => {
+            closeSheet();
+            deleteOne(r);
+          }}
+        >
+          Just this one
+        </button>
+        <button
+          className="btn btn--danger"
+          onClick={() => {
+            closeSheet();
+            deleteCalSeries(r);
+            toast(
+              <>
+                Deleted every <b>{r.title}</b>
+              </>,
+              { icon: 'trash' },
+            );
+          }}
+        >
+          All of them
+        </button>
+      </div>
+    </div>
   );
 }
 
@@ -119,6 +177,27 @@ function EventForm({ event, title: startTitle = '', onAdded, day: startDay }: { 
   const [end, setEnd] = useState(first.end);
   const [loc, setLoc] = useState(event?.loc ?? '');
   const [notes, setNotes] = useState(event?.notes ?? '');
+  /** An occurrence of a repeating event: change just it, or every one */
+  const [scope, setScope] = useState<'one' | 'all'>('one');
+  // Repeating (new events only)
+  const [rep, setRep] = useState(() => toControls(null, dayOf(first.day)));
+  const [ends, setEnds] = useState<RepeatEnd['kind']>('never');
+  const [count, setCount] = useState(10);
+  const [until, setUntil] = useState(() => dayOf(addDays(first.day, 90)));
+  /** A new day: the repeat's weekday and day of the month follow it, unless they were changed */
+  const pickDay = (d: Date) => {
+    const was = dayOf(day),
+      now = dayOf(d);
+    const ow = weekdayOf(was),
+      nw = weekdayOf(now);
+    setRep((c) => ({
+      ...c,
+      days: c.days.length === 1 && c.days[0] === ow ? [nw] : c.days,
+      monthDay: c.monthDay === Number(was.slice(8)) ? Number(now.slice(8)) : c.monthDay,
+      nthDay: c.nthDay === ow ? nw : c.nthDay,
+    }));
+    setDay(d);
+  };
 
   if (!choices.length) {
     return (
@@ -177,35 +256,63 @@ function EventForm({ event, title: startTitle = '', onAdded, day: startDay }: { 
 
   const save = () => {
     const name = title.trim() || 'New event';
-    const s = at(day, start);
+    const repeat = !record && rep.mode !== 'once' ? toRepeat({ ...rep, start: dayOf(day) }, dayOf(day)) : null;
+    const end: RepeatEnd =
+      ends === 'count'
+        ? { kind: 'count', count }
+        : ends === 'until'
+          ? { kind: 'until', day: until < dayOf(day) ? dayOf(day) : until }
+          : { kind: 'never' };
+    const rrule = repeat ? toRRule(repeat, end, allDay) : null;
+    // Google counts the event's own day as the first time even when the repeat doesn't land on it
+    // ("Tuesdays", added on a Friday): start on the first day it does
+    const firstDay = repeat ? nextOccurrence(repeat, dayOf(day)) : null;
+    const startDay = firstDay ? new Date(firstDay + 'T00:00:00') : day;
+    const s = at(startDay, start);
     // Ends at or before it starts: the end is the next day
     const e = new Date(s.getTime() + length * 60000);
     const f: EventFields = {
       calendar,
       title: name,
       allDay,
-      start: allDay ? dayOf(day) : s.toISOString(),
-      end: allDay ? dayOf(addDays(day, days)) : e.toISOString(),
+      start: allDay ? dayOf(startDay) : s.toISOString(),
+      end: allDay ? dayOf(addDays(startDay, days)) : e.toISOString(),
       location: loc.trim(),
       notes: notes.trim(),
       ...(people.length ? { people } : {}),
       ...(emoji ? { emoji } : {}),
     };
+    // Switching all day ↔ a time is one occurrence at a time: the form stays open to change it back
+    if (record?.series && scope === 'all' && allDay !== record.allDay) {
+      toast('Switch between all day and a time one event at a time', { icon: 'calendar' });
+      return;
+    }
     closeSheet();
     if (record) {
       // Always sent on an edit, so clearing either one reaches Google
       f.people = people;
       f.emoji = emoji;
       const { calendar: to, ...rest } = f;
+      if (scope === 'all' && record.series) {
+        editCalSeries(record, rest);
+        toast(
+          <>
+            Changed every <b>{name}</b>
+          </>,
+          { icon: 'calendar' },
+        );
+        return;
+      }
       editCalEvent(record, to !== record.calendar ? { ...rest, calendar: to } : rest);
       return;
     }
-    addCalEvent(f);
-    onAdded?.(allDay ? day : s);
+    addCalEvent(f, rrule ?? undefined);
+    onAdded?.(allDay ? startDay : s);
     toast(
       <>
-        Added <b>{name}</b> · {fmt.rel(day, clockNow())}
+        Added <b>{name}</b> · {fmt.rel(startDay, clockNow())}
         {allDay ? '' : ' ' + fmt.time(s)}
+        {repeat && rrule ? ', ' + describeRepeat(repeat).toLowerCase() : ''}
       </>,
       { icon: 'calendar' },
     );
@@ -227,9 +334,21 @@ function EventForm({ event, title: startTitle = '', onAdded, day: startDay }: { 
         placeholder="What’s happening?"
         autoFocus={!event}
       />
-      {record?.recurring && (
+      {record?.series ? (
+        <>
+          <div className="label">This is a repeating event. Change…</div>
+          <Segmented
+            options={[
+              ['one', 'Just this one'],
+              ['all', 'All of them'],
+            ]}
+            value={scope}
+            onChange={setScope}
+          />
+        </>
+      ) : record?.recurring ? (
         <p className={css.note}>This is one occurrence of a repeating event; changes apply to this one only.</p>
-      )}
+      ) : null}
 
       <div className="label">Calendar</div>
       <div className="chips">
@@ -262,11 +381,11 @@ function EventForm({ event, title: startTitle = '', onAdded, day: startDay }: { 
       <div className="label">Day</div>
       <div className="chips">
         {dayChoices.map((d, i) => (
-          <Chip key={dayOf(d)} on={sameDay(d, day)} onClick={() => setDay(d)}>
+          <Chip key={dayOf(d)} on={sameDay(d, day)} onClick={() => pickDay(d)}>
             {i < 2 ? fmt.rel(d, today) : fmt.dayShort(d) + ' ' + d.getDate()}
           </Chip>
         ))}
-        <DateChip on={picked} value={dayOf(day)} onChange={(v) => v && setDay(new Date(v + 'T00:00:00'))}>
+        <DateChip on={picked} value={dayOf(day)} onChange={(v) => v && pickDay(new Date(v + 'T00:00:00'))}>
           {picked ? fmt.dayShort(day) + ', ' + fmt.monthShort(day) + ' ' + day.getDate() : 'Pick a day'}
         </DateChip>
       </div>
@@ -320,6 +439,50 @@ function EventForm({ event, title: startTitle = '', onAdded, day: startDay }: { 
             </small>
           </div>
         </div>
+      )}
+
+      {!record && (
+        <>
+          <RepeatPicker value={rep} onChange={setRep} forEvents />
+          {rep.mode !== 'once' && (
+            <>
+              <div className="label">Ends</div>
+              <div className="chips">
+                <Chip on={ends === 'never'} onClick={() => setEnds('never')}>
+                  Never
+                </Chip>
+                <Chip on={ends === 'count'} onClick={() => setEnds('count')}>
+                  After a number of times
+                </Chip>
+                <DateChip
+                  on={ends === 'until'}
+                  value={until}
+                  min={dayOf(day)}
+                  onChange={(v) => {
+                    if (v) setUntil(v);
+                    setEnds('until');
+                  }}
+                >
+                  {ends === 'until'
+                    ? 'Until ' + fmt.monthShort(new Date(until + 'T00:00:00')) + ' ' + Number(until.slice(8))
+                    : 'On a day'}
+                </DateChip>
+              </div>
+              {ends === 'count' && (
+                <div className={css.more}>
+                  <Stepper
+                    value={count}
+                    onChange={setCount}
+                    min={2}
+                    max={365}
+                    label="times"
+                    unit={(n) => (n === 1 ? 'time' : 'times')}
+                  />
+                </div>
+              )}
+            </>
+          )}
+        </>
       )}
 
       <div className="label">Where</div>

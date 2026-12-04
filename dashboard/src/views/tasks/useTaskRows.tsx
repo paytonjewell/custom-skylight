@@ -1,10 +1,21 @@
 // What every task and habit row does, on the Tasks screen and on a person's sheet from Today: tap to
 // check off (Undo in the toast), swipe right to edit, left to delete or move to tomorrow, and hold to
-// drag it into order, into another part of the day, or onto someone else's column.
+// drag it into order, into another part of the day, or onto someone else's column. For a repeating
+// task, deleting and moving it to someone else or another part of the day ask first: just this time
+// (that occurrence's own change), or every time.
 import { useEffect, useState, type ReactNode } from 'react';
-import type { Task, TaskDone } from '../../data/types';
+import type { Slot, Task, TaskDone } from '../../data/types';
 import { dataStore, useData } from '../../data/store';
-import { deleteTask, editTask, moveTaskTo, restoreTask, setTaskDone } from '../../data/actions';
+import {
+  changeOccurrence,
+  deleteTask,
+  editTask,
+  moveTaskTo,
+  restoreTask,
+  setTaskChange,
+  setTaskDone,
+} from '../../data/actions';
+import { openScopeChoice } from './ScopeChoice';
 import { useDragDrop, type DragProps } from '../../ui/useDragDrop';
 import { SLOTS, doneByTask, dueOn, type DueItem } from '../../data/tasks';
 import { habitStats } from '../../data/habits';
@@ -73,7 +84,7 @@ export function useTaskRows(
   today: string,
   back?: () => void,
 ): { rowProps: (x: DueItem) => RowProps; layer: ReactNode } {
-  const data = useData('family', 'people', 'taskDone', 'tasks');
+  const data = useData('family', 'people', 'taskChanges', 'taskDone', 'tasks');
   const { sections, show } = useShowSettings();
   const pending = usePendingAction(CHECK_MS);
   /** The row swiped open (one at a time) */
@@ -98,14 +109,37 @@ export function useTaskRows(
       if (day === today) cheerIfFinished(x.task.who, today);
     });
   };
+  /** The task itself (a row shows it as it is that time) */
+  const base = (x: DueItem) => data.tasks.find((t) => t.id === x.task.id) ?? x.task;
   const remove = (x: DueItem) => {
+    if (x.task.repeat)
+      return openScopeChoice({
+        kicker: 'Repeating task',
+        title: <>Delete “{x.task.title}”?</>,
+        one: 'Skip just this one',
+        all: 'Delete the task',
+        danger: true,
+        onOne: () => {
+          const was = changeOccurrence(x.task.id, x.day, { skip: true });
+          toast(
+            <>
+              Skipped <b>{x.task.title}</b> for {fmtDate(x.day)}
+            </>,
+            { icon: 'later', undo: () => setTaskChange(x.task.id, x.day, was) },
+          );
+        },
+        onAll: () => deleteForGood(x),
+      });
+    deleteForGood(x);
+  };
+  const deleteForGood = (x: DueItem) => {
     const gone = deleteTask(x.task.id);
     if (gone)
       toast(
         <>
           Deleted <b>{x.task.title}</b>
         </>,
-        { icon: 'trash', undo: () => restoreTask(gone.task, gone.done) },
+        { icon: 'trash', undo: () => restoreTask(gone.task, gone.done, gone.changes) },
       );
   };
   /** A one-off that isn't done: due the day after the one showing (an overdue one: tomorrow) */
@@ -137,12 +171,47 @@ export function useTaskRows(
    * "who|slot|taskId" (a row, with the dragged one going before or after it)
    */
   const moveTask = (x: DueItem, target: string, side: 'before' | 'after') => {
-    const t = x.task;
+    const t = base(x);
     const [who, group, rowId] = target.split('|');
+    // A repeating task going to someone else or another part of the day: just this time, or every time?
+    const toSlot = group && group !== 'habits' && !t.habit ? (group as Slot) : undefined;
+    const changes = who !== x.task.who || (toSlot && toSlot !== x.task.slot);
+    if (t.repeat && changes) {
+      const where = who !== x.task.who ? laneName(data, who) : SLOTS.find(([s]) => s === toSlot)![1];
+      return openScopeChoice({
+        kicker: 'Repeating task',
+        title: (
+          <>
+            Move “{t.title}” to {where}?
+          </>
+        ),
+        one: `Just ${day === today ? 'today' : fmtDate(x.day)}`,
+        all: 'Every time',
+        onOne: () => {
+          const was = changeOccurrence(t.id, x.day, { who, ...(toSlot ? { slot: toSlot } : {}) });
+          toast(
+            <>
+              Moved <b>{t.title}</b> to {where} for {fmtDate(x.day)}
+            </>,
+            { icon: 'check', undo: () => setTaskChange(t.id, x.day, was) },
+          );
+        },
+        onAll: () => moveForGood(t, who, group, rowId, side),
+      });
+    }
+    moveForGood(t, who, group, rowId, side);
+  };
+  const moveForGood = (
+    t: Task,
+    who: string,
+    group: string | undefined,
+    rowId: string | undefined,
+    side: 'before' | 'after',
+  ) => {
     // What's showing in that group now: the task takes its place among them (they keep their order)
     const there = group
       ? split(
-          dueOn(data.tasks, data.taskDone, day, today).filter((y) => y.task.who === who),
+          dueOn(data.tasks, data.taskDone, day, today, data.taskChanges).filter((y) => y.task.who === who),
           sections,
           show,
         )
@@ -187,7 +256,7 @@ export function useTaskRows(
     open: swiped?.id === x.task.id ? swiped.side : null,
     onOpenChange: (side: SwipeSide | null) => setSwiped(side ? { id: x.task.id, side } : null),
     onTap: () => tap(x),
-    onEdit: () => openTaskSheet(x.task, undefined, back),
+    onEdit: () => openTaskSheet(base(x), undefined, back, x.task.repeat ? x.day : undefined),
     onDelete: () => remove(x),
     onLater: !x.task.habit && !x.task.repeat && !x.done ? () => later(x) : undefined,
     checking: pending.isPending(x.task.id + x.day),
@@ -205,7 +274,7 @@ export function useTaskRows(
  */
 function cheerIfFinished(who: string, today: string): void {
   const d = dataStore.get();
-  const due = dueOn(d.tasks, d.taskDone, today, today).filter((x) => !x.task.habit);
+  const due = dueOn(d.tasks, d.taskDone, today, today, d.taskChanges).filter((x) => !x.task.habit);
   const finished = (id: string) => due.some((x) => x.task.who === id) && due.every((x) => x.task.who !== id || x.done);
   if (!finished(who)) return;
   const everyone = lanesOf(d).every((id) => !due.some((x) => x.task.who === id) || finished(id));

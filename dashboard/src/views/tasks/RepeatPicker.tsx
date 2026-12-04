@@ -1,5 +1,7 @@
 // "How often" in the task editor: Once, Daily, Weekdays, Weekly, Monthly or Custom…, with the
-// weekdays, day of the month, every-few steppers and "Repeat from" each one needs. The controls are
+// weekdays, day of the month, every-few steppers and "Repeat from" each one needs. The event editor
+// uses it too (`forEvents`), without what Google Calendar can't repeat: "Repeat from when it's done"
+// and moving the day (the day before). The controls are
 // plain data (repeatControls.ts); TaskSheet keeps them and turns them into the rule with toRepeat.
 import { Stepper } from '../../ui/Stepper';
 import { Chip } from '../../ui/Chip';
@@ -47,9 +49,11 @@ const OFFSETS: [number, string][] = [
 export function RepeatPicker({
   value: c,
   onChange,
+  forEvents,
 }: {
   value: RepeatControls;
   onChange: (next: RepeatControls) => void;
+  forEvents?: boolean;
 }) {
   const set = (p: Partial<RepeatControls>) => onChange({ ...c, ...p });
   const done = fromDone(c);
@@ -86,7 +90,7 @@ export function RepeatPicker({
           </Chip>
         ))}
       </div>
-      {canCountFromDone(c) && (
+      {!forEvents && canCountFromDone(c) && (
         <div className={css.basis}>
           <span>Repeat from</span>
           <div className="chips">
@@ -159,13 +163,15 @@ export function RepeatPicker({
                   </Chip>
                 ))}
               </div>
-              <div className="chips">
-                {OFFSETS.map(([o, label]) => (
-                  <Chip key={o} on={c.offset === o} className="chip--ghost" onClick={() => set({ offset: o })}>
-                    {label}
-                  </Chip>
-                ))}
-              </div>
+              {!forEvents && (
+                <div className="chips">
+                  {OFFSETS.map(([o, label]) => (
+                    <Chip key={o} on={c.offset === o} className="chip--ghost" onClick={() => set({ offset: o })}>
+                      {label}
+                    </Chip>
+                  ))}
+                </div>
+              )}
             </>
           )}
         </div>

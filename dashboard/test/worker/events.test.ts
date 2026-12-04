@@ -192,3 +192,119 @@ test('a sync writes only the events that changed', async () => {
   expect(by.c).toMatchObject({ position: first[2].position, title: 'Renamed' });
   expect(by.e.position).toBeGreaterThan(first[3].position);
 });
+
+test('a repeating event: Google gets the rule (and the time zone), and the copy holds its occurrences', async () => {
+  await account();
+  await calendar('calrept1', 0);
+  const google: { method: string; url: string; body?: Record<string, unknown> }[] = [];
+  const occurrence = (day: string) => ({
+    id: `evrep001_${day.replace(/-/g, '')}T210000Z`,
+    status: 'confirmed',
+    summary: 'Swim',
+    start: { dateTime: `${day}T21:00:00Z` },
+    end: { dateTime: `${day}T22:00:00Z` },
+    recurringEventId: 'evrep001',
+    organizer: { self: true },
+  });
+  vi.stubGlobal('fetch', async (input: string, init: RequestInit = {}) => {
+    const body = init.body ? JSON.parse(String(init.body)) : undefined;
+    google.push({ method: init.method ?? 'GET', url: input, body });
+    // Creating it: Google answers with the series
+    if (init.method === 'POST') return Response.json({ ...body, status: 'confirmed', organizer: { self: true } });
+    // Copying the calendar: its occurrences
+    return Response.json({ items: ['2026-12-08', '2026-12-15', '2026-12-22'].map(occurrence) });
+  });
+  const add = (recurrence: string) =>
+    api('POST', '/api/events', {
+      id: 'evrep001',
+      calendar: 'calrept1',
+      title: 'Swim',
+      start: '2026-12-08T21:00:00Z',
+      end: '2026-12-08T22:00:00Z',
+      allDay: false,
+      recurrence,
+    });
+
+  // Only rules the dashboard makes get through
+  expect((await add('RRULE:FREQ=SECONDLY')).status).toBe(400);
+  expect(google).toHaveLength(0);
+
+  const res = await add('RRULE:FREQ=WEEKLY;WKST=MO;BYDAY=TU;COUNT=3');
+  expect(res.status).toBe(201);
+  expect(await res.json()).toMatchObject({ id: 'evrep001', recurring: true });
+  expect(google[0].body).toMatchObject({
+    recurrence: ['RRULE:FREQ=WEEKLY;WKST=MO;BYDAY=TU;COUNT=3'],
+    start: { dateTime: '2026-12-08T21:00:00.000Z', timeZone: expect.any(String) },
+  });
+  const rows = await env.DB.prepare(
+    "SELECT id, json_extract(data, '$.recurring') AS r FROM events WHERE calendar_id = 'calrept1' ORDER BY position",
+  ).all<{ id: string; r: number }>();
+  expect(rows.results).toEqual([
+    { id: 'evrep001_20261208T210000Z', r: 1 },
+    { id: 'evrep001_20261215T210000Z', r: 1 },
+    { id: 'evrep001_20261222T210000Z', r: 1 },
+  ]);
+});
+
+test('changing every occurrence moves the whole series by as much as the one changed', async () => {
+  await account();
+  await calendar('calrept2', 0);
+  const sent: { method: string; url: string; body?: Record<string, unknown> }[] = [];
+  vi.stubGlobal('fetch', async (input: string, init: RequestInit = {}) => {
+    const body = init.body ? JSON.parse(String(init.body)) : undefined;
+    sent.push({ method: init.method ?? 'GET', url: input, body });
+    if (input.includes('/events/series01')) {
+      // The series starts a week before the occurrence being edited
+      return Response.json({
+        id: 'series01',
+        status: 'confirmed',
+        start: { dateTime: '2026-12-08T21:00:00Z', timeZone: 'America/Chicago' },
+        end: { dateTime: '2026-12-08T22:00:00Z', timeZone: 'America/Chicago' },
+      });
+    }
+    return Response.json({ items: [] });
+  });
+  const res = await api('PATCH', '/api/events/calrept2/series01', {
+    scope: 'all',
+    from: '2026-12-15T21:00:00.000Z',
+    title: 'Swim lessons',
+    start: '2026-12-15T22:00:00Z',
+    end: '2026-12-15T23:30:00Z',
+    allDay: false,
+  });
+  expect(res.status).toBe(204);
+  const patch = sent.find((s) => s.method === 'PATCH')!;
+  expect(patch.url).toContain('/calendars/g-calrept2/events/series01');
+  // An hour later, an hour and a half long, from the series' own first day
+  expect(patch.body).toMatchObject({
+    summary: 'Swim lessons',
+    start: { dateTime: '2026-12-08T22:00:00.000Z', timeZone: 'America/Chicago' },
+    end: { dateTime: '2026-12-08T23:30:00.000Z', timeZone: 'America/Chicago' },
+  });
+  // All day ↔ timed is one occurrence at a time
+  const switched = await api('PATCH', '/api/events/calrept2/series01', {
+    scope: 'all',
+    from: '2026-12-15',
+    start: '2026-12-15',
+    end: '2026-12-16',
+    allDay: true,
+  });
+  expect(switched.status).toBe(400);
+});
+
+test('deleting a whole series takes its occurrences out of the copy', async () => {
+  await account();
+  await calendar('calrept3', 0);
+  for (const [id, series] of [
+    ['series02_a', 'series02'],
+    ['series02_b', 'series02'],
+    ['other', undefined],
+  ] as const)
+    await env.DB.prepare("INSERT INTO events (calendar_id, id, position, data) VALUES ('calrept3', ?, 0, ?)")
+      .bind(id, JSON.stringify(ev(id, 'calrept3', 'X', series ? { recurring: true, series } : {})))
+      .run();
+  vi.stubGlobal('fetch', async () => new Response(null, { status: 204 }));
+  expect((await api('DELETE', '/api/events/calrept3/series02')).status).toBe(204);
+  const left = await env.DB.prepare("SELECT id FROM events WHERE calendar_id = 'calrept3'").all<{ id: string }>();
+  expect(left.results.map((r) => r.id)).toEqual(['other']);
+});

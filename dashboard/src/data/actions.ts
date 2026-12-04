@@ -2,7 +2,7 @@
 // *Sync.ts modules save it to the Worker + D1 API in the background.
 import { toast } from '../app/ui';
 import { api, DuplicateError } from './api';
-import type { CalendarChange, EventChange } from './types';
+import type { CalendarChange, EventChange, TaskChange } from './types';
 import { pendingDeletes, refreshPhotos, trackSave } from './photoSync';
 import { dropTitle, saveList, saveTitleSoon } from './listSync';
 import { saveGrocery } from './grocerySync';
@@ -42,16 +42,53 @@ const same = (a: EventRecord) => (b: EventRecord) => a.calendar === b.calendar &
 const renamed = new Map<string, string>();
 const idNow = (r: EventRecord) => renamed.get(`${r.calendar}/${r.id}`) ?? r.id;
 
-export function addCalEvent(f: EventFields): EventRecord {
-  const r: EventRecord = { ...f, id: newEventId(), recurring: false };
+/**
+ * Add an event; `recurrence` (an RRULE, src/lib/rrule.ts) makes it repeat. Until Google has made the
+ * occurrences, the first one shows; then the events are loaded again with all of them.
+ */
+export function addCalEvent(f: EventFields, recurrence?: string): EventRecord {
+  const r: EventRecord = { ...f, id: newEventId(), recurring: !!recurrence };
   setRecords((list) => [...list, r]);
-  saveEvent(() => api.addEvent(r));
+  saveEvent(() =>
+    recurrence
+      ? api.addEvent(r, recurrence).then(() => {
+          // The copy now holds the occurrences under their own ids, not this one
+          setRecords((list) => list.filter((x) => !same(r)(x)));
+          return refreshEvents();
+        })
+      : api.addEvent(r),
+  );
   return r;
 }
 /** Change an event (times change together; `calendar` moves it) */
 export function editCalEvent(r: EventRecord, p: EventChange): void {
   setRecords((list) => list.map((x) => (same(r)(x) ? { ...x, ...p } : x)));
   saveEvent(() => api.editEvent(r.calendar, idNow(r), p));
+}
+/**
+ * Change every occurrence of a repeating event, from one of them (`r`). Times move the whole series
+ * by as much as `r` moved; the events are loaded again afterwards, since every occurrence changes.
+ */
+export function editCalSeries(r: EventRecord, p: EventChange): void {
+  const series = r.series;
+  if (!series) {
+    editCalEvent(r, p);
+    return;
+  }
+  const { start, end, allDay, ...rest } = p;
+  // At once: everything but the times (each occurrence moves by the same amount; they come back with the reload)
+  setRecords((list) => list.map((x) => (x.calendar === r.calendar && x.series === series ? { ...x, ...rest } : x)));
+  saveEvent(() => api.editSeries(r.calendar, series, p, r.start).then(() => refreshEvents()));
+}
+/** Delete every occurrence of a repeating event */
+export function deleteCalSeries(r: EventRecord): void {
+  const series = r.series;
+  if (!series) {
+    deleteCalEvent(r);
+    return;
+  }
+  setRecords((list) => list.filter((x) => !(x.calendar === r.calendar && x.series === series)));
+  saveEvent(() => api.deleteEvent(r.calendar, series).then(() => refreshEvents()));
 }
 export function deleteCalEvent(r: EventRecord): void {
   setRecords((list) => list.filter((x) => !same(r)(x)));
@@ -120,18 +157,71 @@ export function moveTaskTo(t: Task, drop: TaskDrop, shown: Task[]): { change: Mo
   };
 }
 /** Delete a task and its history; returns both, so Undo can bring them back */
-export function deleteTask(id: string): { task: Task; done: TaskDone[] } | null {
+export function deleteTask(id: string): { task: Task; done: TaskDone[]; changes: TaskChange[] } | null {
   const d = dataStore.get();
   const task = d.tasks.find((t) => t.id === id);
   if (!task) return null;
   const done = d.taskDone.filter((x) => x.task === id);
-  set({ ...d, tasks: d.tasks.filter((t) => t.id !== id), taskDone: d.taskDone.filter((x) => x.task !== id) });
+  const changes = d.taskChanges.filter((x) => x.task === id);
+  set({
+    ...d,
+    tasks: d.tasks.filter((t) => t.id !== id),
+    taskDone: d.taskDone.filter((x) => x.task !== id),
+    taskChanges: d.taskChanges.filter((x) => x.task !== id),
+  });
   saveTask(() => api.deleteTask(id));
-  return { task, done };
+  return { task, done, changes };
 }
-export function restoreTask(task: Task, done: TaskDone[]): void {
-  set((d) => ({ ...d, tasks: [...d.tasks.filter((t) => t.id !== task.id), task], taskDone: [...d.taskDone, ...done] }));
+/** Undo a delete: the task, when it was done, and its occurrences' own changes */
+export function restoreTask(task: Task, done: TaskDone[], changes: TaskChange[] = []): void {
+  set((d) => ({
+    ...d,
+    tasks: [...d.tasks.filter((t) => t.id !== task.id), task],
+    taskDone: [...d.taskDone, ...done],
+    taskChanges: [...d.taskChanges, ...changes],
+  }));
   saveTask(() => api.addTask(task, done));
+  for (const { task: id, day, ...c } of changes) saveTask(() => api.setTaskChange(id, day, c));
+}
+
+export type OccurrenceChange = Omit<TaskChange, 'task' | 'day'>;
+/** One occurrence's own change as it stands (without its task and day), or null */
+function occurrenceChange(taskId: string, day: string): OccurrenceChange | null {
+  const c = dataStore.get().taskChanges.find((x) => x.task === taskId && x.day === day);
+  if (!c) return null;
+  const { task, day: _day, ...rest } = c;
+  return rest;
+}
+/** Give one occurrence of a repeating task its own change, replacing what it had; null: back to the usual */
+export function setTaskChange(taskId: string, day: string, c: OccurrenceChange | null): void {
+  const others = (d: Data) => d.taskChanges.filter((x) => !(x.task === taskId && x.day === day));
+  if (c && Object.keys(c).length) {
+    set((d) => ({ ...d, taskChanges: [...others(d), { ...c, task: taskId, day }] }));
+    saveTask(() => api.setTaskChange(taskId, day, c));
+  } else {
+    set((d) => ({ ...d, taskChanges: others(d) }));
+    saveTask(() => api.clearTaskChange(taskId, day));
+  }
+}
+/**
+ * Change one occurrence on its own (`day`: the due day it's for), on top of what it already had.
+ * Anything set back to the task's own value stops being a change. Returns its change before, for Undo.
+ */
+export function changeOccurrence(taskId: string, day: string, p: OccurrenceChange): OccurrenceChange | null {
+  const t = dataStore.get().tasks.find((x) => x.id === taskId);
+  const was = occurrenceChange(taskId, day);
+  if (!t) return was;
+  const next: OccurrenceChange = { ...was, ...p };
+  if (next.who === t.who) delete next.who;
+  if (next.slot === t.slot) delete next.slot;
+  if (next.time === t.time) delete next.time;
+  if (next.remind === t.remind) delete next.remind;
+  if (next.notify && next.notify.length === t.notify.length && next.notify.every((n) => t.notify.includes(n)))
+    delete next.notify;
+  if (!next.skip) delete next.skip;
+  if (!next.moveTo || next.moveTo === day) delete next.moveTo;
+  setTaskChange(taskId, day, next);
+  return was;
 }
 /** Check a task off for a due day (`by`: who did it, if known), or un-check it */
 export function setTaskDone(taskId: string, day: string, done: boolean, by: string | null = null): void {

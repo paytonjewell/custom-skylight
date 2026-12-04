@@ -1,6 +1,7 @@
-// Tasks API: tasks and when they were done (D1: tasks, task_done). Ids are made by the app, so
-// changes show at once there and are saved here in the background, one at a time.
-import type { Slot, Task, TaskDone, TasksInfo } from '../src/data/types';
+// Tasks API: tasks, when they were done, and occurrences of repeating ones changed on their own (D1:
+// tasks, task_done, task_changes). Ids are made by the app, so changes show at once there and are
+// saved here in the background, one at a time.
+import type { Slot, Task, TaskChange, TaskDone, TasksInfo } from '../src/data/types';
 import { isDay, parseRepeat } from '../src/lib/repeat';
 import { bad, done, json, notFound, now, readJson } from './http';
 import { ID, PERSON } from './validate';
@@ -57,20 +58,33 @@ const toTask = (r: TaskRow): Task => ({
   ...(r.position != null ? { position: r.position } : {}),
 });
 const toDone = (r: DoneRow): TaskDone => ({ task: r.task_id, day: r.day, at: r.done_at, by: r.done_by });
-
-const loaded = (tasks: D1Result, rows: D1Result) => ({
-  tasks: (tasks.results as unknown as TaskRow[]).map(toTask),
-  done: (rows.results as unknown as DoneRow[]).map(toDone),
+const toChange = (r: { task_id: string; day: string; data: string }): TaskChange => ({
+  ...JSON.parse(r.data),
+  task: r.task_id,
+  day: r.day,
 });
 
-/** Tasks and their completions from about the last year */
+const loaded = (tasks: D1Result, rows: D1Result, changes: D1Result): TasksInfo => ({
+  tasks: (tasks.results as unknown as TaskRow[]).map(toTask),
+  done: (rows.results as unknown as DoneRow[]).map(toDone),
+  changes: (changes.results as unknown as { task_id: string; day: string; data: string }[]).map(toChange),
+});
+/** Occurrence changes for days from `since` (or moved to one) */
+const changesSince = (env: Env, since: string, where = '1') =>
+  env.DB.prepare(
+    `SELECT task_id, day, data FROM task_changes
+     WHERE (day >= ?1 OR json_extract(data, '$.moveTo') >= ?1) AND ${where} ORDER BY day`,
+  ).bind(since);
+
+/** Tasks, their completions from about the last year, and occurrence changes over the same time */
 export async function loadTasks(env: Env): Promise<TasksInfo> {
   const since = new Date(Date.now() - HISTORY_DAYS * 864e5).toISOString().slice(0, 10);
-  const [tasks, rows] = await env.DB.batch([
+  const [tasks, rows, changes] = await env.DB.batch([
     env.DB.prepare('SELECT * FROM tasks ORDER BY created_at'),
     env.DB.prepare('SELECT task_id, day, done_at, done_by FROM task_done WHERE day >= ? ORDER BY done_at').bind(since),
+    changesSince(env, since),
   ]);
-  return loaded(tasks, rows);
+  return loaded(tasks, rows, changes);
 }
 
 /**
@@ -80,18 +94,22 @@ export async function loadTasks(env: Env): Promise<TasksInfo> {
  * the latest one (afterDone repeats count from it; a one-off is finished by any). So: the last few
  * days' rows plus each task's latest, instead of a year of history every minute.
  */
-export async function loadReminders(env: Env, at = new Date()): Promise<{ tasks: Task[]; done: TaskDone[] }> {
+export async function loadReminders(env: Env, at = new Date()): Promise<TasksInfo> {
   const recent = new Date(at.getTime() - 3 * 864e5).toISOString();
-  const [tasks, rows] = await env.DB.batch([
-    env.DB.prepare('SELECT * FROM tasks WHERE remind IS NOT NULL ORDER BY created_at'),
+  // With a reminder: the task's own, or one occurrence's (a change can give one to a task without)
+  const reminded = `(remind IS NOT NULL OR id IN (SELECT task_id FROM task_changes
+    WHERE json_extract(data, '$.remind') IS NOT NULL AND day >= ?1))`;
+  const [tasks, rows, changes] = await env.DB.batch([
+    env.DB.prepare(`SELECT * FROM tasks WHERE ${reminded} ORDER BY created_at`).bind(recent.slice(0, 10)),
     env.DB.prepare(
       `SELECT task_id, day, done_at, done_by FROM task_done d
-       WHERE task_id IN (SELECT id FROM tasks WHERE remind IS NOT NULL)
-         AND (day >= ? OR done_at >= ? OR day = (SELECT MAX(day) FROM task_done m WHERE m.task_id = d.task_id))
+       WHERE task_id IN (SELECT id FROM tasks WHERE ${reminded})
+         AND (day >= ?1 OR done_at >= ?2 OR day = (SELECT MAX(day) FROM task_done m WHERE m.task_id = d.task_id))
        ORDER BY done_at`,
     ).bind(recent.slice(0, 10), recent),
+    changesSince(env, recent.slice(0, 10)),
   ]);
-  return loaded(tasks, rows);
+  return loaded(tasks, rows, changes);
 }
 
 /** GET /api/tasks: { tasks, done } */
@@ -251,13 +269,55 @@ export async function editTask(req: Request, env: Env, id: string): Promise<Resp
   return meta.changes ? done() : notFound('No such task');
 }
 
-/** DELETE /api/tasks/:id (and its history) */
+/** DELETE /api/tasks/:id (and its history and occurrence changes) */
 export async function deleteTask(env: Env, id: string): Promise<Response> {
-  const [, gone] = await env.DB.batch([
+  const [, , gone] = await env.DB.batch([
     env.DB.prepare('DELETE FROM task_done WHERE task_id = ?').bind(id),
+    env.DB.prepare('DELETE FROM task_changes WHERE task_id = ?').bind(id),
     env.DB.prepare('DELETE FROM tasks WHERE id = ?').bind(id),
   ]);
   return gone.meta.changes ? done() : notFound('No such task');
+}
+
+/**
+ * An occurrence change from the app, checked: skip, moveTo, and the task fields one occurrence can
+ * have its own of (who, slot, time, remind, notify). Never the title or emoji.
+ */
+function changeFields(v: unknown): Omit<TaskChange, 'task' | 'day'> | null {
+  const b = v as Record<string, unknown> | null;
+  if (!b || typeof b !== 'object') return null;
+  const allowed = ['skip', 'moveTo', 'who', 'slot', 'time', 'remind', 'notify'];
+  if (Object.keys(b).some((k) => !allowed.includes(k))) return null;
+  const out: Omit<TaskChange, 'task' | 'day'> = {};
+  if (b.skip !== undefined) {
+    if (typeof b.skip !== 'boolean') return null;
+    if (b.skip) out.skip = true;
+  }
+  if (b.moveTo !== undefined) {
+    if (!isDay(b.moveTo)) return null;
+    out.moveTo = b.moveTo;
+  }
+  const { skip, moveTo, ...rest } = b;
+  const f = fields(rest, true);
+  if (!f) return null;
+  return { ...out, ...f } as Omit<TaskChange, 'task' | 'day'>;
+}
+
+/** PUT /api/tasks/:id/changes/:day: this occurrence's own changes (replacing any it had) */
+export async function setChange(req: Request, env: Env, id: string, day: string): Promise<Response> {
+  const c = changeFields(await readJson(req));
+  if (!c) return bad('Expected an occurrence change');
+  if (!(await env.DB.prepare('SELECT 1 FROM tasks WHERE id = ?').bind(id).first())) return notFound('No such task');
+  await env.DB.prepare('INSERT OR REPLACE INTO task_changes (task_id, day, data) VALUES (?, ?, ?)')
+    .bind(id, day, JSON.stringify(c))
+    .run();
+  return done();
+}
+
+/** DELETE /api/tasks/:id/changes/:day: back to the task's usual */
+export async function clearChange(env: Env, id: string, day: string): Promise<Response> {
+  await env.DB.prepare('DELETE FROM task_changes WHERE task_id = ? AND day = ?').bind(id, day).run();
+  return done();
 }
 
 /** PUT /api/tasks/:id/done/:day ({ at, by? }): mark done for that due day */

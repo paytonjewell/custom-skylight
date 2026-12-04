@@ -54,7 +54,7 @@ export function ChecklistView({
 }) {
   // The add box is beside the list on the frame, above it on phones
   const phone = useLayout() === 'phone';
-  const data = useData('taskDone', 'tasks');
+  const data = useData('taskChanges', 'taskDone', 'tasks');
   const now = useNow();
   const [text, setText] = useState('');
   /** The row swiped open to show an action, and which side (one row at a time) */
@@ -136,7 +136,8 @@ export function ChecklistView({
     const t = data.tasks.find((x) => x.listId === list.id && x.listItemId === itemId);
     if (!t) return null;
     const rows = data.taskDone.filter((x) => x.task === t.id);
-    return { task: t, label: whenText(nextDue(t, rows, dayOf(now)), dayOf(now)) };
+    const changes = data.taskChanges.filter((c) => c.task === t.id);
+    return { task: t, label: whenText(nextDue(t, rows, dayOf(now), changes), dayOf(now)) };
   };
 
   return (
@@ -414,7 +415,7 @@ function withReminders(tasks: Task[], what: 'list' | 'item', run: (undoTasks: ()
               closeSheet();
               const gone = tasks.map((t) => deleteTask(t.id));
               run(() => {
-                for (const g of gone) if (g) restoreTask(g.task, g.done);
+                for (const g of gone) if (g) restoreTask(g.task, g.done, g.changes);
               });
             }}
           >

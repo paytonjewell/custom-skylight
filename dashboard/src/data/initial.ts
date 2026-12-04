@@ -47,6 +47,7 @@ export function initialData(): Data {
     googleConfigured: null,
     tasks: [],
     taskDone: [],
+    taskChanges: [],
     stores: STORES,
     catOrder: AISLE_ORDER,
     groceries: [],

@@ -24,7 +24,7 @@ export function openPersonTasks(who: string): void {
 }
 
 function PersonTasks({ who }: { who: string }) {
-  const data = useData('family', 'people', 'taskDone', 'tasks');
+  const data = useData('family', 'people', 'taskChanges', 'taskDone', 'tasks');
   const now = useNow();
   const { sections, show, filtered } = useShowSettings();
   const [settings, setSettings] = useState(false);
@@ -48,7 +48,7 @@ function PersonTasks({ who }: { who: string }) {
     } else el.style.height = settled.current + 'px';
   });
 
-  const items = dueOn(data.tasks, data.taskDone, day, today).filter((x) => x.task.who === who);
+  const items = dueOn(data.tasks, data.taskDone, day, today, data.taskChanges).filter((x) => x.task.who === who);
   const { tasks, done } = split(items, sections, show);
   const p = person(data, who);
   const name = laneName(data, who);

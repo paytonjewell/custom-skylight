@@ -31,20 +31,18 @@ export async function getWidgetTasks(env: Env, url: URL): Promise<Response> {
 
   const tz = validTz(env.HOME_TZ) ? env.HOME_TZ : 'UTC';
   const today = localNow(tz).day;
-  const [{ tasks, done }, lists] = await Promise.all([
+  const [{ tasks, done, changes }, lists] = await Promise.all([
     loadTasks(env),
     env.DB.prepare('SELECT id, title, emoji FROM lists').all<{ id: string; title: string; emoji: string }>(),
   ]);
   // The rules ask which day a task was checked off on, in the Worker's own zone (UTC). Pin each
   // completion to midday of its day at home, so that comes out as the household's day.
   const local = done.map((d) => ({ ...d, at: `${localNow(tz, new Date(d.at)).day}T12:00:00.000Z` }));
-  // Only the shown sections; counts use all of those, rows skip what `show` hides
-  const items = dueOn(
-    tasks.filter((t) => t.who === p.id),
-    local,
-    today,
-    today,
-  ).filter((x) => shown(x.task.habit ? 'habits' : x.task.slot));
+  // This person's today (an occurrence given to someone else for the day counts as theirs). Only the
+  // shown sections; counts use all of those, rows skip what `show` hides
+  const items = dueOn(tasks, local, today, today, changes).filter(
+    (x) => x.task.who === p.id && shown(x.task.habit ? 'habits' : x.task.slot),
+  );
   const visible = (x: DueItem) => (show === 'todo' ? !x.done : show === 'done' ? !!x.done : true);
   // Done ones at the bottom of their group, as on the Tasks screen (a stable sort keeps the rest in order)
   const doneLast = (list: DueItem[]) => list.slice().sort((a, b) => Number(!!a.done) - Number(!!b.done));

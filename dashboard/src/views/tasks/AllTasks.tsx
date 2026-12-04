@@ -4,7 +4,7 @@
 import { useState } from 'react';
 import type { Data, Task } from '../../data/types';
 import { deleteTask, restoreTask } from '../../data/actions';
-import { doneByTask, nextDue, type NextDue } from '../../data/tasks';
+import { changesByTask, doneByTask, nextDue, type NextDue } from '../../data/tasks';
 import { person, laneName } from '../../data/select';
 import { dayDiff, describeRepeat } from '../../lib/repeat';
 import { asDate } from '../../lib/days';
@@ -21,13 +21,14 @@ export function AllTasks({
   people,
   today,
 }: {
-  data: Pick<Data, 'tasks' | 'taskDone' | 'people' | 'family' | 'lists'>;
+  data: Pick<Data, 'tasks' | 'taskDone' | 'taskChanges' | 'people' | 'family' | 'lists'>;
   people: string[];
   today: string;
 }) {
   const [swiped, setSwiped] = useState<{ id: string; side: SwipeSide } | null>(null);
   const by = doneByTask(data.taskDone);
-  const rows = data.tasks.map((t) => ({ t, next: nextDue(t, by.get(t.id) ?? [], today) }));
+  const ch = changesByTask(data.taskChanges);
+  const rows = data.tasks.map((t) => ({ t, next: nextDue(t, by.get(t.id) ?? [], today, ch.get(t.id)) }));
   // Overdue, then soonest; no date after dated; done one-offs last
   const rank = (n: NextDue) => (n.done ? 3 : n.overdue ? 0 : n.day ? 1 : 2);
   rows.sort(
@@ -44,7 +45,7 @@ export function AllTasks({
         <>
           Deleted <b>{t.title}</b>
         </>,
-        { icon: 'trash', undo: () => restoreTask(gone.task, gone.done) },
+        { icon: 'trash', undo: () => restoreTask(gone.task, gone.done, gone.changes) },
       );
   };
 

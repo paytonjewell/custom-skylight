@@ -5,8 +5,8 @@
 // Browsers get Web Push (worker/webpush.ts); the phone app gets FCM (worker/fcm.ts) and draws its own
 // notification (ReminderMessagingService.java).
 import type { Device } from './auth';
-import type { PushInfo, Task, TaskDone } from '../src/data/types';
-import { doneByTask, dueItem } from '../src/data/tasks';
+import type { PushInfo, Task, TaskChange, TaskDone } from '../src/data/types';
+import { changesByTask, doneByTask, dueItem } from '../src/data/tasks';
 import { describeRepeat, shiftDay } from '../src/lib/repeat';
 import { sendFcm } from './fcm';
 import { sendPush, vapid, type Subscription } from './webpush';
@@ -207,7 +207,9 @@ export function anyInWindow(times: string[], zones: string[], at = new Date()): 
 /**
  * Which reminders should go out now for a phone in `tz`: tasks with a reminder time in the last few
  * minutes, due that day (not overdue from before) and not done, that notify `person`. Just after
- * midnight, that includes yesterday's late-evening reminders (11:59 PM).
+ * midnight, that includes yesterday's late-evening reminders (11:59 PM). An occurrence changed on its
+ * own (TaskChange) goes by its own reminder and who gets it; a skipped one sends nothing, and a moved
+ * one reminds on the day it moved to.
  */
 export function dueReminders(
   tasks: Task[],
@@ -215,18 +217,21 @@ export function dueReminders(
   person: string,
   tz: string,
   at = new Date(),
+  changes: TaskChange[] = [],
 ): { task: Task; day: string }[] {
   const { day: today, minutes } = localNow(tz, at);
   const by = doneByTask(done);
-  return tasks.flatMap((t) => {
-    if (!t.remind || !t.notify.includes(person)) return [];
-    // Its time today, or yesterday (when that's still within the window)
-    const back = windowDay(t.remind, minutes);
-    if (back < 0) return [];
-    const day = shiftDay(today, -back);
-    const item = dueItem(t, by.get(t.id) ?? [], day, day);
-    return item && !item.done && !item.overdue ? [{ task: t, day: item.day }] : [];
-  });
+  const ch = changesByTask(changes);
+  return tasks.flatMap((t) =>
+    // Today's occurrence, or yesterday's (when its time is still within the window)
+    [0, 1].flatMap((back) => {
+      const day = shiftDay(today, -back);
+      const item = dueItem(t, by.get(t.id) ?? [], day, day, ch.get(t.id));
+      const it = item?.task;
+      if (!item || item.done || item.overdue || !it?.remind || !it.notify.includes(person)) return [];
+      return windowDay(it.remind, minutes) === back ? [{ task: it, day: item.day }] : [];
+    }),
+  );
 }
 
 /** Cron: send the reminders that are due */
@@ -234,12 +239,15 @@ export async function sendReminders(env: Env, at = new Date()): Promise<void> {
   // This runs every minute, so first a cheap check (two small reads) for whether anything could be due
   const [subRows, timeRows] = await env.DB.batch([
     env.DB.prepare('SELECT * FROM push_subs'),
-    env.DB.prepare('SELECT DISTINCT remind FROM tasks WHERE remind IS NOT NULL'),
+    env.DB.prepare(
+      `SELECT DISTINCT remind FROM tasks WHERE remind IS NOT NULL
+       UNION SELECT DISTINCT json_extract(data, '$.remind') FROM task_changes WHERE json_extract(data, '$.remind') IS NOT NULL`,
+    ),
   ]);
   const subs = subRows.results as unknown as SubRow[];
   const times = (timeRows.results as { remind: string }[]).map((r) => r.remind);
   if (!anyInWindow(times, [...new Set(subs.map((s) => s.tz))], at)) return;
-  const { tasks, done } = await loadReminders(env, at);
+  const { tasks, done, changes } = await loadReminders(env, at);
   const lists = new Map(
     (
       await env.DB.prepare('SELECT id, title, emoji FROM lists').all<{ id: string; title: string; emoji: string }>()
@@ -247,7 +255,7 @@ export async function sendReminders(env: Env, at = new Date()): Promise<void> {
   );
   const sub = await subject(env);
   for (const s of subs) {
-    for (const { task: t, day } of dueReminders(tasks, done, s.person, s.tz, at)) {
+    for (const { task: t, day } of dueReminders(tasks, done, s.person, s.tz, at, changes)) {
       // Claim it first, so overlapping cron runs don't both send
       const { meta } = await env.DB.prepare(
         'INSERT OR IGNORE INTO push_sent (task_id, day, endpoint, sent_at) VALUES (?, ?, ?, ?)',
