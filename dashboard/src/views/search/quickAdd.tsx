@@ -11,6 +11,7 @@ import { openAddEventSheet } from '../calendar/AddEventSheet';
 import { openList } from '../lists/Lists';
 import { openAddRecipe } from '../recipes/AddRecipeSheet';
 import { openTaskSheet } from '../tasks/TaskSheet';
+import { openTimers } from '../timers/Timers';
 import { openAddItems } from './AddItemsSheet';
 
 interface QuickAdd {
@@ -79,6 +80,8 @@ export const QUICK_ADDS: QuickAdd[] = [
     icon: 'fridge',
     run: (name) => (name ? addInventoryByName(name) : openAddItems('inventory')),
   },
+  // What's typed is the timer's name
+  { label: 'Timer', icon: 'timer', run: (label) => openTimers(label) },
 ];
 
 /** What's typed is a link: the only thing to add is the recipe on that page */

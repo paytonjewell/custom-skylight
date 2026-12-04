@@ -21,6 +21,7 @@ import { dayName, fmtDateShort } from '../../lib/days';
 import { fmt } from '../../lib/fmt';
 import { dayDiff, dayOf } from '../../lib/repeat';
 import { SCREENS } from '../../app/screens';
+import { openTimers } from '../timers/Timers';
 import { openThemeSheet } from '../../app/ThemeSheet';
 import { isPhone } from '../../app/layout';
 import { setLock } from '../../app/lock';
@@ -112,6 +113,7 @@ function placesFor(data: Pick<Data, 'family' | 'people' | 'weather'>): Place[] {
       : []),
     { label: 'Calendar settings', icon: 'settings', words: 'google account', run: openCalendarSettings },
     { label: 'Theme', icon: 'palette', words: 'colour color dark pastel', run: openThemeSheet },
+    { label: 'Timers', icon: 'timer', words: 'timer countdown alarm clock minutes kitchen', run: () => openTimers() },
     // The frame only, locked until the PIN (app/LockMode.tsx): photos to swipe through, or the pet
     // sitter's thank-you picture
     ...(isPhone()

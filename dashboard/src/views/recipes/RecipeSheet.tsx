@@ -3,7 +3,7 @@
 // mode. Also the "Shop for this week" sheet, which does the same for every planned dinner at once.
 import { Stepper } from '../../ui/Stepper';
 import { Chip } from '../../ui/Chip';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useData } from '../../data/store';
 import { onHand } from '../../data/kitchen';
 import { amount, nameFor, onList, plannedFor, shoppingFor, stepSeconds, timerLabel } from '../../data/recipes';
@@ -21,6 +21,8 @@ import {
 } from '../../data/kitchenActions';
 import { dayOf, shiftDay } from '../../lib/repeat';
 import { useNow } from '../../lib/clock';
+import { clockText, msLeft } from '../../lib/timers';
+import { removeTimer, startTimer, useTimerClock, useTimers } from '../../app/timers';
 import { closeSheet, openSheet, toast } from '../../app/ui';
 import { Icon } from '../../ui/Icon';
 import { SheetHeader } from '../../ui/headers';
@@ -33,7 +35,7 @@ import { openEditRecipe } from './AddRecipeSheet';
 
 /** `day`: the day it was opened from in the week plan */
 export function openRecipe(id: string, day?: string): void {
-  openSheet(() => <RecipeSheet id={id} day={day} />, { cls: 'sheet--wide ' + css.sheet });
+  openSheet(() => <RecipeSheet id={id} day={day} />, { cls: 'sheet--wide ' + css.sheet, stayAwake: true });
 }
 
 /** Add what's ticked to groceries, with Undo */
@@ -438,56 +440,23 @@ function ShopSheet({ days }: { days: string[] }) {
 
 // ------------------------------------------------------------ cook mode
 function openCook(id: string, servings: number): void {
-  openSheet(() => <Cook id={id} servings={servings} />, { cls: css.cookSheet });
-}
-
-/** A short chime when a timer ends (three soft beeps) */
-function chime(): void {
-  try {
-    const ctx = new AudioContext();
-    [0, 0.35, 0.7].forEach((t) => {
-      const o = ctx.createOscillator(),
-        g = ctx.createGain();
-      o.frequency.value = 880;
-      g.gain.setValueAtTime(0.0001, ctx.currentTime + t);
-      g.gain.exponentialRampToValueAtTime(0.3, ctx.currentTime + t + 0.02);
-      g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + t + 0.3);
-      o.connect(g).connect(ctx.destination);
-      o.start(ctx.currentTime + t);
-      o.stop(ctx.currentTime + t + 0.32);
-    });
-    setTimeout(() => void ctx.close(), 1500);
-  } catch {
-    /* no sound available */
-  }
+  openSheet(() => <Cook id={id} servings={servings} />, { cls: css.cookSheet, stayAwake: true });
 }
 
 function Cook({ id, servings }: { id: string; servings: number }) {
   const r = useData('recipes').recipes.find((x) => x.id === id);
   const today = dayOf(useNow());
   const [step, setStep] = useState(0);
-  // One timer at a time: when it ends and how long it was
-  const [timer, setTimer] = useState<{ end: number; secs: number; step: number } | null>(null);
-  /** Seconds left on the timer, counted down by the effect below */
-  const [left, setLeft] = useState(0);
-  useEffect(() => {
-    if (!timer) return;
-    let rang = false;
-    const t = setInterval(() => {
-      setLeft(Math.max(0, Math.round((timer.end - Date.now()) / 1000)));
-      if (Date.now() >= timer.end && !rang) {
-        rang = true;
-        chime();
-        toast(<>Timer done · step {timer.step + 1}</>, { icon: 'timer', ms: 8000 });
-      }
-    }, 250);
-    return () => clearInterval(t);
-  }, [timer]);
+  // A step's timer is an ordinary timer (src/app/timers.ts), named for the recipe and step: it keeps
+  // running, and rings, after Cook mode is closed
+  const timers = useTimers();
+  const now = useTimerClock();
   if (!r) return null;
   const factor = servings / r.servings;
   const last = step === r.steps.length - 1;
   const secs = stepSeconds(r.steps[step]);
-  const mmss = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
+  const timerName = `${r.title} · step ${step + 1}`;
+  const timer = timers.find((t) => t.label.toLowerCase() === timerName.toLowerCase());
 
   return (
     <div className={css.cook} style={toneStyle({ tone: r.tone })}>
@@ -525,19 +494,18 @@ function Cook({ id, servings }: { id: string; servings: number }) {
         <p className={css.stepText + ' serif'}>{r.steps[step]}</p>
         <div className={css.timerRow}>
           {timer ? (
-            <button className={css.timer + (left === 0 ? ' ' + css.isRinging : '')} onClick={() => setTimer(null)}>
+            <button
+              className={css.timer + (timer.done != null ? ' ' + css.isRinging : '')}
+              onClick={() => removeTimer(timer.id)}
+            >
               <Icon name="timer" size={24} />
-              <b className="num">{left ? mmss : 'Done!'}</b>
-              <small>{left ? `Step ${timer.step + 1} · tap to stop` : 'Tap to clear'}</small>
+              <b className="num">{timer.done != null ? 'Done!' : clockText(msLeft(timer, now))}</b>
+              <small>
+                {timer.done != null ? 'Tap to clear' : timer.end == null ? 'Paused · tap to stop' : 'Tap to stop'}
+              </small>
             </button>
           ) : secs ? (
-            <button
-              className={css.timerStart}
-              onClick={() => {
-                setTimer({ end: Date.now() + secs * 1000, secs, step });
-                setLeft(secs);
-              }}
-            >
+            <button className={css.timerStart} onClick={() => startTimer(timerName, secs)}>
               <Icon name="timer" size={22} /> Start a {timerLabel(secs)} timer
             </button>
           ) : null}

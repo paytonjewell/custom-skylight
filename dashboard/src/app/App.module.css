@@ -52,8 +52,10 @@
 .item.isActive { background: var(--ink); color: var(--on-ink); }
 .item.isActive :global(.i) { stroke-width: 1.9; }
 .item:active:not(.isActive) { background: rgb(var(--ink-rgb) / .07); }
-.theme { margin-top: auto; }
-.theme :global(.i) { width: 22px; height: 22px; }
+/* Pushed to the bottom: the running timer (if any), then the theme button */
+.railEnd { margin-top: auto; }
+.railEnd:empty { margin-bottom: -8px; } /* (no gap for nothing) */
+.railEnd + .item :global(.i) { width: 22px; height: 22px; }
 
 /* ---------------------------------------------------------------- screens: one soft panel, like a document page */
 .views {

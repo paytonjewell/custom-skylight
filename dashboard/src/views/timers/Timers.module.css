@@ -1,0 +1,105 @@
+/* Timers: the sheet, the countdown in the rail / above the tab bar, and the "done" notice */
+
+/* What's left: a soft pie emptying clockwise, on a faint disc */
+.pie { flex: none; display: block; }
+.pieBg { fill: rgb(var(--ink-rgb) / .1); }
+.pieFg { fill: none; stroke: var(--ink-2); }
+.isDone .pieBg { fill: var(--alert); opacity: .35; }
+
+/* ---------------------------------------------------------------- the sheet */
+.list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 24px; }
+.row {
+  display: flex; align-items: center; gap: 14px; min-height: 68px; padding: 10px 8px 10px 14px;
+  border-radius: var(--r); background: var(--paper-2);
+
+  :global(.phone) & { gap: 10px; min-height: 60px; }
+}
+.row :global(.icon-btn) { flex: none; width: 48px; height: 48px; }
+.rowText { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.rowText b { font-size: var(--fs-lg); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rowText small { font-size: var(--fs-sm); color: var(--mute); }
+.left { font-size: var(--fs-2xl); font-weight: 600; }
+.isPaused .pie, .isPaused .left { opacity: .5; }
+
+.name {
+  width: 100%; height: 56px; margin-top: 10px; padding: 0 16px; border: 0; border-radius: var(--r-sm); outline: none;
+  background: var(--field); font: inherit; font-size: var(--fs-lg); color: var(--ink);
+
+  :global(.phone) & { height: 50px; font-size: var(--fs-md); }
+}
+.name:focus { box-shadow: inset 0 0 0 2px var(--ink); }
+.invalid, .invalid:focus { box-shadow: inset 0 0 0 2px var(--alert); }
+.error { margin: 8px 0 0; font-size: var(--fs-sm); color: var(--alert); }
+.presets { margin-top: 14px; }
+
+/* Any length: minutes and seconds, then Start */
+.custom { display: flex; align-items: center; gap: 12px; margin-top: 14px; }
+.custom label { display: flex; align-items: center; gap: 8px; font-size: var(--fs-md); color: var(--ink-2); }
+.custom input {
+  width: 84px; height: 52px; padding: 0 12px; border: 0; border-radius: var(--r-sm); outline: none; text-align: center;
+  background: var(--field); font: inherit; font-size: var(--fs-xl); font-variant-numeric: tabular-nums; color: var(--ink);
+
+  :global(.phone) & { width: 64px; height: 48px; font-size: var(--fs-lg); }
+}
+.custom input:focus { box-shadow: inset 0 0 0 2px var(--ink); }
+.custom :global(.btn) { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+
+/* ---------------------------------------------------------------- the countdown that's always in view */
+.rail, .pill { position: relative; color: var(--ink); }
+.rail b, .pill b { font-weight: 600; }
+/* Frame: a tile in the rail, the pie over the time */
+.rail {
+  width: 56px; padding: 8px 0 6px; border-radius: 18px; flex: none;
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  background: rgb(var(--ink-rgb) / .06);
+}
+.rail b { font-size: var(--fs-2xs); }
+.rail:active { background: rgb(var(--ink-rgb) / .12); }
+/* Phone: a frosted pill floating above the tab bar, on the left (the + button is on the right) */
+.pill {
+  position: absolute; left: 12px; bottom: calc(var(--tabbar-clear) + 12px); z-index: 20;
+  max-width: calc(100% - 110px); height: 44px; padding: 0 16px 0 10px; border-radius: 22px;
+  display: flex; align-items: center; gap: 8px;
+  background: var(--bar); -webkit-backdrop-filter: var(--frost); backdrop-filter: var(--frost); box-shadow: var(--raise);
+  font-size: var(--fs-sm);
+}
+.pillLabel { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-2); }
+.count {
+  position: absolute; top: -4px; right: -4px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px;
+  display: grid; place-items: center; font-style: normal; font-size: var(--fs-2xs); font-weight: 700;
+  background: var(--ink); color: var(--on-ink);
+}
+.isDone { color: var(--alert); animation: ring .6s ease-in-out infinite alternate; }
+@keyframes ring { to { transform: scale(1.06); } }
+@media (prefers-reduced-motion: reduce) {
+  .isDone { animation: none; }
+}
+
+/* ---------------------------------------------------------------- done: over everything, until stopped */
+.alarmLayer {
+  position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: 70;
+  display: grid; place-items: center; padding: 16px; background: rgba(0, 0, 0, .55);
+}
+.alarm {
+  width: 640px; max-width: 100%; padding: 14px; border-radius: 28px;
+  display: flex; flex-direction: column; gap: 10px;
+  background: var(--paper); -webkit-backdrop-filter: var(--frost); backdrop-filter: var(--frost);
+  box-shadow: 0 24px 64px var(--sheet-shadow), inset 0 1px 0 var(--sheet-edge);
+}
+.alarmRow {
+  display: flex; align-items: center; gap: 16px; padding: 14px; border-radius: var(--r); background: var(--paper-2);
+
+  :global(.phone) & { flex-wrap: wrap; gap: 12px; }
+}
+.alarmIcon {
+  flex: none; width: 60px; height: 60px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--alert); color: #fff; animation: ring .6s ease-in-out infinite alternate;
+}
+@media (prefers-reduced-motion: reduce) {
+  .alarmIcon { animation: none; }
+}
+.alarmText { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.alarmText b { font-size: var(--fs-3xl); line-height: 1.1; overflow-wrap: anywhere; }
+.alarmText small { font-size: var(--fs-md); color: var(--mute); }
+.alarmRow :global(.btn) { flex: none; }
+:global(.phone) .alarmRow :global(.btn) { flex: 1; }

@@ -167,12 +167,28 @@ function Toast({ t }: { t: ToastSpec }) {
 export function Ambient({ active }: { active: boolean }) {
   const show = useRef<SlideshowHandle>(null);
   // Swipe sideways to flip through the photos (they follow the finger); a tap wakes the dashboard
-  const swipe = useSwipeNav(show, () => setMode('day'));
+  const swipe = useSwipeNav(show, wake);
   return (
     <div className={css.ambient} {...swipe}>
       <PhotoFrame active={active} showCountdowns slideshowRef={show} />
     </div>
   );
+}
+
+/**
+ * Wake the dashboard from the photos with a tap, and only that: the photos wake on the finger lifting
+ * and are gone at once, so the click the browser sends after it would land on whatever is under the
+ * finger now (checking off a task). That click is swallowed.
+ */
+function wake(): void {
+  setMode('day');
+  const swallow = (e: Event) => {
+    e.preventDefault();
+    e.stopPropagation();
+  };
+  document.addEventListener('click', swallow, { capture: true, once: true });
+  // (no click comes after some taps: don't eat a real one later)
+  setTimeout(() => document.removeEventListener('click', swallow, { capture: true }), 600);
 }
 
 /** Sleep hours (sleep.ts): nothing on screen, backlight down. A tap wakes the dashboard. */

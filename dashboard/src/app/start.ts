@@ -19,6 +19,7 @@ import { receiveSharedPhotos } from '../views/Photos';
 import { checkSharedRecipe } from '../views/recipes/AddRecipeSheet';
 import { IS_APP, IS_KIOSK } from './layout';
 import { startAppShare } from './share';
+import { startTimers } from './timers';
 import { startWidgetRefresh } from './widgets';
 
 export function startApp(): void {
@@ -33,6 +34,7 @@ export function startApp(): void {
   startCalendarSync();
   startKitchenSync();
   startChristmasSync();
+  startTimers();
   // The phone app's own updates (only does anything in the app)
   void startAppUpdate();
   checkGoogleReturn();

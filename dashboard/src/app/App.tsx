@@ -12,6 +12,7 @@ import { Christmas } from '../views/christmas/Christmas';
 import { News } from '../views/News';
 import { Photos } from '../views/Photos';
 import { openSearch } from '../views/search/SearchSheet';
+import { TimerAlarm, TimerIndicator } from '../views/timers/Timers';
 import { Ambient, SheetHost, Sleep, Toasts } from './Overlays';
 import { lock } from './lock';
 import { LockMode } from './LockMode';
@@ -87,6 +88,7 @@ export function App() {
         })}
       </main>
       {phone && <TabBar view={view} />}
+      {phone && <TimerIndicator />}
       {phone && (
         <div className={css.ptr} ref={ptr} aria-hidden="true">
           <Icon name="refresh" size={22} />
@@ -95,6 +97,7 @@ export function App() {
       <Toasts />
       {IS_APP && <UpdateBanner />}
       <SheetHost />
+      <TimerAlarm />
       <Ambient active={mode === 'ambient'} />
       {/* Leo and pet sitter mode are for the frame; phones never show them */}
       {!phone && <LockMode />}
@@ -128,11 +131,10 @@ function Rail({ view }: { view: ViewName }) {
           <Icon name={SCREENS[v].icon} size={26} />
         </button>
       ))}
-      <button
-        className={css.item + ' ' + css.theme}
-        aria-label={`Colour theme: ${theme.label}`}
-        onClick={openThemeSheet}
-      >
+      <div className={css.railEnd}>
+        <TimerIndicator rail />
+      </div>
+      <button className={css.item} aria-label={`Colour theme: ${theme.label}`} onClick={openThemeSheet}>
         <Icon name={theme.icon} size={24} />
       </button>
     </nav>
@@ -409,9 +411,13 @@ function useIdle() {
       // A locked mode (Leo, pet sitter) stays up when left alone, except that the frame still sleeps at
       // night (and wakes back into it)
       const locked = lock.get() !== null;
+      // Cooking (the Kitchen screen, or a recipe open from anywhere) keeps the dashboard up, so the
+      // recipe is still there when someone looks back at it
+      const cooking = s.view === 'kitchen' || !!s.sheet?.stayAwake;
       if (s.mode === 'ambient' && sleepy) return setMode('sleep');
       if (s.mode === 'sleep' && !sleepy) return setMode(locked ? 'day' : 'ambient');
       if (s.mode === 'day' && sec >= IDLE_AFTER) {
+        if (cooking) return;
         if (locked) {
           if (sleepy) setMode('sleep');
           return;

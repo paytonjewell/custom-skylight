@@ -13,6 +13,8 @@ export interface SheetSpec {
   render: (close: () => void) => ReactNode;
   cls?: string;
   onClose?: () => void;
+  /** While it's open the frame never goes idle (to the photos or the sleep screen): a recipe being cooked */
+  stayAwake?: boolean;
 }
 export interface ToastSpec {
   id: number;
@@ -72,7 +74,7 @@ let nextId = 1;
  */
 export function openSheet(
   render: SheetSpec['render'],
-  { compact, ...opts }: { cls?: string; onClose?: () => void; compact?: boolean } = {},
+  { compact, ...opts }: { cls?: string; onClose?: () => void; compact?: boolean; stayAwake?: boolean } = {},
 ): void {
   const cls = [opts.cls, compact && 'sheet--compact'].filter(Boolean).join(' ') || undefined;
   patchUI({ sheet: { id: nextId++, render, ...opts, cls } });
