@@ -89,7 +89,7 @@ function Countdowns({ list, active }: { list: CalEvent[]; active: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   useEdgeFade(ref, `${list.length}:${active}`);
   return (
-    <div className={css.cds} ref={ref}>
+    <div className={css.cds + ' edge-fade'} ref={ref}>
       {list.map((e) => (
         <CountdownChip key={e.id} e={e} />
       ))}

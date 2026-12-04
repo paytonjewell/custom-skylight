@@ -136,31 +136,40 @@ export function toImported(r: Record<string, Json>, source: string): ImportedRec
   };
 }
 
-/** Read a response body up to MAX_BYTES */
-async function readCapped(res: Response): Promise<string> {
+/**
+ * A response body, up to `max` bytes; `cut` if there was more, which isn't read (a page's recipe is
+ * near the top; a cut-off picture is no use).
+ */
+async function readUpTo(res: Response, max: number): Promise<{ bytes: Uint8Array; cut: boolean }> {
   const reader = res.body?.getReader();
-  if (!reader) return '';
+  if (!reader) return { bytes: new Uint8Array(), cut: false };
   const chunks: Uint8Array[] = [];
   let size = 0;
+  let cut = false;
   for (;;) {
     const { done, value } = await reader.read();
     if (done) break;
-    size += value.length;
-    if (size > MAX_BYTES) {
+    if (size + value.length > max) {
+      chunks.push(value.subarray(0, max - size));
+      size = max;
+      cut = true;
       await reader.cancel();
       break;
     }
     chunks.push(value);
+    size += value.length;
   }
-  const all = new Uint8Array(Math.min(size, MAX_BYTES));
+  const bytes = new Uint8Array(size);
   let at = 0;
   for (const c of chunks) {
-    all.set(c.subarray(0, all.length - at), at);
+    bytes.set(c, at);
     at += c.length;
-    if (at >= all.length) break;
   }
-  return new TextDecoder().decode(all);
+  return { bytes, cut };
 }
+
+/** A page's HTML, up to MAX_BYTES */
+const readPage = async (res: Response) => new TextDecoder().decode((await readUpTo(res, MAX_BYTES)).bytes);
 
 /** The `url` someone gave as a public web link, or the answer saying why it isn't one */
 async function readLink(req: Request): Promise<URL | Response> {
@@ -197,7 +206,7 @@ export async function importRecipe(req: Request): Promise<Response> {
     return json({ error: 'That site doesn’t let apps read its recipes.', reason: 'blocked' }, 422);
   }
   if (!res.ok) return json({ error: `That page didn’t load (${res.status}).`, reason: 'missing' }, 422);
-  const recipe = findRecipe(await readCapped(res));
+  const recipe = findRecipe(await readPage(res));
   if (!recipe) return json({ error: 'No recipe found on that page.', reason: 'none' }, 422);
   const out = toImported(recipe, url.toString());
   if (!out.title || !out.ingredients.length)
@@ -207,32 +216,6 @@ export async function importRecipe(req: Request): Promise<Response> {
 
 const IMAGE_MAX = 15 * 1024 * 1024;
 const IMAGE_TYPE = /^image\/(jpeg|png|webp|gif|avif)$/;
-
-/** The whole body, or null if it's over `max` bytes (a cut-off image is no use) */
-async function readAll(res: Response, max: number): Promise<Uint8Array | null> {
-  if (Number(res.headers.get('Content-Length')) > max) return null;
-  const reader = res.body?.getReader();
-  if (!reader) return new Uint8Array();
-  const chunks: Uint8Array[] = [];
-  let size = 0;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    size += value.length;
-    if (size > max) {
-      await reader.cancel();
-      return null;
-    }
-    chunks.push(value);
-  }
-  const all = new Uint8Array(size);
-  let at = 0;
-  for (const c of chunks) {
-    all.set(c, at);
-    at += c.length;
-  }
-  return all;
-}
 
 /** A page's share picture (og:image, as link previews use), which is usually the dish */
 function shareImage(html: string, base: URL): URL | null {
@@ -264,15 +247,17 @@ export async function imageFromLink(req: Request): Promise<Response> {
     if (!res.ok) return json({ error: `That link didn’t load (${res.status}).` }, 422);
     const type = (res.headers.get('Content-Type') ?? '').split(';')[0].trim().toLowerCase();
     if (type === 'text/html') {
-      const picture = shareImage(await readCapped(res), url);
+      const picture = shareImage(await readPage(res), url);
       if (!picture || !isPublicUrl(picture)) return json({ error: 'No picture found at that link.' }, 422);
       ({ res, url } = await get(picture));
       if (!res.ok) return json({ error: `That picture didn’t load (${res.status}).` }, 422);
     }
     const imageType = (res.headers.get('Content-Type') ?? '').split(';')[0].trim().toLowerCase();
     if (!IMAGE_TYPE.test(imageType)) return json({ error: 'That link isn’t a picture.' }, 422);
-    const bytes = await readAll(res, IMAGE_MAX);
-    if (!bytes) return json({ error: 'That picture is too big.' }, 413);
+    const tooBig = () => json({ error: 'That picture is too big.' }, 413);
+    if (Number(res.headers.get('Content-Length')) > IMAGE_MAX) return tooBig();
+    const { bytes, cut } = await readUpTo(res, IMAGE_MAX);
+    if (cut) return tooBig();
     if (!bytes.length) return json({ error: 'That picture is empty.' }, 422);
     return new Response(bytes, { headers: { 'Content-Type': imageType, 'Cache-Control': 'no-store' } });
   } catch (e) {

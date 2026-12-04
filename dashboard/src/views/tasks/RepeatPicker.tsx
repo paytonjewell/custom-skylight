@@ -103,10 +103,10 @@ export function RepeatPicker({
           </div>
         </div>
       )}
-      {mode === 'weekly' && !done && <div className={css.more}>{weekdays}</div>}
-      {mode === 'monthly' && !done && <div className={css.more}>{monthDayStep}</div>}
+      {mode === 'weekly' && !done && <div className="sheet-panel">{weekdays}</div>}
+      {mode === 'monthly' && !done && <div className="sheet-panel">{monthDayStep}</div>}
       {mode === 'custom' && (
-        <div className={css.more}>
+        <div className="sheet-panel">
           <div className="chips">
             {CUSTOM.map(([id, label]) => (
               <Chip key={id} on={custom === id} className="chip--ghost" onClick={() => set({ custom: id })}>

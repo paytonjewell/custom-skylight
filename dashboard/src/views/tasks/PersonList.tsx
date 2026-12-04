@@ -38,8 +38,7 @@ export function PersonList({
   rowProps,
   className,
 }: ListProps & { className?: string }) {
-  const { tasks, all, shownTasks, shownHabits: habits } = split(items, sections, show);
-  const dragging = useTaskDragging();
+  const habits = split(items, sections, show).shownHabits;
   return (
     <div className={className}>
       {habits.length > 0 && (
@@ -50,29 +49,15 @@ export function PersonList({
           ))}
         </div>
       )}
-      {SLOTS.map(([slot, label]) => {
-        const group = shownTasks.filter((x) => x.task.slot === slot);
-        // While a task is dragged, empty parts of the day show too, as places to drop it
-        if (!group.length && !(dragging && showing(sections, slot))) return null;
-        return (
-          <div key={slot} className={css.group} data-drop={who + '|' + slot}>
-            <div className={css.groupLabel}>{label}</div>
-            {group.map((x) => (
-              <TaskRow key={x.task.id} x={x} viewing={day} {...rowProps(x)} />
-            ))}
-            {!group.length && <div className={css.dropHere}>Drop here</div>}
-          </div>
-        );
-      })}
-      {!habits.length && !tasks.length && <p className={css.none}>Nothing to do</p>}
-      {show === 'done' && !habits.length && !shownTasks.length && tasks.length > 0 && (
-        <p className={css.none}>Nothing done yet</p>
-      )}
-      {all && show !== 'done' && (
-        <div className={css.allDone + ' serif'}>
-          All done<i>!</i>
-        </div>
-      )}
+      <SlotGroups
+        who={who}
+        day={day}
+        items={items}
+        sections={sections}
+        show={show}
+        rowProps={rowProps}
+        habits={habits.length}
+      />
     </div>
   );
 }
@@ -88,8 +73,7 @@ export function Detail({
   rowProps,
 }: ListProps & { data: Pick<Data, 'people' | 'family'> }) {
   const p = person(data, who);
-  const { tasks, all, shownTasks, shownHabits: habits } = split(items, sections, show);
-  const dragging = useTaskDragging();
+  const habits = split(items, sections, show).shownHabits;
   const habitPanel = showing(sections, 'habits') && (
     <aside className={css.detailHabits} data-drop={who + '|habits'}>
       <div className={css.groupLabel}>Habits</div>
@@ -105,29 +89,46 @@ export function Detail({
   return (
     <div className={css.detail} style={toneStyle(p)} data-lane={who}>
       <div className={css.detailTasks}>
-        {SLOTS.filter(([slot]) => showing(sections, slot)).map(([slot, label]) => {
-          const group = shownTasks.filter((x) => x.task.slot === slot);
-          if (!group.length && !dragging) return null;
-          return (
-            <div key={slot} className={css.group} data-drop={who + '|' + slot}>
-              <div className={css.groupLabel}>{label}</div>
-              {group.map((x) => (
-                <TaskRow key={x.task.id} x={x} viewing={day} {...rowProps(x)} />
-              ))}
-              {!group.length && <div className={css.dropHere}>Drop here</div>}
-            </div>
-          );
-        })}
-        {!tasks.length && <p className={css.none}>Nothing to do</p>}
-        {show === 'done' && !shownTasks.length && tasks.length > 0 && <p className={css.none}>Nothing done yet</p>}
-        {all && show !== 'done' && (
-          <div className={css.allDone + ' serif'}>
-            All done<i>!</i>
-          </div>
-        )}
+        <SlotGroups who={who} day={day} items={items} sections={sections} show={show} rowProps={rowProps} habits={0} />
       </div>
       {habitPanel}
     </div>
+  );
+}
+
+/**
+ * The tasks by part of the day, then a line when there's nothing (or nothing done) and "All done!".
+ * `habits`: how many habit rows show beside them, which count as something to do.
+ */
+function SlotGroups({ who, day, items, sections, show, rowProps, habits }: ListProps & { habits: number }) {
+  const { tasks, all, shownTasks } = split(items, sections, show);
+  const dragging = useTaskDragging();
+  return (
+    <>
+      {SLOTS.map(([slot, label]) => {
+        const group = shownTasks.filter((x) => x.task.slot === slot);
+        // While a task is dragged, empty parts of the day show too, as places to drop it
+        if (!group.length && !(dragging && showing(sections, slot))) return null;
+        return (
+          <div key={slot} className={css.group} data-drop={who + '|' + slot}>
+            <div className={css.groupLabel}>{label}</div>
+            {group.map((x) => (
+              <TaskRow key={x.task.id} x={x} viewing={day} {...rowProps(x)} />
+            ))}
+            {!group.length && <div className={css.dropHere}>Drop here</div>}
+          </div>
+        );
+      })}
+      {!habits && !tasks.length && <p className={css.none}>Nothing to do</p>}
+      {show === 'done' && !habits && !shownTasks.length && tasks.length > 0 && (
+        <p className={css.none}>Nothing done yet</p>
+      )}
+      {all && show !== 'done' && (
+        <div className={css.allDone + ' serif'}>
+          All done<i>!</i>
+        </div>
+      )}
+    </>
   );
 }
 

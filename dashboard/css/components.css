@@ -118,15 +118,24 @@ a.btn--solid { color: var(--on-ink); }
 /* A chip for a person (tone set inline) */
 .chip[style] { background: var(--c-tint); padding-left: 6px; }
 
-.pill {
-  display: inline-flex; align-items: center; gap: 8px;
-  height: 40px; padding: 0 16px; border-radius: 999px;
-  background: rgba(255, 255, 255, .18); color: inherit;
-  font-size: var(--fs-sm); font-weight: 500;
+/* A set-in panel for the extra controls under a choice in a sheet (the repeat's weekdays, a reminder's
+   time…); chips on it are paper-coloured so they stand out */
+.sheet-panel {
+  display: flex; flex-direction: column; gap: 12px; margin-top: 12px; padding: 16px;
+  border-radius: var(--r); background: var(--paper-2);
+
+  .phone & { padding: 12px; }
 }
-.pill--soon { background: #fff; color: #1F1E24; }
-.pill--alert { background: #fff; color: #1F1E24; font-weight: 700; }
-.pulse { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.sheet-panel .chip { background: var(--paper); }
+.sheet-panel .chip.is-on { background: var(--ink); }
+
+/* A row that scrolls sideways: useEdgeFade (src/ui/hooks.ts) sets --fade-l / --fade-r, so an edge fades
+   only when there's more to scroll to past it */
+.edge-fade {
+  --fade-l: 0px; --fade-r: 0px;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 var(--fade-l), #000 calc(100% - var(--fade-r)), transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 var(--fade-l), #000 calc(100% - var(--fade-r)), transparent);
+}
 
 /* Progress ring (src/ui/Ring.tsx) */
 .ring-bg { fill: none; stroke: var(--c-tint); stroke-width: 5; }

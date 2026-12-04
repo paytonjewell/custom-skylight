@@ -7,7 +7,7 @@ import { deleteTask, restoreTask } from '../../data/actions';
 import { changesByTask, doneByTask, nextDue, type NextDue } from '../../data/tasks';
 import { person, laneName } from '../../data/select';
 import { dayDiff, describeRepeat } from '../../lib/repeat';
-import { asDate } from '../../lib/days';
+import { dayName } from '../../lib/days';
 import { toast } from '../../app/ui';
 import { Avatar, toneStyle } from '../../ui/people';
 import { Icon } from '../../ui/Icon';
@@ -107,20 +107,11 @@ export function AllTasks({
   );
 }
 
-/** "Today", "Tomorrow", "Thu", "Nov 24", "Overdue · Nov 4", "Whenever", "Done" */
+/** "Today", "Tomorrow", "Thursday", "Nov 24", "Overdue · Yesterday", "Whenever", "Done" */
 export function whenText(n: NextDue, today: string): string {
   if (n.done) return 'Done';
   if (!n.day) return 'Whenever';
-  const d = asDate(n.day);
-  const days = dayDiff(today, n.day);
-  const label =
-    days === 0
-      ? 'Today'
-      : days === 1
-        ? 'Tomorrow'
-        : days > 1 && days < 7
-          ? d.toLocaleDateString(undefined, { weekday: 'long' })
-          : d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  const label = dayName(dayDiff(today, n.day), n.day);
   return n.overdue ? `Overdue · ${label}` : label;
 }
 

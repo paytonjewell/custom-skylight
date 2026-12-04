@@ -61,7 +61,7 @@ export function usePendingAction(delay: number) {
 
 /**
  * Horizontal scrollers: fade an edge only when there is more content past it. Sets --fade-l /
- * --fade-r on the element (see .h-cds). Re-checks when `key` changes (pass what changes the content's
+ * --fade-r on the element, which gets the .edge-fade class (css/components.css). Re-checks when `key` changes (pass what changes the content's
  * width, e.g. a count).
  */
 export function useEdgeFade(ref: RefObject<HTMLElement | null>, key: string | number) {

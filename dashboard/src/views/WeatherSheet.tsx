@@ -11,6 +11,7 @@ import { useNow } from '../lib/clock';
 import { openSheet } from '../app/ui';
 import { Icon } from '../ui/Icon';
 import { useEdgeFade } from '../ui/hooks';
+import { useLayout } from '../app/layout';
 import { WeatherBackdrop } from './WeatherBackdrop';
 import css from './WeatherSheet.module.css';
 
@@ -79,8 +80,9 @@ function Hours({ data, now }: { data: WeatherData; now: Date }) {
   // On a phone the hours scroll sideways; the edges fade where there's more
   const row = useRef<HTMLDivElement>(null);
   useEdgeFade(row, list.length);
+  const phone = useLayout() === 'phone';
   return (
-    <div className={css.hours + ' surface'} ref={row}>
+    <div className={css.hours + ' surface' + (phone ? ' edge-fade' : '')} ref={row}>
       {list.map((h) => {
         return (
           <div key={h.label} className={css.hr + (h.p >= 50 ? ' ' + css.isWet : '')}>

@@ -2,19 +2,7 @@
 .sheet :global(.label) { margin: 22px 0 10px; }
 :global(.phone) .sheet :global(.label) { margin: 16px 0 8px; }
 
-/* Extra controls under the chosen "how often" */
-.more {
-  display: flex; flex-direction: column; gap: 12px; margin-top: 12px; padding: 16px;
-  border-radius: var(--r); background: var(--paper-2);
-
-  :global(.phone) & { padding: 12px; }
-}
-.more :global(.chip) { background: var(--paper); }
-.more :global(.chip.is-on) { background: var(--ink); }
-
 .summary { margin-top: 10px; font-size: var(--fs-md); color: var(--ink-2); }
-
-/* − 3 + days */
 
 /* "Pick a day": the chip opens the hidden date input's picker (showPicker), anchored under the chip */
 .toggle {

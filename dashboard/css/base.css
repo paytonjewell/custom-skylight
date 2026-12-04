@@ -80,5 +80,4 @@ ul { margin: 0; padding: 0; list-style: none; }
   display: flex; align-items: center; gap: 6px;
 }
 .label--sm { display: block; font-size: var(--fs-xs); }
-.label--light { color: rgba(255, 255, 255, .7); }
 .label--on { color: var(--c-ink); opacity: .75; }

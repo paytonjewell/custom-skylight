@@ -266,7 +266,7 @@ function TaskSheet({
       {!one && <RepeatPicker value={often} onChange={setOften} />}
       {/* A one-off's due day */}
       {!one && !repeat && (
-        <div className={css.more}>
+        <div className="sheet-panel">
           <div className="chips">
             <Chip on={!due} onClick={() => setDue(null)}>
               Whenever
@@ -307,7 +307,7 @@ function TaskSheet({
         </span>
       </label>
       {R && (
-        <div className={css.more}>
+        <div className="sheet-panel">
           <div className={css.basis}>
             <span>At</span>
             <input

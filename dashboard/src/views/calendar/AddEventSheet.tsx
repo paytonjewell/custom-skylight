@@ -400,11 +400,11 @@ function EventForm({ event, title: startTitle = '', onAdded, day: startDay }: { 
         </Chip>
       </div>
       {allDay ? (
-        <div className={css.more}>
+        <div className="sheet-panel">
           <Stepper value={days} onChange={setDays} max={60} label="days" unit={(n) => (n === 1 ? 'day' : 'days')} />
         </div>
       ) : (
-        <div className={css.more}>
+        <div className="sheet-panel">
           <div className="chips">
             {TIMES.map(([t, label]) => (
               <Chip key={t} on={start === t} onClick={() => pickStart(t)}>
@@ -469,7 +469,7 @@ function EventForm({ event, title: startTitle = '', onAdded, day: startDay }: { 
                 </DateChip>
               </div>
               {ends === 'count' && (
-                <div className={css.more}>
+                <div className="sheet-panel">
                   <Stepper
                     value={count}
                     onChange={setCount}

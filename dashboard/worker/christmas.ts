@@ -1,8 +1,9 @@
 // Christmas planning API (D1: xmas_events, xmas_groups, xmas_people, xmas_gifts; gift pictures in R2).
 // Ids are made by the app, so changes show at once there and are saved here in the background.
-import type { Christmas, Gift, GiftStatus, RecipeImage, XmasPerson } from '../src/data/types';
+import type { Christmas, Gift, GiftStatus, XmasPerson } from '../src/data/types';
 import { bad, done, json, notFound, now, pathParts, readJson } from './http';
 import { serveImmutable } from './photos';
+import { PICTURE_VER, type PictureHome, clearPicture, pictureKey, setPicture } from './pictures';
 import { ID, isId, readIds, reorder, str } from './validate';
 
 const MAX_NAME = 120;
@@ -146,7 +147,7 @@ function giftFields(v: unknown): Omit<Gift, 'person'> | null {
   const g = v as Partial<Gift> | null;
   if (!g || !isId(g.id) || !goodName(g.title, MAX_TITLE) || !STATUSES.has(g.status as GiftStatus)) return null;
   if (g.event !== undefined && !isId(g.event)) return null;
-  if (g.image !== undefined && !(typeof g.image === 'string' && IMAGE_VER.test(g.image))) return null;
+  if (g.image !== undefined && !(typeof g.image === 'string' && PICTURE_VER.test(g.image))) return null;
   return {
     id: g.id,
     title: g.title.trim(),
@@ -270,41 +271,10 @@ async function deleteGift(env: Env, id: string): Promise<Response> {
 }
 
 // ---------------------------------------------------------------- gift pictures, as recipe pictures
-// (worker/kitchen.ts): the app resizes them first, and a new picture gets a new version, so its address
-// changes and nothing shows a cached old one.
+// (worker/pictures.ts): the app resizes them first
 
-const IMAGE_VER = /^[0-9a-f]{12}$/;
-const MAX_IMAGE = 2 * 1024 * 1024;
-const IMAGE_TYPES = new Set(['image/jpeg', 'image/webp', 'image/png']);
-const imageKey = (id: string, ver: string) => `gifts/${id}/${ver}`;
-
-/** PUT /api/christmas/gifts/:id/image (the image itself as the body) */
-async function setGiftImage(req: Request, env: Env, id: string): Promise<Response> {
-  const type = (req.headers.get('Content-Type') ?? '').split(';')[0].trim();
-  if (!IMAGE_TYPES.has(type)) return bad('Images must be JPEG, WebP or PNG');
-  if (Number(req.headers.get('Content-Length')) > MAX_IMAGE) return bad('Image too large', 413);
-  const old = await env.DB.prepare('SELECT image FROM xmas_gifts WHERE id = ?').bind(id).first<string>('image');
-  if (old === null) return notFound('No such gift');
-  const body = await req.arrayBuffer();
-  if (!body.byteLength) return bad('Expected an image');
-  if (body.byteLength > MAX_IMAGE) return bad('Image too large', 413);
-  const image = crypto.randomUUID().replace(/-/g, '').slice(0, 12);
-  await env.PHOTOS.put(imageKey(id, image), body, { httpMetadata: { contentType: type } });
-  await env.DB.prepare('UPDATE xmas_gifts SET image = ? WHERE id = ?').bind(image, id).run();
-  if (old) await env.PHOTOS.delete(imageKey(id, old));
-  return json<RecipeImage>({ image });
-}
-
-/** DELETE /api/christmas/gifts/:id/image */
-async function clearGiftImage(env: Env, id: string): Promise<Response> {
-  const old = await env.DB.prepare('SELECT image FROM xmas_gifts WHERE id = ?').bind(id).first<string>('image');
-  if (old === null) return notFound('No such gift');
-  if (old) {
-    await env.DB.prepare("UPDATE xmas_gifts SET image = '' WHERE id = ?").bind(id).run();
-    await env.PHOTOS.delete(imageKey(id, old));
-  }
-  return done();
-}
+const PICTURES: PictureHome = { table: 'xmas_gifts', folder: 'gifts', noun: 'gift' };
+const imageKey = (id: string, ver: string) => pictureKey(PICTURES, id, ver);
 
 // ---------------------------------------------------------------- order
 
@@ -347,9 +317,9 @@ export async function christmasRoute(req: Request, env: Env, path: string, m: st
   if (gift && m === 'PATCH') return editGift(req, env, gift);
   if (gift && m === 'DELETE') return deleteGift(env, gift);
   const [pictured] = pathParts(path, '/api/christmas/gifts/*/image', isId) ?? [];
-  if (pictured && m === 'PUT') return setGiftImage(req, env, pictured);
-  if (pictured && m === 'DELETE') return clearGiftImage(env, pictured);
-  const [shown, ver] = pathParts(path, '/media/gifts/*/*', (p, i) => (i ? IMAGE_VER.test(p) : ID.test(p))) ?? [];
+  if (pictured && m === 'PUT') return setPicture(req, env, PICTURES, pictured);
+  if (pictured && m === 'DELETE') return clearPicture(env, PICTURES, pictured);
+  const [shown, ver] = pathParts(path, '/media/gifts/*/*', (p, i) => (i ? PICTURE_VER.test(p) : ID.test(p))) ?? [];
   if (ver && (m === 'GET' || m === 'HEAD')) return serveImmutable(req, env, imageKey(shown, ver));
   return null;
 }

@@ -2,13 +2,14 @@
 // hand (D1: recipes, meal_plan, inventory, inventory_names). Shared by every screen; the app changes
 // its copy at once and saves here in the background (src/data/kitchenSync.ts).
 
-import type { Ingredient, InventoryItem, KitchenInfo, Recipe, RecipeImage } from '../src/data/types';
+import type { Ingredient, InventoryItem, KitchenInfo, Recipe } from '../src/data/types';
 import { PLACES } from '../src/data/kitchen';
 import { isDay } from '../src/lib/repeat';
 import { bad, done, json, notFound, now, pathParts, readJson } from './http';
 import { ID, isId, str } from './validate';
 import { imageFromLink, importRecipe } from './recipeImport';
 import { serveImmutable } from './photos';
+import { PICTURE_VER, type PictureHome, clearPicture, pictureKey, setPicture } from './pictures';
 
 const RECIPE_ID = /^[a-z0-9-]{3,40}$/;
 
@@ -189,40 +190,10 @@ async function saveRecipe(req: Request, env: Env, id: string): Promise<Response>
   return meta.changes ? done() : notFound('No such recipe');
 }
 
-// A recipe's picture is in R2 under a version that changes with each new picture, so it can be cached
-// for good. The app resizes it first (src/data/upload.ts), so it's well under the limit.
-const IMAGE_VER = /^[0-9a-f]{12}$/;
-const IMAGE_TYPES = new Set(['image/jpeg', 'image/webp', 'image/png']);
-const MAX_IMAGE = 2 * 1024 * 1024;
-const imageKey = (id: string, ver: string) => `recipes/${id}/${ver}`;
-
-/** PUT /api/recipes/:id/image (the image itself as the body): a new picture, which replaces the old */
-async function setImage(req: Request, env: Env, id: string): Promise<Response> {
-  const type = req.headers.get('Content-Type') ?? '';
-  if (!IMAGE_TYPES.has(type)) return bad('Images must be JPEG, WebP or PNG');
-  if (Number(req.headers.get('Content-Length')) > MAX_IMAGE) return bad('Image too large', 413);
-  const old = await env.DB.prepare('SELECT image FROM recipes WHERE id = ?').bind(id).first<string>('image');
-  if (old == null) return notFound('No such recipe');
-  const body = await req.arrayBuffer();
-  if (!body.byteLength) return bad('Expected an image');
-  if (body.byteLength > MAX_IMAGE) return bad('Image too large', 413);
-  const image = crypto.randomUUID().replace(/-/g, '').slice(0, 12);
-  await env.PHOTOS.put(imageKey(id, image), body, { httpMetadata: { contentType: type } });
-  await env.DB.prepare('UPDATE recipes SET image = ? WHERE id = ?').bind(image, id).run();
-  if (old) await env.PHOTOS.delete(imageKey(id, old));
-  return json<RecipeImage>({ image });
-}
-
-/** DELETE /api/recipes/:id/image: back to the emoji */
-async function clearImage(env: Env, id: string): Promise<Response> {
-  const old = await env.DB.prepare('SELECT image FROM recipes WHERE id = ?').bind(id).first<string>('image');
-  if (old == null) return notFound('No such recipe');
-  if (old) {
-    await env.DB.prepare("UPDATE recipes SET image = '' WHERE id = ?").bind(id).run();
-    await env.PHOTOS.delete(imageKey(id, old));
-  }
-  return done();
-}
+// A recipe's picture (worker/pictures.ts). The app resizes it first (src/data/upload.ts), so it's well
+// under the limit.
+const PICTURES: PictureHome = { table: 'recipes', folder: 'recipes', noun: 'recipe' };
+const imageKey = (id: string, ver: string) => pictureKey(PICTURES, id, ver);
 
 /**
  * DELETE /api/recipes/:id: the recipe, and the dinners it was planned for. Its picture stays in R2 so
@@ -248,7 +219,7 @@ async function restoreRecipe(req: Request, env: Env, id: string): Promise<Respon
   const { favorite, made, image } = b.recipe as Partial<Recipe>;
   if (favorite !== undefined && typeof favorite !== 'boolean') return bad('Bad favorite');
   if (made !== undefined && !(typeof made === 'string' && isDay(made))) return bad('Bad made');
-  if (image !== undefined && !(typeof image === 'string' && IMAGE_VER.test(image))) return bad('Bad image');
+  if (image !== undefined && !(typeof image === 'string' && PICTURE_VER.test(image))) return bad('Bad image');
   if (typeof b.at !== 'number' || !Number.isInteger(b.at) || b.at < 0) return bad('Bad at');
   if (!Array.isArray(b.plan) || b.plan.length > 60 || !b.plan.every((d) => typeof d === 'string' && isDay(d)))
     return bad('Bad plan');
@@ -416,10 +387,10 @@ export async function kitchenRoute(req: Request, env: Env, path: string, m: stri
   if (recipe && m === 'PATCH') return editRecipe(req, env, recipe);
   if (recipe && m === 'PUT') return saveRecipe(req, env, recipe);
   const [pictured] = pathParts(path, '/api/recipes/*/image', (p) => RECIPE_ID.test(p)) ?? [];
-  if (pictured && m === 'PUT') return setImage(req, env, pictured);
-  if (pictured && m === 'DELETE') return clearImage(env, pictured);
+  if (pictured && m === 'PUT') return setPicture(req, env, PICTURES, pictured);
+  if (pictured && m === 'DELETE') return clearPicture(env, PICTURES, pictured);
   const [shown, ver] =
-    pathParts(path, '/media/recipes/*/*', (p, i) => (i ? IMAGE_VER.test(p) : RECIPE_ID.test(p))) ?? [];
+    pathParts(path, '/media/recipes/*/*', (p, i) => (i ? PICTURE_VER.test(p) : RECIPE_ID.test(p))) ?? [];
   if (ver && (m === 'GET' || m === 'HEAD')) return serveImmutable(req, env, imageKey(shown, ver));
   if (recipe && m === 'DELETE') return deleteRecipe(env, recipe);
   const [restored] = pathParts(path, '/api/recipes/*/restore', (p) => RECIPE_ID.test(p)) ?? [];

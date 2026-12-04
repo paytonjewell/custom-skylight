@@ -117,10 +117,6 @@
 .fromKitchen { display: flex; flex-direction: column; gap: 10px; }
 .closeRow {
   display: flex; gap: 10px; overflow-x: auto; overscroll-behavior-x: contain; padding-bottom: 2px;
-  /* useEdgeFade (src/ui/hooks.ts) sets --fade-l / --fade-r only on edges with more to scroll to */
-  --fade-l: 0px; --fade-r: 0px;
-  -webkit-mask-image: linear-gradient(90deg, transparent, #000 var(--fade-l), #000 calc(100% - var(--fade-r)), transparent);
-  mask-image: linear-gradient(90deg, transparent, #000 var(--fade-l), #000 calc(100% - var(--fade-r)), transparent);
 
   :global(.phone) & { margin: 0 calc(-1 * var(--pad)); padding: 0 var(--pad); }
 }

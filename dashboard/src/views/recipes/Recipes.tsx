@@ -388,7 +388,7 @@ function FromKitchen({
   return (
     <section className={css.fromKitchen}>
       <div className="label">From your kitchen · {now ? `${now} ready now` : 'a quick trip away'}</div>
-      <div className={css.closeRow} ref={row}>
+      <div className={css.closeRow + ' edge-fade'} ref={row}>
         {close.map(({ recipe: r, missing }) => {
           const toBuy = missing.map((i) => i.name).filter((n) => !onList(data.groceries, n));
           return (
