@@ -23,7 +23,7 @@ import { dayDiff, dayOf } from '../../lib/repeat';
 import { SCREENS } from '../../app/screens';
 import { openThemeSheet } from '../../app/ThemeSheet';
 import { isPhone } from '../../app/layout';
-import { setLeo } from '../../app/leo';
+import { setLock } from '../../app/lock';
 import { VIEWS, closeSheet, go, openSheet } from '../../app/ui';
 import { EmptyNote } from '../../ui/EmptyNote';
 import { Icon } from '../../ui/Icon';
@@ -112,7 +112,8 @@ function placesFor(data: Pick<Data, 'family' | 'people' | 'weather'>): Place[] {
       : []),
     { label: 'Calendar settings', icon: 'settings', words: 'google account', run: openCalendarSettings },
     { label: 'Theme', icon: 'palette', words: 'colour color dark pastel', run: openThemeSheet },
-    // The frame only: photos to swipe through, locked until the PIN (app/LeoMode.tsx)
+    // The frame only, locked until the PIN (app/LockMode.tsx): photos to swipe through, or the pet
+    // sitter's thank-you picture
     ...(isPhone()
       ? []
       : [
@@ -120,7 +121,13 @@ function placesFor(data: Pick<Data, 'family' | 'people' | 'weather'>): Place[] {
             label: 'Leo mode',
             icon: 'baby',
             words: 'kids child toddler lock photos',
-            run: () => setLeo(true),
+            run: () => setLock('leo'),
+          } as const,
+          {
+            label: 'Pet sitter mode',
+            icon: 'paw',
+            words: 'pets cats chickens sitter thank you lock',
+            run: () => setLock('pets'),
           } as const,
         ]),
   ];

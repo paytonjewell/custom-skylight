@@ -8,12 +8,13 @@ import { Home } from '../views/Home';
 import { Calendar } from '../views/calendar/Calendar';
 import { Tasks } from '../views/tasks/Tasks';
 import { Lists } from '../views/lists/Lists';
+import { Christmas } from '../views/christmas/Christmas';
 import { News } from '../views/News';
 import { Photos } from '../views/Photos';
 import { openSearch } from '../views/search/SearchSheet';
 import { Ambient, SheetHost, Sleep, Toasts } from './Overlays';
-import { LeoMode } from './LeoMode';
-import { leo } from './leo';
+import { lock } from './lock';
+import { LockMode } from './LockMode';
 import { UpdateBanner } from './UpdateBanner';
 import { SCREENS } from './screens';
 import { isSleepTime, setBacklight } from './sleep';
@@ -31,6 +32,7 @@ const COMPONENTS: Record<ViewName, ComponentType<{ active: boolean }>> = {
   tasks: Tasks,
   lists: Lists,
   kitchen: Kitchen,
+  christmas: Christmas,
   news: News,
   photos: Photos,
 };
@@ -94,8 +96,8 @@ export function App() {
       {IS_APP && <UpdateBanner />}
       <SheetHost />
       <Ambient active={mode === 'ambient'} />
-      {/* Leo mode is for the frame; phones never show it */}
-      {!phone && <LeoMode />}
+      {/* Leo and pet sitter mode are for the frame; phones never show them */}
+      {!phone && <LockMode />}
       <Sleep />
       {SHOW_DIAG && <Diag />}
     </div>
@@ -404,12 +406,13 @@ function useIdle() {
       const s = ui.get();
       const sec = idleTick();
       const sleepy = isSleepTime(clockNow());
-      // Leo mode stays up when left alone, except that the frame still sleeps at night (and wakes back into it)
-      const leoOn = leo.get();
+      // A locked mode (Leo, pet sitter) stays up when left alone, except that the frame still sleeps at
+      // night (and wakes back into it)
+      const locked = lock.get() !== null;
       if (s.mode === 'ambient' && sleepy) return setMode('sleep');
-      if (s.mode === 'sleep' && !sleepy) return setMode(leoOn ? 'day' : 'ambient');
+      if (s.mode === 'sleep' && !sleepy) return setMode(locked ? 'day' : 'ambient');
       if (s.mode === 'day' && sec >= IDLE_AFTER) {
-        if (leoOn) {
+        if (locked) {
           if (sleepy) setMode('sleep');
           return;
         }

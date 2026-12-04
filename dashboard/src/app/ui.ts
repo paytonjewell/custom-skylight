@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { createStore, useStore } from '../lib/store';
 import type { IconName } from '../ui/icons';
 
-export const VIEWS = ['home', 'calendar', 'tasks', 'lists', 'kitchen', 'news', 'photos'] as const;
+export const VIEWS = ['home', 'calendar', 'tasks', 'lists', 'kitchen', 'christmas', 'news', 'photos'] as const;
 export type ViewName = (typeof VIEWS)[number];
 /** day = dashboard; ambient = idle photo frame; sleep = black screen during the sleep hours (sleep.ts) */
 export type Mode = 'day' | 'ambient' | 'sleep';

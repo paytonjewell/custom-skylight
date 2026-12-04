@@ -36,7 +36,7 @@ export async function readIds(req: Request, max: number, re = ID): Promise<strin
  */
 export async function reorder(
   env: Env,
-  table: 'lists' | 'list_items' | 'groceries' | 'photos',
+  table: 'lists' | 'list_items' | 'groceries' | 'photos' | 'xmas_people' | 'xmas_gifts' | 'xmas_events' | 'xmas_groups',
   ids: string[],
   scope?: { column: 'list_id'; value: string },
 ): Promise<void> {

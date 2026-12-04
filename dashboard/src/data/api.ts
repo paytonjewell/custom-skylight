@@ -1,5 +1,8 @@
 // Calls to the Worker API (worker/index.ts). Same origin, so the device cookie rides along.
 import type {
+  Christmas,
+  Gift,
+  XmasPerson,
   CalendarChange,
   CalendarInfo,
   Checklist,
@@ -121,6 +124,32 @@ export const api = {
     send('PATCH', `/api/lists/${listId}/items/${id}`, p),
   deleteItem: (listId: string, id: string) => send('DELETE', `/api/lists/${listId}/items/${id}`),
   orderItems: (listId: string, ids: string[]) => send('PUT', `/api/lists/${listId}/items/order`, { ids }),
+  // Christmas planning (worker/christmas.ts)
+  christmas: async (): Promise<Christmas> => (await call('/api/christmas')).json(),
+  addXmas: (kind: 'events' | 'groups', p: { id: string; name: string }) => send('POST', `/api/christmas/${kind}`, p),
+  renameXmas: (kind: 'events' | 'groups', id: string, name: string) =>
+    send('PATCH', `/api/christmas/${kind}/${id}`, { name }),
+  deleteXmas: (kind: 'events' | 'groups', id: string) => send('DELETE', `/api/christmas/${kind}/${id}`),
+  /** A person (with their gifts when brought back with Undo) */
+  addXmasPerson: (p: XmasPerson & { gifts?: Omit<Gift, 'person'>[] }) => send('POST', '/api/christmas/people', p),
+  editXmasPerson: (id: string, p: { name?: string; group?: string | null; events?: string[] | null }) =>
+    send('PATCH', `/api/christmas/people/${id}`, p),
+  deleteXmasPerson: (id: string) => send('DELETE', `/api/christmas/people/${id}`),
+  addGift: (g: Gift) => send('POST', '/api/christmas/gifts', g),
+  editGift: (id: string, p: Partial<Pick<Gift, 'title' | 'status' | 'person'>> & { event?: string | null }) =>
+    send('PATCH', `/api/christmas/gifts/${id}`, p),
+  deleteGift: (id: string) => send('DELETE', `/api/christmas/gifts/${id}`),
+  orderXmas: (kind: 'events' | 'groups' | 'people' | 'gifts', ids: string[]) =>
+    send('PUT', `/api/christmas/${kind}/order`, { ids }),
+  setGiftImage: async (id: string, image: Blob): Promise<RecipeImage> =>
+    (
+      await call(`/api/christmas/gifts/${id}/image`, {
+        method: 'PUT',
+        headers: { 'Content-Type': image.type },
+        body: image,
+      })
+    ).json(),
+  clearGiftImage: (id: string) => send('DELETE', `/api/christmas/gifts/${id}/image`),
   // groceries (worker/groceries.ts)
   groceries: async (): Promise<GroceriesInfo> => (await call('/api/groceries')).json(),
   addGrocery: (g: Grocery, restore = false) => send('POST', '/api/groceries', restore ? { ...g, restore } : g),

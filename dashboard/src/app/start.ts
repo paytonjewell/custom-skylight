@@ -4,6 +4,7 @@
 // (StrictMode runs effects twice in development).
 import { startAppUpdate } from '../data/appUpdate';
 import { startCalendarSync } from '../data/calendarSync';
+import { startChristmasSync } from '../data/christmas';
 import { startFamilySync } from '../data/familySync';
 import { startGrocerySync } from '../data/grocerySync';
 import { startKitchenSync } from '../data/kitchenSync';
@@ -31,6 +32,7 @@ export function startApp(): void {
   startPush();
   startCalendarSync();
   startKitchenSync();
+  startChristmasSync();
   // The phone app's own updates (only does anything in the app)
   void startAppUpdate();
   checkGoogleReturn();

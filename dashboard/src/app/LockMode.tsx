@@ -1,21 +1,29 @@
-// Leo mode (leo.ts): the photos, full screen, to swipe back and forth; nothing else on screen and no
-// way to the dashboard underneath. To get out, hold two fingers on the screen for two seconds (or, with
-// a keyboard, press Escape: the frame has none), then enter the PIN (checked by the Worker, POST /api/pin). The frame still sleeps at night (Sleep sits
-// above this) and wakes back into Leo mode.
+// Locked modes (lock.ts), full screen with no way to the dashboard underneath:
+// - Leo mode: the photos, to swipe back and forth
+// - Pet sitter mode: one thank-you picture, up all day. It drifts slowly (a few dozen pixels over
+//   minutes, too slow to notice) so no pixel holds the same bright edge for hours: the gold lettering
+//   is what would otherwise leave a ghost. It also still sleeps at night like everything else.
+// To get out, hold two fingers on the screen for two seconds (or, with
+// a keyboard, press Escape: the frame has none), then enter the PIN (checked by the Worker, POST
+// /api/pin). The frame still sleeps at night (Sleep sits above this) and wakes back into the lock.
 import { useEffect, useRef, useState, type TouchEvent } from 'react';
 import { api } from '../data/api';
 import { Icon } from '../ui/Icon';
 import { Slideshow, useSwipeNav, type SlideshowHandle } from '../views/Slideshow';
-import { setLeo, useLeo } from './leo';
+import petSitter from '../assets/pet-sitter.jpg';
+import { type LockKind, setLock, useLock } from './lock';
 import { setMode, useUI } from './ui';
-import css from './LeoMode.module.css';
+import css from './LockMode.module.css';
 
 const HOLD_MS = 2000;
 /** A PIN pad left alone (opened by small hands) goes away again */
 const PAD_TIMEOUT_MS = 30000;
 
-export function LeoMode() {
-  const on = useLeo();
+const NAMES: Record<LockKind, string> = { leo: 'Leo mode', pets: 'Pet sitter mode' };
+
+export function LockMode() {
+  const kind = useLock();
+  const on = kind !== null;
   const asleep = useUI((s) => s.mode === 'sleep');
   const show = useRef<SlideshowHandle>(null);
   // Swipes flip through the photos; taps do nothing
@@ -41,16 +49,28 @@ export function LeoMode() {
   }, [on]);
   if (!on) return null;
   return (
-    <div className={css.leo}>
-      <div className={css.photos} {...swipe} {...hold}>
-        <Slideshow ref={show} interval={10000} active={!asleep} />
-      </div>
-      {hint && !asking && <div className={css.hint}>Hold two fingers on the screen to unlock</div>}
+    <div className={css.lock}>
+      {kind === 'leo' ? (
+        <div className={css.photos} {...swipe} {...hold}>
+          <Slideshow ref={show} interval={10000} active={!asleep} />
+        </div>
+      ) : (
+        <div className={css.photos} {...hold}>
+          <img className={css.drift + (asleep ? ' ' + css.paused : '')} src={petSitter} alt="" draggable={false} />
+        </div>
+      )}
+      {hint && !asking && (
+        // Pet sitter mode's picture has its lettering along the bottom, so its hint goes at the top
+        <div className={css.hint + (kind === 'pets' ? ' ' + css.hintTop : '')}>
+          Hold two fingers on the screen to unlock
+        </div>
+      )}
       {asking && (
         <PinPad
+          name={NAMES[kind]}
           onUnlock={() => {
             setAsking(false);
-            setLeo(false);
+            setLock(null);
             setMode('day');
           }}
           onCancel={() => setAsking(false)}
@@ -80,7 +100,7 @@ function useTwoFingerHold(onHold: () => void) {
 
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9'];
 
-function PinPad({ onUnlock, onCancel }: { onUnlock: () => void; onCancel: () => void }) {
+function PinPad({ name, onUnlock, onCancel }: { name: string; onUnlock: () => void; onCancel: () => void }) {
   const [pin, setPin] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -110,7 +130,7 @@ function PinPad({ onUnlock, onCancel }: { onUnlock: () => void; onCancel: () => 
       else if (e.key === 'Backspace') setPin((p) => p.slice(0, -1));
       else if (e.key === 'Enter') submit();
       else if (e.key === 'Escape') {
-        // Not also reopened by Leo mode's own Escape
+        // Not also reopened by the lock's own Escape
         e.stopImmediatePropagation();
         onCancel();
       }
@@ -120,8 +140,8 @@ function PinPad({ onUnlock, onCancel }: { onUnlock: () => void; onCancel: () => 
   });
   return (
     <div className={css.scrim}>
-      <div className={css.pad} role="dialog" aria-label="Enter the PIN to leave Leo mode">
-        <div className={css.title}>Leave Leo mode</div>
+      <div className={css.pad} role="dialog" aria-label={`Enter the PIN to leave ${name}`}>
+        <div className={css.title}>Leave {name}</div>
         <div className={css.dots} aria-live="polite">
           {error ? (
             <span className={css.error}>{error}</span>

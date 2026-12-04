@@ -184,6 +184,48 @@ export interface ListItem {
   heading?: boolean;
 }
 
+// ---------------------------------------------------------------- Christmas planning (worker/christmas.ts)
+
+/** Where a gift is at: still to buy, then ordered, received and wrapped */
+export type GiftStatus = 'idea' | 'ordered' | 'received' | 'wrapped';
+
+/** A Christmas get-together (e.g. Christmas Eve at Grandma's): each gift is given at one */
+export interface XmasEvent {
+  id: string;
+  name: string;
+}
+/** A family group (e.g. Mom's side), which bands the people on the page */
+export interface XmasGroup {
+  id: string;
+  name: string;
+}
+/** Someone we buy for (not a dashboard profile) */
+export interface XmasPerson {
+  id: string;
+  name: string;
+  /** Their family group, if any */
+  group?: string;
+  /** The events they'll be at (ids); absent for all of them */
+  events?: string[];
+}
+export interface Gift {
+  id: string;
+  person: string;
+  title: string;
+  status: GiftStatus;
+  /** The event it's given at, once chosen */
+  event?: string;
+  /** Its picture's version (served at /media/gifts/<id>/<image>) */
+  image?: string;
+}
+/** GET /api/christmas, everything in display order */
+export interface Christmas {
+  events: XmasEvent[];
+  groups: XmasGroup[];
+  people: XmasPerson[];
+  gifts: Gift[];
+}
+
 /** A list someone made on the Lists screen. (The pinned grocery list is separate: `groceries`.) */
 export interface Checklist {
   id: string;
@@ -342,6 +384,8 @@ export interface Data {
   groceryNames: [string, string][];
   usuals: string[];
   lists: Checklist[];
+  /** Christmas planning */
+  christmas: Christmas;
   /** null until it has loaded once (or when home isn't set: worker/home.ts) */
   weather: Weather | null;
   photos: Photo[];

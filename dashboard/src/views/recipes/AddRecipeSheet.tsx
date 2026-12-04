@@ -16,7 +16,7 @@ import { amount, guessEmoji, ingredientLine, parseIngredient, parseRecipeText, p
 import { api } from '../../data/api';
 import type { ImportedRecipe } from '../../data/types';
 import { addRecipe, setRecipeImage, updateRecipe } from '../../data/kitchenActions';
-import { prepareRecipeImage } from '../../data/upload';
+import { usePicture } from '../../ui/usePicture';
 import { IS_KIOSK } from '../../app/layout';
 import { closeSheet, openSheet, toast } from '../../app/ui';
 import { EmojiTitle } from '../../ui/EmojiTitle';
@@ -94,9 +94,9 @@ function AddRecipe({
   const [kinds, setKinds] = useState<Record<string, Kind>>(() =>
     Object.fromEntries(edit?.ingredients.map((i) => [ingredientLine(i), kindOfIngredient(i)]) ?? []),
   );
-  /** A picture instead of the emoji: undefined = as it was, a resized image = a new one, null = none */
-  const [picture, setPicture] = useState<Blob | null | undefined>(undefined);
-  const [preparing, setPreparing] = useState(false);
+  /** A picture instead of the emoji */
+  const pic = usePicture(edit ? recipeImageUrl(edit) : null);
+  const { picture, preparing, shown: shownPicture } = pic;
   const [tried, setTried] = useState(false);
   // Importing from a link
   const [link, setLink] = useState(startLink ?? '');
@@ -226,55 +226,16 @@ function AddRecipe({
     setTags((x) => [...x, tag]);
   };
 
-  // A picture from the files, a link (the Worker fetches it, so the recipe keeps its own copy), or
-  // pasted anywhere in the form; each is resized here before it's saved
+  // A picture from a link: the row to paste it in
   const [linking, setLinking] = useState(false);
   const [pictureLink, setPictureLink] = useState('');
-  const [pictureErr, setPictureErr] = useState('');
-  const pick = (image: Blob | undefined) => {
-    if (!image) return;
-    setPreparing(true);
-    setPictureErr('');
-    void prepareRecipeImage(image)
-      .then(
-        (p) => {
-          setPicture(p);
-          setLinking(false);
-          setPictureLink('');
-        },
-        () => setPictureErr('Couldn’t read that picture.'),
-      )
-      .finally(() => setPreparing(false));
-  };
   const fetchPicture = () => {
-    if (!pictureLink.trim() || preparing) return;
-    setPreparing(true);
-    setPictureErr('');
-    void api.imageFromLink(pictureLink.trim()).then(pick, (e: Error) => {
-      setPictureErr(e.message || 'Couldn’t get that picture.');
-      setPreparing(false);
+    void pic.fromLink(pictureLink).then((ok) => {
+      if (!ok) return;
+      setLinking(false);
+      setPictureLink('');
     });
   };
-  const pasteImage = useEffectEvent((e: ClipboardEvent) => {
-    const file = [...(e.clipboardData?.files ?? [])].find((f) => f.type.startsWith('image/'));
-    if (!file) return;
-    e.preventDefault();
-    pick(file);
-  });
-  useEffect(() => {
-    const onPaste = (e: ClipboardEvent) => pasteImage(e);
-    document.addEventListener('paste', onPaste);
-    return () => document.removeEventListener('paste', onPaste);
-  }, []);
-  // What the picture shows now: a new one picked here, or the recipe's own (unless it was removed)
-  const [pictureUrl, setPictureUrl] = useState<string | null>(null);
-  useEffect(() => {
-    if (!(picture instanceof Blob)) return setPictureUrl(null);
-    const url = URL.createObjectURL(picture);
-    setPictureUrl(url);
-    return () => URL.revokeObjectURL(url);
-  }, [picture]);
-  const shownPicture = picture === undefined ? (edit ? recipeImageUrl(edit) : null) : pictureUrl;
 
   return (
     <div className={'sheet-pad ' + css.form}>
@@ -360,7 +321,7 @@ function AddRecipe({
               accept="image/*"
               hidden
               onChange={(e) => {
-                pick(e.target.files?.[0]);
+                pic.pick(e.target.files?.[0]);
                 e.target.value = '';
               }}
             />
@@ -370,7 +331,7 @@ function AddRecipe({
           <Icon name="link" size={18} /> From a link
         </button>
         {shownPicture && (
-          <button className={css.pictureBtn} onClick={() => setPicture(null)}>
+          <button className={css.pictureBtn} onClick={pic.clear}>
             Use the emoji
           </button>
         )}
@@ -397,7 +358,7 @@ function AddRecipe({
           </div>
         </div>
       )}
-      {pictureErr && <p className={css.importErr}>{pictureErr}</p>}
+      {pic.err && <p className={css.importErr}>{pic.err}</p>}
       <small className={css.hint}>Or paste a copied picture anywhere in this form.</small>
 
       <div className="label">Tags</div>

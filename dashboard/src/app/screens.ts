@@ -8,6 +8,7 @@ export const SCREENS: Record<ViewName, { label: string; icon: IconName }> = {
   tasks: { label: 'Tasks', icon: 'tasks' },
   lists: { label: 'Lists', icon: 'list' },
   kitchen: { label: 'Kitchen', icon: 'recipe' },
+  christmas: { label: 'Christmas', icon: 'gift' },
   news: { label: 'News', icon: 'news' },
   photos: { label: 'Photos', icon: 'photo' },
 };

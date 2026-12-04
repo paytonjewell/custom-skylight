@@ -1,12 +1,28 @@
-/* Leo mode (LeoMode.tsx): the photos over everything but the sleep screen (Overlays.module.css). */
-.leo { position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: 66; background: #000; color: #fff; }
+/* Locked modes (LockMode.tsx): over everything but the sleep screen (Overlays.module.css). */
+.lock { position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: 66; background: #000; color: #fff; }
 /* touch-action: none, so swipes and two-finger holds reach the page instead of the browser */
 .photos { position: absolute; top: 0; right: 0; bottom: 0; left: 0; overflow: hidden; touch-action: none; }
+/* Pet sitter mode's picture, all of it (the lettering runs along the bottom edge), a little smaller than
+   the screen with black bands around it, so it can wander without anything going off screen. One loop
+   takes 16 minutes and moves at most 2% (about 25px on the frame): invisible as motion, but enough that
+   no pixel stays lit the same way for hours. Only transform animates, which the GPU does. */
+.drift {
+  position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: contain;
+  transform: scale(.93); animation: drift 960s ease-in-out infinite; will-change: transform;
+}
+.paused { animation-play-state: paused; }
+@keyframes drift {
+  0%, 100% { transform: scale(.93) translate(0, 0); }
+  25% { transform: scale(.93) translate(-2%, 1%); }
+  50% { transform: scale(.93) translate(1%, -2%); }
+  75% { transform: scale(.93) translate(2%, 1.5%); }
+}
 .hint {
   position: absolute; left: 50%; bottom: 40px; transform: translateX(-50%); pointer-events: none;
   padding: 12px 22px; border-radius: 999px; background: rgba(20, 20, 22, .6);
   font-size: var(--fs-md); font-weight: 500; white-space: nowrap;
 }
+.hintTop { top: 32px; bottom: auto; }
 
 /* ---------------------------------------------------------------- the PIN pad */
 .scrim { position: absolute; top: 0; right: 0; bottom: 0; left: 0; display: grid; place-items: center; background: rgba(0, 0, 0, .55); }

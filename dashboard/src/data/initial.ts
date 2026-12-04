@@ -55,6 +55,7 @@ export function initialData(): Data {
     groceryNames: [],
     usuals: USUALS,
     lists: [],
+    christmas: { events: [], groups: [], people: [], gifts: [] },
     weather: null,
     photos: [],
     verses: VERSES,

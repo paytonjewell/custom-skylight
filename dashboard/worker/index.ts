@@ -44,6 +44,7 @@ import { deletePush, getPush, prunePushSent, savePush, sendReminders, testPush }
 import { getVerse, getWeather, refreshWeather } from './weather';
 import { getFamily } from './home';
 import { kitchenRoute } from './kitchen';
+import { christmasRoute } from './christmas';
 import { isDay } from '../src/lib/repeat';
 import { getAppRelease, serveApk, uploadApk } from './app';
 import { getWidgetTasks } from './widget';
@@ -173,6 +174,7 @@ async function route(
   }
   if (path === '/api/verse' && m === 'GET') return getVerse(env);
   if (path.startsWith('/api/lists')) return listRoute(req, env, path, m);
+  if (path.startsWith('/api/christmas') || path.startsWith('/media/gifts/')) return christmasRoute(req, env, path, m);
   if (path.startsWith('/api/groceries')) return groceryRoute(req, env, path, m);
   if (path.startsWith('/api/tasks')) return taskRoute(req, env, path, m);
   if (path === '/api/push') {
@@ -199,7 +201,7 @@ async function route(
   if (path === '/api/app' && m === 'GET') return getAppRelease(env);
   if (path === '/api/app/apk' && m === 'GET') return serveApk(env);
   if (path === '/api/signout' && m === 'POST') return signOut(req, env, device);
-  // Unlocking Leo mode on the frame
+  // Unlocking Leo or pet sitter mode on the frame
   if (path === '/api/pin' && m === 'POST') return checkPin(req, env, device);
   return null;
 }

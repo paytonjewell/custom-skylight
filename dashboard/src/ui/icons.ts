@@ -3,6 +3,9 @@
 // Only the icons imported here end up in the bundle.
 import {
   Asterisk,
+  GripVertical,
+  Gift,
+  Users,
   Baby,
   Delete,
   Bed,
@@ -121,6 +124,9 @@ export const ICONS = {
   fridge: Refrigerator,
   link: Link,
   heart: Heart,
+  gift: Gift,
+  grip: GripVertical,
+  users: Users,
   search: Search,
   timer: Timer,
   up: ChevronUp,
