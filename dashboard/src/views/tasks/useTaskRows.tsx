@@ -14,7 +14,7 @@ import {
   restoreTask,
   setTaskChange,
   setTaskDone,
-} from '../../data/actions';
+} from '../../data/taskListActions';
 import { openScopeChoice } from './ScopeChoice';
 import { useDragDrop, type DragProps } from '../../ui/useDragDrop';
 import { SLOTS, doneByTask, dueOn, type DueItem } from '../../data/tasks';

@@ -2,6 +2,7 @@
 import { env, SELF } from 'cloudflare:test';
 import { beforeAll, describe, expect, test } from 'vitest';
 import { AISLES, STORES } from '../../src/data/grocery';
+import { shiftDay } from '../../src/lib/repeat';
 import { clearPurchased } from '../../worker/groceries';
 import { client, ORIGIN, signIn } from './helpers';
 
@@ -156,9 +157,13 @@ describe('groceries', () => {
 });
 
 describe('kitchen', () => {
+  // The API drops plan days older than two weeks.
+  const today = new Date().toISOString().slice(0, 10);
+  const tomorrow = shiftDay(today, 1);
+
   test('changes to a recipe, plan or item that isn’t there are 404', async () => {
     expect((await api('PATCH', '/api/recipes/no-such-recipe', { favorite: true })).status).toBe(404);
-    expect((await api('DELETE', '/api/plan/2026-11-20')).status).toBe(404);
+    expect((await api('DELETE', `/api/plan/${today}`)).status).toBe(404);
     expect((await api('DELETE', '/api/inventory/missing1')).status).toBe(404);
     expect((await api('PATCH', '/api/inventory/missing1', { qty: 2 })).status).toBe(404);
   });
@@ -177,11 +182,11 @@ describe('kitchen', () => {
     };
     expect((await api('POST', '/api/recipes', recipe)).status).toBe(201);
     expect((await api('PATCH', '/api/recipes/pancakes', { favorite: true })).status).toBe(204);
-    expect((await api('PUT', '/api/plan/2026-11-20', { recipe: 'pancakes' })).status).toBe(204);
+    expect((await api('PUT', `/api/plan/${today}`, { recipe: 'pancakes' })).status).toBe(204);
     const k = await get<{ recipes: { id: string; favorite: boolean }[]; plan: Record<string, string> }>('/api/kitchen');
     expect(k.recipes).toEqual([{ ...recipe, favorite: true }]);
-    expect(k.plan).toEqual({ '2026-11-20': 'pancakes' });
-    expect((await api('DELETE', '/api/plan/2026-11-20')).status).toBe(204);
+    expect(k.plan).toEqual({ [today]: 'pancakes' });
+    expect((await api('DELETE', `/api/plan/${today}`)).status).toBe(204);
   });
 
   test('a deleted recipe leaves the plan, and Undo puts it back where it was', async () => {
@@ -201,8 +206,8 @@ describe('kitchen', () => {
     for (const id of ['soup', 'stew', 'chili'])
       expect((await api('POST', '/api/recipes', recipe(id))).status).toBe(201);
     await api('PATCH', '/api/recipes/stew', { favorite: true, made: '2026-11-01' });
-    await api('PUT', '/api/plan/2026-11-20', { recipe: 'stew' });
-    await api('PUT', '/api/plan/2026-11-21', { recipe: 'stew' });
+    await api('PUT', `/api/plan/${today}`, { recipe: 'stew' });
+    await api('PUT', `/api/plan/${tomorrow}`, { recipe: 'stew' });
     type K = { recipes: { id: string; favorite: boolean; made?: string }[]; plan: Record<string, string> };
 
     expect((await api('DELETE', '/api/recipes/stew')).status).toBe(204);
@@ -211,12 +216,12 @@ describe('kitchen', () => {
     expect(k.recipes.map((r) => r.id)).toEqual(['soup', 'chili']);
     expect(k.plan).toEqual({});
 
-    // Meanwhile something else was planned on the 21st: that stays
-    await api('PUT', '/api/plan/2026-11-21', { recipe: 'chili' });
+    // Meanwhile something else was planned for tomorrow: that stays
+    await api('PUT', `/api/plan/${tomorrow}`, { recipe: 'chili' });
     const body = {
       recipe: { ...recipe('stew'), favorite: true, made: '2026-11-01' },
       at: 1,
-      plan: ['2026-11-20', '2026-11-21'],
+      plan: [today, tomorrow],
     };
     expect((await api('POST', '/api/recipes/stew/restore', body)).status).toBe(204);
     // A retried save changes nothing
@@ -224,7 +229,7 @@ describe('kitchen', () => {
     k = await get<K>('/api/kitchen');
     expect(k.recipes.map((r) => r.id)).toEqual(['soup', 'stew', 'chili']);
     expect(k.recipes[1]).toMatchObject({ favorite: true, made: '2026-11-01' });
-    expect(k.plan).toEqual({ '2026-11-20': 'stew', '2026-11-21': 'chili' });
+    expect(k.plan).toEqual({ [today]: 'stew', [tomorrow]: 'chili' });
 
     expect((await api('POST', '/api/recipes/soup/restore', { ...body, at: -1 })).status).toBe(400);
   });

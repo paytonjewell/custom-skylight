@@ -1,12 +1,12 @@
 // Kitchen changes: favorites, the dinner plan, "made", what's on hand. Each changes the app's copy at
 // once and is saved by the Worker in the background (src/data/kitchenSync.ts), shared by every screen.
-// Adding ingredients to groceries goes through the grocery list's own add (src/data/actions.ts), so it
+// Adding ingredients to groceries goes through the grocery list's own add (src/data/groceryActions.ts), so it
 // lands in the right aisle and syncs like any other item.
 import type { InventoryItem, Recipe } from './types';
 import { dataStore, newId } from './store';
 import { api } from './api';
 import { saveKitchen } from './kitchenSync';
-import { addGrocery, removeGrocery, setGroceryDone, setQty } from './actions';
+import { addGrocery, removeGrocery, setGroceryDone, setQty } from './groceryActions';
 import { categorize } from './select';
 import { guessPlace, type Place } from './kitchen';
 import { core, foodKey, setTaught } from './names';

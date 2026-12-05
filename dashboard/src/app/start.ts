@@ -15,10 +15,8 @@ import { startPush } from '../data/push';
 import { startTaskSync } from '../data/taskSync';
 import { startWeatherSync } from '../data/weatherSync';
 import { checkGoogleReturn } from '../views/calendar/CalendarSettings';
-import { receiveSharedPhotos } from '../views/Photos';
-import { checkSharedRecipe } from '../views/recipes/AddRecipeSheet';
 import { IS_APP, IS_KIOSK } from './layout';
-import { startAppShare } from './share';
+import { checkSharedRecipe, receiveSharedPhotos, startAppShare } from './share';
 import { startTimers } from './timers';
 import { startWidgetRefresh } from './widgets';
 

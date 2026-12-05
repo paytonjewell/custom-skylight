@@ -8,9 +8,18 @@
   "observability": { "enabled": true },
   "assets": {
     "binding": "ASSETS",
-    // Every request goes through the Worker first, so nothing (not even the app's JS) is served
-    // to a device that hasn't signed in with the PIN.
-    "run_worker_first": true
+    // The install and service worker files are public. The app shell, bundles, and APIs still
+    // go through the PIN gate, including new assets added by later builds.
+    "run_worker_first": [
+      "/*",
+      "!/manifest.webmanifest",
+      "!/icon.svg",
+      "!/icon-192.png",
+      "!/icon-512.png",
+      "!/icon-maskable-512.png",
+      "!/apple-touch-icon.png",
+      "!/sw.js"
+    ]
   },
   "d1_databases": [
     {
@@ -20,8 +29,7 @@
       "migrations_dir": "migrations"
     }
   ],
-  // Every minute: send task reminders that are due (worker/push.ts). Every 5th minute also refreshes
-  // up to 3 news feeds that are due (worker/news/news.ts; each is checked about hourly).
+  // Every minute: send task reminders and run news, weather, calendar sync, or maintenance.
   "triggers": { "crons": ["* * * * *"] },
   "r2_buckets": [
     {

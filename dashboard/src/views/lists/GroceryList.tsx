@@ -15,7 +15,7 @@ import {
   setGroceryDone,
   setGroceryStore,
   setQty,
-} from '../../data/actions';
+} from '../../data/groceryActions';
 import { categorize, findGrocery, knownGroceries } from '../../data/select';
 import { haveNote } from '../../data/kitchen';
 import { useGroceryStatus } from '../../data/grocerySync';

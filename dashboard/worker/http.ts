@@ -19,6 +19,37 @@ export const done = () => new Response(null, { status: 204 });
 /** The request's JSON body, or null when it isn't JSON */
 export const readJson = <T>(req: Request) => req.json<T>().catch(() => null);
 
+/**
+ * Read up to `max` bytes and cancel the stream if there's more. `cut` marks an incomplete body.
+ */
+export async function readUpTo(res: Response, max: number): Promise<{ bytes: Uint8Array; cut: boolean }> {
+  const reader = res.body?.getReader();
+  if (!reader) return { bytes: new Uint8Array(), cut: false };
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  let cut = false;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    if (size + value.length > max) {
+      chunks.push(value.subarray(0, max - size));
+      size = max;
+      cut = true;
+      await reader.cancel();
+      break;
+    }
+    chunks.push(value);
+    size += value.length;
+  }
+  const bytes = new Uint8Array(size);
+  let at = 0;
+  for (const c of chunks) {
+    bytes.set(c, at);
+    at += c.length;
+  }
+  return { bytes, cut };
+}
+
 export const now = () => new Date().toISOString();
 
 // The `*` parts of a path with the pattern's shape, when each passes `ok`: '/api/lists/ab12cd34/items'

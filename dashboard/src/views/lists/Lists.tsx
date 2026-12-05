@@ -3,7 +3,7 @@
 import { useEffect, useRef } from 'react';
 import type { Checklist } from '../../data/types';
 import { dataStore, useData } from '../../data/store';
-import { addList, deleteList, reorderLists } from '../../data/actions';
+import { addList, deleteList, reorderLists } from '../../data/taskListActions';
 import { doneLast } from '../../data/select';
 import { useListStatus } from '../../data/listSync';
 import { useGroceryStatus } from '../../data/grocerySync';

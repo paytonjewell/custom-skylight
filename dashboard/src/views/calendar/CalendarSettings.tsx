@@ -5,7 +5,7 @@
 import { useState } from 'react';
 import { useData } from '../../data/store';
 import { api } from '../../data/api';
-import { setCalendar } from '../../data/actions';
+import { setCalendar } from '../../data/calendarActions';
 import { refreshEvents } from '../../data/calendarSync';
 import { IS_KIOSK } from '../../app/layout';
 import { closeSheet, go, openSheet, toast } from '../../app/ui';

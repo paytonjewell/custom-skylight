@@ -21,7 +21,7 @@ import { EmptyNote } from '../ui/EmptyNote';
 import { Pager, type PagerHandle } from '../ui/Pager';
 import { openEventSheet } from './calendar/EventSheet';
 import { openCalendarAt } from './calendar/Calendar';
-import { openRecipe } from './recipes/RecipeSheet';
+import { openRecipe } from './recipes/openSheets';
 import { RecipeArt } from './recipes/RecipeArt';
 import { MonthGrid, weekStart } from './calendar/MonthGrid';
 import css from './HomeCalendar.module.css';

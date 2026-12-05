@@ -21,6 +21,7 @@ const sync = createSync({
   },
   failMessage: 'Couldn’t save a change in the kitchen',
   keep: 'kitchen.last',
+  refreshMs: 15 * 60 * 1000,
 });
 
 export const saveKitchen = sync.save;

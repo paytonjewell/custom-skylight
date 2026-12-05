@@ -94,19 +94,20 @@ const escapeXml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').
  * replace each full article body (Fox's feeds carry every article in full) with its first image and
  * a short text snippet, which is all we use. Turns ~10 ms of parsing into ~1-2 ms.
  */
-export function slim(xml: string, limit: number): string {
+export function slim(xml: string, limit: number, truncated = false): string {
   const atom = /<feed[\s>]/.test(xml.slice(0, 2000));
   const close = atom ? '</entry>' : '</item>';
-  let at = -1;
+  let end = 0;
   for (let k = 0; k < limit; k++) {
-    const j = xml.indexOf(close, at + 1);
+    const j = xml.indexOf(close, end);
     if (j < 0) {
-      at = -1;
+      if (!truncated) end = 0;
       break;
     }
-    at = j;
+    end = j + close.length;
   }
-  if (at >= 0) xml = xml.slice(0, at + close.length) + (atom ? '</feed>' : '</channel></rss>');
+  if (truncated && !end) throw new Error('No complete story in the feed’s first bytes');
+  if (end) xml = xml.slice(0, end) + (atom ? '</feed>' : '</channel></rss>');
   return xml.replace(
     /<(content:encoded|content)(\s[^>]*)?>([\s\S]*?)<\/\1>/g,
     (_m, tag: string, attrs = '', body: string) => {

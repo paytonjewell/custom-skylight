@@ -3,7 +3,7 @@
 // is next due. Tap (or swipe right) to edit; swipe left to delete.
 import { useState } from 'react';
 import type { Data, Task } from '../../data/types';
-import { deleteTask, restoreTask } from '../../data/actions';
+import { deleteTask, restoreTask } from '../../data/taskListActions';
 import { changesByTask, doneByTask, nextDue, type NextDue } from '../../data/tasks';
 import { person, laneName } from '../../data/select';
 import { dayDiff, describeRepeat } from '../../lib/repeat';

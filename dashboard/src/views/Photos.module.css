@@ -30,7 +30,7 @@
 .tile img { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
 /* is-broken: added by the image's error handler */
 .tile img:global(.is-broken) { visibility: hidden; }
-/* While dragging (data-dragging, also checked by pull-to-refresh in App.tsx): the empty slot where
+/* While dragging (data-dragging, also checked by usePullToRefresh.ts): the empty slot where
    the photo will land, and the lifted copy under the finger */
 .grid[data-dragging] .tile { cursor: grabbing; }
 .tile.isLifted { background: transparent; box-shadow: inset 0 0 0 3px var(--line); }

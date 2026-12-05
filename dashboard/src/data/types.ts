@@ -14,6 +14,29 @@ export interface Person {
   tasks?: false;
   /** false: for tasks only (not on the calendar or in "everyone"), e.g. a "Dashboard" to-do list */
   calendar?: false;
+  /** The configured name still used by existing calendar titles after a display name change */
+  calendarName?: string;
+}
+
+export interface ProfileSettings {
+  name: string;
+  tone: number;
+  tasks: boolean;
+  calendar: boolean;
+}
+
+export interface AdminDevice {
+  id: string;
+  name: string;
+  createdAt: string;
+  lastSeen: string;
+  current: boolean;
+}
+
+export interface AdminInfo {
+  devices: AdminDevice[];
+  people: Person[];
+  unlockedForMs: number;
 }
 
 export interface CalEvent {

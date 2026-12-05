@@ -27,7 +27,7 @@ import {
   deleteTask,
   restoreTask,
   toggleListItem,
-} from '../../data/actions';
+} from '../../data/taskListActions';
 import { closeSheet, openSheet, toast } from '../../app/ui';
 import { EmojiPicker } from '../../ui/EmojiPicker';
 import { useLayout } from '../../app/layout';

@@ -26,7 +26,9 @@ export async function getWidgetTasks(env: Env, url: URL): Promise<Response> {
   const showParam = url.searchParams.get('show');
   const show: Show = showParam === 'todo' || showParam === 'done' ? showParam : 'all';
   const p =
-    who === 'any' ? { id: 'any', name: 'Anyone', tone: 0 } : family(env).find((x) => x.id === who && x.tasks !== false);
+    who === 'any'
+      ? { id: 'any', name: 'Anyone', tone: 0 }
+      : (await family(env)).find((x) => x.id === who && x.tasks !== false);
   if (!p) return bad('No such person', 404);
 
   const tz = validTz(env.HOME_TZ) ? env.HOME_TZ : 'UTC';

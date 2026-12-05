@@ -4,7 +4,7 @@ import { tappable } from '../ui/tappable';
 import { useRef, useState } from 'react';
 import type { Photo } from '../data/types';
 import { useData } from '../data/store';
-import { addPhotos, deletePhoto, reorderPhotos } from '../data/actions';
+import { addPhotos, deletePhoto, reorderPhotos } from '../data/photoActions';
 import { usePhotoStatus } from '../data/photoSync';
 import { photoSrc } from '../data/select';
 import { fmt, pluralize } from '../lib/fmt';
@@ -131,43 +131,6 @@ function importPhotos(files: File[]): Promise<void> {
     toast(parts.join(' · '), { icon: failed ? 'x' : 'check' });
   });
   return queue;
-}
-
-/**
- * Photos shared to the installed app ("Share → White Lotus HQ") wait in a cache on this phone, put there by
- * the service worker (public/sw.js). Add them, then clear them out. Checked at every start, so a
- * share made while signed out is picked up after signing in.
- */
-let receiving = false;
-export async function receiveSharedPhotos(): Promise<void> {
-  if (receiving || !('caches' in window)) return;
-  receiving = true;
-  try {
-    await receiveInbox();
-  } finally {
-    receiving = false;
-  }
-}
-
-async function receiveInbox(): Promise<void> {
-  const inbox = await caches.open('share-inbox');
-  const keys = await inbox.keys();
-  if (!keys.length) return;
-  const files: File[] = [];
-  for (const key of keys) {
-    const res = await inbox.match(key);
-    if (!res) continue;
-    const blob = await res.blob();
-    files.push(
-      new File([blob], decodeURIComponent(res.headers.get('X-Name') ?? 'photo'), {
-        type: blob.type,
-        lastModified: Number(res.headers.get('X-Modified')) || Date.now(),
-      }),
-    );
-  }
-  await addSharedPhotos(files);
-  // Only cleared once added: if the app closes midway they're tried again (duplicates are skipped)
-  await Promise.all(keys.map((k) => inbox.delete(k)));
 }
 
 /** Photos shared to the app from another app: open Photos and add them (here, and src/app/share.ts) */

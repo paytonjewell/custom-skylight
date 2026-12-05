@@ -12,7 +12,9 @@ const localDay = (day: string) =>
 /** People named in a title, as whole words ("Jacob dentist", "John & Mary dinner", "Jacob's game") */
 function namesIn(title: string, people: Person[]): string[] {
   const words = new Set(title.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []);
-  return people.filter((p) => words.has(p.name.toLowerCase())).map((p) => p.id);
+  return people
+    .filter((p) => words.has(p.name.toLowerCase()) || (p.calendarName && words.has(p.calendarName.toLowerCase())))
+    .map((p) => p.id);
 }
 
 /**

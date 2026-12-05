@@ -1,7 +1,7 @@
 // Keeps one kind of data (lists, groceries…) in step with the Worker: loads it at start, then every
 // few minutes and whenever the page becomes visible, so a change made on a phone reaches the frame.
 //
-// Changes show at once (src/data/actions.ts changes the local copy) and are saved in the background,
+// Changes show at once in the store and are saved in the background,
 // one at a time and in order, so "add an item, then check it off" can't reach the server the wrong
 // way round. If a save fails, the data is reloaded from the server.
 //
@@ -62,22 +62,22 @@ export function createSync<T>({
   /** The data last applied, as JSON: a refresh that brings back the same thing changes nothing */
   let last = '';
   let running: Promise<void> | null = null;
-  let retry = 0;
+  let refreshPending = false;
+  let retry: ReturnType<typeof setTimeout> | undefined;
 
-  async function load1(): Promise<void> {
+  async function loadCurrent(): Promise<void> {
     const v = version;
     try {
       const data = await load();
       // Overtaken by a local change: try again once it has settled
       if (v !== version || waiting || busy()) {
-        clearTimeout(retry);
-        retry = window.setTimeout(refresh, 2000);
+        refreshPending = true;
         return;
       }
       const json = JSON.stringify(data);
       if (json !== last) {
-        last = json;
         apply(data);
+        last = json;
         if (keptKey) store(keptKey, json);
       }
       status.set('ready');
@@ -86,10 +86,26 @@ export function createSync<T>({
     }
   }
 
-  /** Load from the server now (joining a load already under way) */
+  /** Join an active load, or request one once local writes are settled. */
   function refresh(): Promise<void> {
-    running ??= load1().finally(() => {
+    if (waiting || busy()) {
+      refreshPending = true;
+      // Debounced edits can be dropped without ever starting a write.
+      if (!waiting && retry === undefined) {
+        retry = setTimeout(() => {
+          retry = undefined;
+          void refresh();
+        }, 2000);
+      }
+      return Promise.resolve();
+    }
+    if (running) return running;
+    clearTimeout(retry);
+    retry = undefined;
+    refreshPending = false;
+    running = loadCurrent().finally(() => {
       running = null;
+      if (refreshPending && !waiting) void refresh();
     });
     return running;
   }
@@ -103,29 +119,31 @@ export function createSync<T>({
       version++;
       // Whatever the server has now differs from what was last loaded
       last = '';
+      if (waiting) return;
+      if (failed) {
+        failed = false;
+        toast(failMessage, { icon: 'x' });
+        refreshPending = true;
+      }
+      if (refreshPending && !running) void refresh();
     };
   }
 
   /** Save a change to the server after any earlier ones */
-  function save(run: () => Promise<unknown>): void {
+  function save(run: () => Promise<unknown>, { refreshAfter = false } = {}): void {
     const settle = hold();
     queue = queue
       .then(run)
       .then(
-        () => {},
+        () => {
+          if (refreshAfter) refreshPending = true;
+        },
         (e) => {
           console.warn(failMessage, e);
           failed = true;
         },
       )
-      .finally(() => {
-        settle();
-        if (waiting || !failed) return;
-        // Something didn't save: say so once, and show what the server actually has
-        failed = false;
-        toast(failMessage, { icon: 'x' });
-        void refresh();
-      });
+      .finally(settle);
   }
 
   /** A request sent outside the queue (it reports its own errors): refreshes wait for it */
@@ -151,12 +169,21 @@ export function createSync<T>({
         /* a damaged copy: wait for the server */
       }
     }
-    void refresh();
-    setInterval(refresh, refreshMs);
+    const poll = () => setInterval(refresh, refreshMs);
+    let timer: ReturnType<typeof setInterval> | undefined;
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible') void refresh();
-      else onHide?.();
+      clearInterval(timer);
+      if (document.visibilityState === 'visible') {
+        void refresh();
+        timer = poll();
+      } else {
+        onHide?.();
+      }
     });
+    if (document.visibilityState === 'visible') {
+      void refresh();
+      timer = poll();
+    }
     if (onHide) addEventListener('pagehide', onHide);
   }
 

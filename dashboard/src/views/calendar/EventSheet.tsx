@@ -4,7 +4,7 @@ import { evLabel, isFamily, leaveBy, person } from '../../data/select';
 import { fmt } from '../../lib/fmt';
 import { useNow } from '../../lib/clock';
 import { closeSheet, openSheet, toast } from '../../app/ui';
-import { setTaskDone } from '../../data/actions';
+import { setTaskDone } from '../../data/taskListActions';
 import { openEditEventSheet, removeEvent } from './AddEventSheet';
 import { Icon } from '../../ui/Icon';
 import { Avatar, eventStyle, toneStyle } from '../../ui/people';

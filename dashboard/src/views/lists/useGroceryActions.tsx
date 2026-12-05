@@ -1,7 +1,7 @@
 // Adding and checking off groceries, as the grocery list and Home's groceries card both do it: a
 // toast says what happened (and if it's already in the kitchen), and a checked item stays ticked a
 // moment so a second tap, or Undo, can take it back.
-import { addGrocery, setGroceryDone } from '../../data/actions';
+import { addGrocery, setGroceryDone } from '../../data/groceryActions';
 import { haveNote } from '../../data/kitchen';
 import { useData } from '../../data/store';
 import type { Grocery } from '../../data/types';

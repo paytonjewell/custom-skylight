@@ -40,7 +40,7 @@ const SAMPLE_FAMILY: Person[] = [
  * off the task screens (calendar only); "calendar": false makes a tasks-only profile, such as a
  * project's to-do list, that isn't on the calendar or part of "everyone".
  */
-export function family(env: Env): Person[] {
+export function configuredFamily(env: Env): Person[] {
   if (!env.FAMILY) return SAMPLE_FAMILY;
   try {
     const list = JSON.parse(env.FAMILY) as Partial<Person>[];
@@ -67,8 +67,33 @@ export function family(env: Env): Person[] {
   }
 }
 
+/** Apply dashboard settings to matching profiles, keeping their configured IDs and order. */
+export async function family(env: Env): Promise<Person[]> {
+  const people = configuredFamily(env);
+  const { results } = await env.DB.prepare('SELECT id, name, tone, tasks, calendar FROM profile_settings').all<{
+    id: string;
+    name: string;
+    tone: number;
+    tasks: number;
+    calendar: number;
+  }>();
+  const settings = new Map(results.map((row) => [row.id, row]));
+  return people.map((person) => {
+    const row = settings.get(person.id);
+    if (!row) return person;
+    return {
+      ...person,
+      name: row.name,
+      tone: row.tone,
+      tasks: row.tasks ? undefined : false,
+      calendar: row.calendar ? undefined : false,
+      ...(row.name !== person.name ? { calendarName: person.name } : {}),
+    };
+  });
+}
+
 /** GET /api/family */
-export const getFamily = (env: Env): Response => json(family(env));
+export const getFamily = async (env: Env): Promise<Response> => json(await family(env));
 
 /**
  * LOCAL_NEWS: a JSON list of the Local topic's sources. Each is a feed ({"source":"WPR","url":"https://…"})

@@ -4,7 +4,7 @@ import { sha256, sha256Hex } from './hash';
 import { bad, done, readJson } from './http';
 import { signInPage } from './signin-page';
 
-const COOKIE = 'hq_device';
+export const DEVICE_COOKIE = 'hq_device';
 const MAX_AGE = 400 * 24 * 3600; // Chrome's cap on cookie lifetime; renewed while the device is in use
 const RENEW_AFTER = 24 * 3600 * 1000; // refresh last_seen and the cookie at most daily
 const MIN_PIN = 6;
@@ -25,30 +25,34 @@ export interface Device {
   name: string;
 }
 
-// Signed-in devices, remembered briefly per Worker instance so every asset request doesn't hit D1.
-// A deleted device keeps working for at most this long.
+// Only bundled assets can use a cached session. The app shell, APIs and private media check D1
+// so revoked devices can't make new requests for household data at another Cloudflare location.
 const CACHE_MS = 60 * 1000;
 const cache = new Map<string, { device: Device; lastSeen: number; until: number }>();
 
 function readCookie(req: Request): string | null {
-  const m = (req.headers.get('Cookie') ?? '').match(new RegExp(`(?:^|;\\s*)${COOKIE}=([A-Za-z0-9_-]{20,})`));
+  const m = (req.headers.get('Cookie') ?? '').match(new RegExp(`(?:^|;\\s*)${DEVICE_COOKIE}=([A-Za-z0-9_-]{20,})`));
   return m ? m[1] : null;
 }
 
 function cookieHeader(req: Request, token: string, maxAge = MAX_AGE): string {
   // Secure only over HTTPS, so signing in also works on the dev server from another device on the LAN
   const secure = new URL(req.url).protocol === 'https:' ? '; Secure' : '';
-  return `${COOKIE}=${token}; Path=/; Max-Age=${maxAge}; HttpOnly; SameSite=Lax${secure}`;
+  return `${DEVICE_COOKIE}=${token}; Path=/; Max-Age=${maxAge}; HttpOnly; SameSite=Lax${secure}`;
 }
 
 /** The signed-in device for this request, plus a refreshed cookie when it's due */
-export async function authenticate(req: Request, env: Env): Promise<{ device: Device; setCookie?: string } | null> {
+export async function authenticate(
+  req: Request,
+  env: Env,
+  bundledAsset: boolean,
+): Promise<{ device: Device; setCookie?: string } | null> {
   const token = readCookie(req);
   if (!token) return null;
   const hash = await sha256Hex(token);
   const now = Date.now();
 
-  let hit = cache.get(hash);
+  let hit = bundledAsset ? cache.get(hash) : undefined;
   if (!hit || hit.until < now) {
     const row = await env.DB.prepare('SELECT id, name, last_seen FROM devices WHERE token_hash = ?')
       .bind(hash)
@@ -118,36 +122,51 @@ export async function signIn(req: Request, env: Env): Promise<Response> {
   return new Response(null, { status: 303, headers: { Location: '/', 'Set-Cookie': cookieHeader(req, token) } });
 }
 
+export async function forgetDevice(env: Env, id: string): Promise<void> {
+  await env.DB.batch([
+    env.DB.prepare('DELETE FROM push_sent WHERE endpoint IN (SELECT endpoint FROM push_subs WHERE device_id = ?)').bind(
+      id,
+    ),
+    env.DB.prepare('DELETE FROM push_subs WHERE device_id = ?').bind(id),
+    env.DB.prepare('DELETE FROM devices WHERE id = ?').bind(id),
+  ]);
+  for (const [k, v] of cache) if (v.device.id === id) cache.delete(k);
+}
+
 /** POST /api/signout: forget this device */
 export async function signOut(req: Request, env: Env, device: Device): Promise<Response> {
-  await env.DB.prepare('DELETE FROM devices WHERE id = ?').bind(device.id).run();
-  for (const [k, v] of cache) if (v.device.id === device.id) cache.delete(k);
+  await forgetDevice(env, device.id);
   return new Response(null, { status: 204, headers: { 'Set-Cookie': cookieHeader(req, '', 0) } });
 }
 
-// Unlocking Leo mode on the frame (src/app/LeoMode.tsx) asks for the PIN again. Wrong tries are counted
-// per device, apart from sign-in's limits, so a toddler pressing digits can't lock new devices out of
-// signing in. Kept per Worker instance: this is a signed-in device, so a lighter limit is enough.
+// Frame unlock and Admin share a limit per registered device, apart from the sign-in limits.
 const UNLOCK = { max: 5, ms: 60 * 1000 };
-const unlockFails = new Map<string, number[]>();
 
 /**
  * POST /api/pin { pin }: whether this is the dashboard's PIN. 204 when it is; 403 when it isn't (not
  * 401, which would make the app reload into the sign-in page); 429 after too many wrong tries.
  */
-export async function checkPin(req: Request, env: Env, device: Device): Promise<Response> {
+export async function checkPin(req: Request, env: Env, device: Device, adminForMs = 0): Promise<Response> {
+  const now = Date.now();
+  const since = now - UNLOCK.ms;
+  const attempt = await env.DB.prepare(
+    `UPDATE devices
+     SET pin_attempts = CASE WHEN pin_window <= ?1 THEN 1 ELSE pin_attempts + 1 END,
+         pin_window = CASE WHEN pin_window <= ?1 THEN ?2 ELSE pin_window END
+     WHERE id = ?3 AND (pin_window <= ?1 OR pin_attempts < ?4)`,
+  )
+    .bind(since, now, device.id, UNLOCK.max)
+    .run();
+  if (!attempt.meta.changes) return bad('Too many wrong PINs. Wait a minute and try again.', 429);
+
   const body = await readJson<{ pin?: unknown }>(req);
   const pin = typeof body?.pin === 'string' ? body.pin : '';
   const secret = env.DASHBOARD_PIN ?? '';
-  const now = Date.now();
-  const recent = (unlockFails.get(device.id) ?? []).filter((t) => now - t < UNLOCK.ms);
-  if (recent.length >= UNLOCK.max) return bad('Too many wrong PINs. Wait a minute and try again.', 429);
   // Constant time, as at sign-in
   const ok = secret.length >= MIN_PIN && crypto.subtle.timingSafeEqual(await sha256(pin), await sha256(secret));
-  if (!ok) {
-    unlockFails.set(device.id, [...recent, now]);
-    return bad('That PIN isn’t right.', 403);
-  }
-  unlockFails.delete(device.id);
+  if (!ok) return bad('That PIN isn’t right.', 403);
+  await env.DB.prepare('UPDATE devices SET pin_attempts = 0, admin_until = COALESCE(?, admin_until) WHERE id = ?')
+    .bind(adminForMs ? now + adminForMs : null, device.id)
+    .run();
   return done();
 }

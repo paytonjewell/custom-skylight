@@ -13,6 +13,7 @@ const sync = createSync({
   failMessage: 'Couldn’t save a Christmas change',
   keep: 'christmas.last',
   valid: (c) => Array.isArray(c?.gifts) && Array.isArray(c.people),
+  refreshMs: 30 * 60 * 1000,
 });
 const save = sync.save;
 export const useChristmasStatus = sync.useStatus;

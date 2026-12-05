@@ -77,8 +77,7 @@
     overflow-x: hidden;
   }
 }
-.view.isActive { content-visibility: visible; }
-.view.isActive { z-index: 1; }
+.view.isActive { content-visibility: visible; z-index: 1; }
 .bleed { padding: 0; }
 :global(#view-calendar) { padding-top: 14px; }
 /* Phone: these two scroll inside themselves (the hour grid, the photo grid) */

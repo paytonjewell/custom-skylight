@@ -8,7 +8,7 @@
 // Also here: fetching a picture from a link for a recipe (imageFromLink), the same careful way.
 import { decodeHTMLStrict } from 'entities';
 import type { ImportedRecipe } from '../src/data/types';
-import { json, readJson } from './http';
+import { json, readJson, readUpTo } from './http';
 import { NotPublic, fetchPublic, isPublicUrl } from './outbound';
 
 const UA = 'WhiteLotusHQ/1.0 (family dashboard; imports a recipe someone shared)';
@@ -134,38 +134,6 @@ export function toImported(r: Record<string, Json>, source: string): ImportedRec
     tags: readTags(r, minutes),
     source,
   };
-}
-
-/**
- * A response body, up to `max` bytes; `cut` if there was more, which isn't read (a page's recipe is
- * near the top; a cut-off picture is no use).
- */
-async function readUpTo(res: Response, max: number): Promise<{ bytes: Uint8Array; cut: boolean }> {
-  const reader = res.body?.getReader();
-  if (!reader) return { bytes: new Uint8Array(), cut: false };
-  const chunks: Uint8Array[] = [];
-  let size = 0;
-  let cut = false;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    if (size + value.length > max) {
-      chunks.push(value.subarray(0, max - size));
-      size = max;
-      cut = true;
-      await reader.cancel();
-      break;
-    }
-    chunks.push(value);
-    size += value.length;
-  }
-  const bytes = new Uint8Array(size);
-  let at = 0;
-  for (const c of chunks) {
-    bytes.set(c, at);
-    at += c.length;
-  }
-  return { bytes, cut };
 }
 
 /** A page's HTML, up to MAX_BYTES */

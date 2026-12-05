@@ -4,8 +4,8 @@ import { Icon } from '../ui/Icon';
 import { useSwipeAway } from '../ui/useSwipeAway';
 import { PhotoFrame } from '../views/PhotoFrame';
 import { useSwipeNav, type SlideshowHandle } from '../views/Slideshow';
-import { closeSheet, dismissToast, setMode, useUI, type ToastSpec } from './ui';
-import { isPhone } from './layout';
+import { closeSheet, dismissToast, setMode, ui, useUI, type ToastSpec } from './ui';
+import { useLayout } from './layout';
 import css from './Overlays.module.css';
 
 export function SheetHost() {
@@ -49,22 +49,24 @@ function useDragToClose(
   scrim: RefObject<HTMLDivElement | null>,
   id: number | undefined,
 ) {
-  // biome-ignore lint/correctness/useExhaustiveDependencies: a new sheet (id) gets its own listeners
+  const phone = useLayout() === 'phone';
   useEffect(() => {
     const el = box.current;
-    if (!el || !isPhone()) return;
+    const backdrop = scrim.current;
+    if (!el || !backdrop || id === undefined || !phone) return;
     let x0 = 0,
       y0 = 0,
       t0 = 0,
       dy = 0,
       armed = false,
       dragging = false;
+    let closeTimer: ReturnType<typeof setTimeout> | undefined;
     const place = (d: number) => {
       el.style.transform = d ? `translateY(${d}px)` : '';
-      if (scrim.current) scrim.current.style.opacity = d ? String(Math.max(0, 1 - d / el.offsetHeight)) : '';
+      backdrop.style.opacity = d ? String(Math.max(0, 1 - d / el.offsetHeight)) : '';
     };
     const start = (e: TouchEvent) => {
-      if (e.touches.length !== 1) return;
+      if (closeTimer !== undefined || e.touches.length !== 1) return;
       const t = e.touches[0];
       x0 = t.clientX;
       y0 = t.clientY;
@@ -94,36 +96,39 @@ function useDragToClose(
       dy = Math.max(0, d);
       place(dy);
     };
-    const end = () => {
+    const finish = (commit: boolean) => {
       armed = false;
       if (!dragging) return;
       dragging = false;
       const speed = dy / Math.max(1, Date.now() - t0); // px per ms
       el.style.transition = 'transform .2s ease-out';
-      if (scrim.current) scrim.current.style.transition = 'opacity .2s';
-      if (dy > 140 || (speed > 0.5 && dy > 40)) {
+      backdrop.style.transition = 'opacity .2s';
+      if (commit && (dy > 140 || (speed > 0.5 && dy > 40))) {
         el.style.transform = 'translateY(100%)';
-        if (scrim.current) scrim.current.style.opacity = '0';
-        setTimeout(closeSheet, 190);
+        backdrop.style.opacity = '0';
+        closeTimer = setTimeout(() => {
+          if (ui.get().sheet?.id === id) closeSheet();
+        }, 190);
       } else {
         place(0);
       }
     };
+    const end = () => finish(true);
+    const cancel = () => finish(false);
     el.addEventListener('touchstart', start, { passive: true });
     el.addEventListener('touchmove', move, { passive: false });
     el.addEventListener('touchend', end);
-    el.addEventListener('touchcancel', end);
+    el.addEventListener('touchcancel', cancel);
     return () => {
+      clearTimeout(closeTimer);
       el.removeEventListener('touchstart', start);
       el.removeEventListener('touchmove', move);
       el.removeEventListener('touchend', end);
-      el.removeEventListener('touchcancel', end);
-      if (scrim.current) {
-        scrim.current.style.opacity = '';
-        scrim.current.style.transition = '';
-      }
+      el.removeEventListener('touchcancel', cancel);
+      el.style.transform = el.style.transition = el.style.animation = '';
+      backdrop.style.opacity = backdrop.style.transition = '';
     };
-  }, [box, scrim, id]);
+  }, [box, scrim, id, phone]);
 }
 
 /** One toast at a time, optionally with Undo. Swipe it sideways or down to put it away early. */

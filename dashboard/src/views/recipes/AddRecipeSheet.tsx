@@ -34,19 +34,6 @@ const MINUTES = [15, 30, 45, 60, 90];
 type Kind = 'needed' | 'pantry' | 'optional';
 const NEXT: Record<Kind, Kind> = { needed: 'pantry', pantry: 'optional', optional: 'needed' };
 
-/**
- * A recipe link shared to the app (public/sw.js sends it here as ?recipe=…): open Kitchen with the New
- * recipe form importing it. Called once at start (src/app/App.tsx).
- */
-export function checkSharedRecipe(): void {
-  const q = new URLSearchParams(location.search);
-  const link = q.get('recipe');
-  if (!link) return;
-  q.delete('recipe');
-  history.replaceState(null, '', location.pathname + (q.size ? '?' + q : '') + '#kitchen');
-  openSharedRecipe(link);
-}
-
 /** A link shared to the app (a recipe page from the browser): Kitchen, with New recipe importing it */
 export function openSharedRecipe(link: string): void {
   openKitchen('recipes');

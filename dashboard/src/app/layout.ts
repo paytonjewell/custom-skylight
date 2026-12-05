@@ -35,7 +35,7 @@ const FRAME_PREVIEW = import.meta.env.DEV && !new URLSearchParams(location.searc
 export function viewportSize(): { w: number; h: number } {
   if (FRAME_PREVIEW) return FRAME_VIEWPORT;
   // The visible area, not innerWidth/innerHeight: those follow the layout viewport, which grows to
-  // fit content that overflows it (see useStageFit in App.tsx)
+  // fit content that overflows it (see useFrameStage.ts)
   return { w: document.documentElement.clientWidth, h: document.documentElement.clientHeight };
 }
 

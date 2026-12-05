@@ -1,9 +1,10 @@
 // White Lotus HQ Worker: PIN gate in front of everything, the photo, list, grocery, task and news APIs, and the app's
 // static files.
-import { authenticate, checkPin, signIn, signOut, type Device } from './auth';
+import { authenticate, checkPin, DEVICE_COOKIE, signIn, signOut, type Device } from './auth';
+import { adminRoute } from './admin';
 import { signInPage } from './signin-page';
 import { privacyPage } from './privacy-page';
-import { getNews, refreshNews } from './news/news';
+import { getNews, pruneRemovedFeeds, refreshNews } from './news/news';
 import {
   addGrocery,
   clearGroceries,
@@ -90,21 +91,23 @@ export default {
   // Cron trigger (wrangler.jsonc): send task reminders to phones, and keep the news fresh even when
   // no screen is asking
   async scheduled(controller, env, ctx) {
-    // Runs every minute (so reminders are on time); news only every 5
+    // Run reminders every minute. Give news the minutes between other jobs so each run
+    // only downloads and parses one feed, without sharing CPU with weather or calendar sync.
     const at = new Date(controller.scheduledTime);
     const minute = at.getUTCMinutes();
-    if (minute % 5 === 0) ctx.waitUntil(refreshNews(env));
-    // Weather every 15 minutes (worker/weather.ts)
-    if (minute % 15 === 2) ctx.waitUntil(refreshWeather(env).catch((e) => console.error('Weather', e)));
-    // Google Calendar: events every 15 minutes even with no screen open; the calendar list hourly
-    if (minute % 15 === 7)
-      ctx.waitUntil(syncCalendars(env, 10 * 60 * 1000).catch((e) => console.error('Calendar sync', e)));
-    if (minute === 3) ctx.waitUntil(refreshCalendarLists(env).catch((e) => console.error('Calendar lists', e)));
     ctx.waitUntil(sendReminders(env, at).catch((e) => console.error('Reminders', e)));
-    // Once a day, at a quiet hour (04:00 UTC is late evening to early morning across the US), tidy up
-    if (minute === 0 && at.getUTCHours() === 4) {
+    if (minute % 15 === 2) {
+      ctx.waitUntil(refreshWeather(env).catch((e) => console.error('Weather', e)));
+    } else if (minute % 15 === 7) {
+      ctx.waitUntil(syncCalendars(env, 10 * 60 * 1000).catch((e) => console.error('Calendar sync', e)));
+    } else if (minute === 3) {
+      ctx.waitUntil(refreshCalendarLists(env).catch((e) => console.error('Calendar lists', e)));
+    } else if (minute === 0 && at.getUTCHours() === 4) {
       ctx.waitUntil(prunePushSent(env, at).catch((e) => console.error('Prune reminders', e)));
       ctx.waitUntil(clearPurchased(env, at.getTime()).catch((e) => console.error('Clear groceries', e)));
+      ctx.waitUntil(pruneRemovedFeeds(env).catch((e) => console.error('Prune news feeds', e)));
+    } else {
+      ctx.waitUntil(refreshNews(env).catch((e) => console.error('News refresh failed', e)));
     }
   },
 } satisfies ExportedHandler<Env>;
@@ -137,7 +140,7 @@ async function handle(req: Request, env: Env, ctx: ExecutionContext, path: strin
   )
     return json({ error: 'Cross-origin request' }, 403);
 
-  const auth = await authenticate(req, env);
+  const auth = await authenticate(req, env, path.startsWith('/assets/'));
   // Signed out: data requests get a 401 (the app reloads into the sign-in page); everything else
   // gets the sign-in page itself
   if (!auth) return isData ? json({ error: 'Signed out' }, 401) : signInPage(req);
@@ -145,7 +148,8 @@ async function handle(req: Request, env: Env, ctx: ExecutionContext, path: strin
   let res =
     (await route(req, env, ctx, path, auth.device)) ??
     (isData ? json({ error: 'Not found' }, 404) : await env.ASSETS.fetch(req));
-  if (!auth.setCookie) return res;
+  if (!auth.setCookie || res.headers.getSetCookie().some((cookie) => cookie.startsWith(DEVICE_COOKIE + '=')))
+    return res;
   res = new Response(res.body, res); // asset responses have immutable headers
   res.headers.append('Set-Cookie', auth.setCookie);
   return res;
@@ -159,6 +163,7 @@ async function route(
   device: Device,
 ): Promise<Response | null> {
   const m = req.method;
+  if (path === '/api/admin' || path.startsWith('/api/admin/')) return adminRoute(req, env, path, device);
   if (path === '/api/news' && m === 'GET') return getNews(env, ctx);
   if (path === '/api/weather' && m === 'GET') return getWeather(env, ctx);
   if (path === '/api/family' && m === 'GET') return getFamily(env);

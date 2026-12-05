@@ -12,7 +12,7 @@ import { createContext, useContext, type CSSProperties, type ReactNode } from 'r
 import type { CalEvent, Data, EventRecord } from '../../data/types';
 import { useData } from '../../data/store';
 import { recordOf } from '../../data/calendar';
-import { editCalEvent } from '../../data/actions';
+import { editCalEvent } from '../../data/calendarActions';
 import { evLabel, type EventColorData } from '../../data/select';
 import { addDays, dayStart, sameDay } from '../../lib/dates';
 import { fmt } from '../../lib/fmt';

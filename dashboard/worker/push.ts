@@ -120,15 +120,19 @@ export async function savePush(req: Request, env: Env, device: Device): Promise<
   if (!validTz(b?.tz)) return bad('Bad time zone');
   const count = await env.DB.prepare('SELECT COUNT(*) AS n FROM push_subs').first<number>('n');
   if ((count ?? 0) >= MAX_SUBS) return bad('Too many phones');
-  await env.DB.batch([
+  const [saved] = await env.DB.batch([
     env.DB.prepare(
-      `INSERT INTO push_subs (endpoint, kind, device_id, person, p256dh, auth, tz, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+      `INSERT INTO push_subs (endpoint, kind, device_id, person, p256dh, auth, tz, created_at)
+       SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8 FROM devices WHERE id = ?3
        ON CONFLICT (endpoint) DO UPDATE SET kind = excluded.kind, device_id = excluded.device_id,
          person = excluded.person, p256dh = excluded.p256dh, auth = excluded.auth, tz = excluded.tz`,
     ).bind(endpoint, app ? 'app' : 'web', device.id, person, p256dh, auth, b!.tz, new Date().toISOString()),
-    env.DB.prepare("INSERT OR REPLACE INTO config (key, value) VALUES ('origin', ?)").bind(new URL(req.url).origin),
+    env.DB.prepare("INSERT OR REPLACE INTO config (key, value) SELECT 'origin', ? FROM devices WHERE id = ?").bind(
+      new URL(req.url).origin,
+      device.id,
+    ),
   ]);
-  return json({ ok: true });
+  return saved.meta.changes ? json({ ok: true }) : bad('Signed out', 401);
 }
 
 /** DELETE /api/push ({ endpoint }): turn reminders off for this phone */
@@ -258,9 +262,10 @@ export async function sendReminders(env: Env, at = new Date()): Promise<void> {
     for (const { task: t, day } of dueReminders(tasks, done, s.person, s.tz, at, changes)) {
       // Claim it first, so overlapping cron runs don't both send
       const { meta } = await env.DB.prepare(
-        'INSERT OR IGNORE INTO push_sent (task_id, day, endpoint, sent_at) VALUES (?, ?, ?, ?)',
+        `INSERT OR IGNORE INTO push_sent (task_id, day, endpoint, sent_at)
+         SELECT ?1, ?2, ?3, ?4 FROM push_subs WHERE endpoint = ?3 AND device_id = ?5`,
       )
-        .bind(t.id, day, s.endpoint, new Date().toISOString())
+        .bind(t.id, day, s.endpoint, new Date().toISOString(), s.device_id)
         .run();
       if (!meta.changes) continue;
       const list = t.listId ? lists.get(t.listId) : undefined;

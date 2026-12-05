@@ -20,12 +20,12 @@ import { useNow } from '../../lib/clock';
 import { dayName, fmtDateShort } from '../../lib/days';
 import { fmt } from '../../lib/fmt';
 import { dayDiff, dayOf } from '../../lib/repeat';
-import { SCREENS } from '../../app/screens';
+import { NAV_VIEWS, SCREENS } from '../../app/screens';
 import { openTimers } from '../timers/Timers';
 import { openThemeSheet } from '../../app/ThemeSheet';
 import { isPhone } from '../../app/layout';
 import { setLock } from '../../app/lock';
-import { VIEWS, closeSheet, go, openSheet } from '../../app/ui';
+import { closeSheet, go, openSheet } from '../../app/ui';
 import { EmptyNote } from '../../ui/EmptyNote';
 import { Icon } from '../../ui/Icon';
 import type { IconName } from '../../ui/icons';
@@ -37,7 +37,7 @@ import { openStory } from '../News';
 import { PLACE_EMOJI, openInventoryItem } from '../recipes/Inventory';
 import { openKitchen } from '../recipes/kitchenTab';
 import { RecipeArt } from '../recipes/RecipeArt';
-import { openRecipe } from '../recipes/RecipeSheet';
+import { openRecipe } from '../recipes/openSheets';
 import { whenText } from '../tasks/AllTasks';
 import { openPersonTasks } from '../tasks/PersonTasksSheet';
 import { openTaskSheet } from '../tasks/TaskSheet';
@@ -81,7 +81,7 @@ const possessive = (name: string) => name + (name.endsWith('s') ? '’' : '’s'
 
 function placesFor(data: Pick<Data, 'family' | 'people' | 'weather'>): Place[] {
   return [
-    ...VIEWS.map((v) => ({
+    ...NAV_VIEWS.map((v) => ({
       ...SCREENS[v],
       screen: true,
       run: () => {
@@ -112,6 +112,11 @@ function placesFor(data: Pick<Data, 'family' | 'people' | 'weather'>): Place[] {
       ? [{ label: 'Weather', icon: 'partly', words: 'forecast temperature rain', run: openWeatherSheet } as const]
       : []),
     { label: 'Calendar settings', icon: 'settings', words: 'google account', run: openCalendarSettings },
+    {
+      ...SCREENS.admin,
+      words: 'settings devices forget sign out profiles family names colours colors',
+      run: () => go('admin'),
+    },
     { label: 'Theme', icon: 'palette', words: 'colour color dark pastel', run: openThemeSheet },
     { label: 'Timers', icon: 'timer', words: 'timer countdown alarm clock minutes kitchen', run: () => openTimers() },
     // The frame only, locked until the PIN (app/LockMode.tsx): photos to swipe through, or the pet

@@ -1,19 +1,17 @@
 // News: collects stories from the feeds into D1, and serves them to the News screen.
 //
-// Cost: a few feeds at a time. The cron trigger (wrangler.jsonc, every 5 minutes) refreshes up to
-// PER_RUN feeds that are due, so each feed is checked about hourly and each run stays far inside the
-// free plan's per-run CPU allowance. A check sends the feed's ETag / Last-Modified, so an unchanged feed
-// answers "304 Not Modified" without being downloaded or parsed. /api/news does the same as a
-// fallback when feeds are overdue (which is also how local dev, with no cron, stays current).
+// Refresh one feed per run to spread out parsing. A check sends the feed's ETag / Last-Modified so
+// an unchanged feed can return 304 without being downloaded or parsed. /api/news can refresh a feed
+// when the scheduler is inactive, including in local development.
 import type { NewsInfo, NewsStory } from '../../src/data/types';
-import { json } from '../http';
+import { json, readUpTo } from '../http';
 import { sha256, hex } from '../hash';
 import { TOPICS, feedsFor, type Feed } from './feeds';
 import { parseFeed, slim, type ParsedStory } from './parse';
 
 const EVERY_MS = 60 * 60 * 1000; // how often each feed is checked
 const RETRY_MS = 15 * 60 * 1000; // after a failed check, try again sooner
-const PER_RUN = 3; // feeds refreshed per run
+const MAX_FEED_BYTES = 512 * 1024;
 const PER_TOPIC = 30; // newest stories kept (and shown) per topic
 const DAY = 24 * 3600 * 1000;
 const KEEP_DAYS = 5; // default age limit (Feed.days)
@@ -42,19 +40,19 @@ interface FeedState {
 }
 
 /** Feeds whose check is due, longest-waiting first (never-checked ones first of all) */
-async function dueFeeds(env: Env, now: number): Promise<{ feed: Feed; state: FeedState | null }[]> {
+async function nextFeed(env: Env, feeds: Feed[], now: number) {
   const { results } = await env.DB.prepare(
     'SELECT url, checked_at, etag, last_modified FROM news_feeds',
   ).all<FeedState>();
   const byUrl = new Map(results.map((r) => [r.url, r]));
-  return feedsFor(env)
+  return feeds
     .map((feed) => ({ feed, state: byUrl.get(feed.url) ?? null }))
     .filter(({ state }) => !state || now - state.checked_at >= EVERY_MS)
-    .sort((a, b) => (a.state?.checked_at ?? 0) - (b.state?.checked_at ?? 0));
+    .sort((a, b) => (a.state?.checked_at ?? 0) - (b.state?.checked_at ?? 0))[0];
 }
 
 /** Check one feed; store new or changed stories. Returns how many stories it took. */
-async function refreshFeed(env: Env, feed: Feed, state: FeedState | null, now: number): Promise<number> {
+async function refreshFeed(env: Env, feed: Feed, state: FeedState | null, now: number, feeds: Feed[]): Promise<number> {
   // Left out (undefined): keep the stored ETag / Last-Modified. null: the site stopped sending one, so
   // forget it rather than keep sending a stale If-None-Match / If-Modified-Since.
   const setState = (s: {
@@ -101,7 +99,8 @@ async function refreshFeed(env: Env, feed: Feed, state: FeedState | null, now: n
   const keepFrom = now - (feed.days ?? KEEP_DAYS) * DAY;
   let stories: ParsedStory[];
   try {
-    stories = parseFeed(slim(await res.text(), limit + 10), feed);
+    const { bytes, cut } = await readUpTo(res, MAX_FEED_BYTES);
+    stories = parseFeed(slim(new TextDecoder().decode(bytes), limit + 10, cut), feed);
   } catch (e) {
     console.warn('News feed unreadable', feed.url, String(e));
     await setState({ checked_at: now - EVERY_MS + RETRY_MS, error: 'Unreadable: ' + String(e).slice(0, 180) });
@@ -114,9 +113,7 @@ async function refreshFeed(env: Env, feed: Feed, state: FeedState | null, now: n
     .filter(
       (s) =>
         !feed.google ||
-        !feedsFor(env).some(
-          (f) => !f.google && f.topic === feed.topic && f.source.toLowerCase() === s.source.toLowerCase(),
-        ),
+        !feeds.some((f) => !f.google && f.topic === feed.topic && f.source.toLowerCase() === s.source.toLowerCase()),
     )
     .sort((a, b) => b.published - a.published)
     .slice(0, limit);
@@ -174,32 +171,30 @@ async function refreshFeed(env: Env, feed: Feed, state: FeedState | null, now: n
   return stmts.length;
 }
 
-/** Refresh up to `max` due feeds. Also clears out stories from feeds no longer in the list. */
-export async function refreshNews(env: Env, max = PER_RUN): Promise<{ checked: number; stored: number }> {
+/** Refresh the oldest due feed. An overlapping run can only win the same claim once. */
+export async function refreshNews(env: Env): Promise<{ checked: number; stored: number }> {
   const now = Date.now();
-  const due = (await dueFeeds(env, now)).slice(0, max);
-  // Claim them first, so an overlapping run doesn't check the same feeds
-  if (due.length) {
-    const claim = env.DB.prepare(
-      'INSERT INTO news_feeds (url, checked_at) VALUES (?, ?) ON CONFLICT(url) DO UPDATE SET checked_at = excluded.checked_at',
-    );
-    await env.DB.batch(due.map(({ feed }) => claim.bind(feed.url, now)));
-  }
-  let stored = 0;
-  for (const { feed, state } of due) stored += await refreshFeed(env, feed, state, now);
+  const feeds = feedsFor(env);
+  const next = await nextFeed(env, feeds, now);
+  if (!next) return { checked: 0, stored: 0 };
+  const { feed, state } = next;
+  const { meta } = await env.DB.prepare(
+    `INSERT INTO news_feeds (url, checked_at) VALUES (?, ?)
+     ON CONFLICT(url) DO UPDATE SET checked_at = excluded.checked_at WHERE news_feeds.checked_at <= ?`,
+  )
+    .bind(feed.url, now, now - EVERY_MS)
+    .run();
+  if (!meta.changes) return { checked: 0, stored: 0 };
+  return { checked: 1, stored: await refreshFeed(env, feed, state, now, feeds) };
+}
 
-  // Stories from feeds no longer in the list. Each pass reads both tables in full, and the list only
-  // changes with a deploy or a setting, so only on runs that checked a feed (a new feed is checked at
-  // once; otherwise every few minutes, as feeds come due hourly). The list goes in as one JSON
-  // parameter: D1 allows at most 100 bound parameters per query, and LOCAL_NEWS can make the list any
-  // length.
-  if (!due.length) return { checked: 0, stored };
+/** Daily maintenance for feeds removed from configuration. */
+export async function pruneRemovedFeeds(env: Env): Promise<void> {
   const urls = JSON.stringify(feedsFor(env).map((f) => f.url));
   await env.DB.batch([
     env.DB.prepare('DELETE FROM news WHERE feed NOT IN (SELECT value FROM json_each(?))').bind(urls),
     env.DB.prepare('DELETE FROM news_feeds WHERE url NOT IN (SELECT value FROM json_each(?))').bind(urls),
   ]);
-  return { checked: due.length, stored };
 }
 
 interface Row {
@@ -213,19 +208,31 @@ interface Row {
   published_at: string;
 }
 
+interface FeedStatus {
+  latest: number | null;
+  updated: number | null;
+}
+
 /** GET /api/news: { topics, updated, stories } — each topic's newest PER_TOPIC stories */
 export async function getNews(env: Env, ctx: ExecutionContext): Promise<Response> {
-  // Overdue feeds (no cron locally, or a missed run): refresh a few after answering
-  if ((await dueFeeds(env, Date.now())).length) {
+  // Use the topic index to read only the stories each topic can display.
+  const read = env.DB.prepare(
+    `SELECT id, topic, source, title, summary, link, image, published_at FROM news
+     WHERE topic = ? ORDER BY published_at DESC LIMIT ?`,
+  );
+  const [status, ...topics] = await env.DB.batch<Row | FeedStatus>([
+    env.DB.prepare(
+      'SELECT MAX(checked_at) AS latest, MAX(CASE WHEN error IS NULL THEN checked_at END) AS updated FROM news_feeds',
+    ),
+    ...TOPICS.map(([id]) => read.bind(id, PER_TOPIC)),
+  ]);
+  const { latest, updated } = status.results[0] as FeedStatus;
+  if (!latest || Date.now() - latest > RETRY_MS) {
     ctx.waitUntil(refreshNews(env).catch((e) => console.error('News refresh failed', e)));
   }
-  const { results } = await env.DB.prepare(
-    `SELECT id, topic, source, title, summary, link, image, published_at FROM (
-       SELECT *, ROW_NUMBER() OVER (PARTITION BY topic ORDER BY published_at DESC) AS n FROM news
-     ) WHERE n <= ? ORDER BY published_at DESC`,
-  )
-    .bind(PER_TOPIC)
-    .all<Row>();
+  const results = topics
+    .flatMap(({ results }) => results as Row[])
+    .sort((a, b) => b.published_at.localeCompare(a.published_at));
   // The same headline from two feeds in a topic (sister outlets, a site's overlapping feeds): once,
   // the newest copy
   const seen = new Set<string>();
@@ -252,8 +259,5 @@ export async function getNews(env: Env, ctx: ExecutionContext): Promise<Response
       img: r.image,
       published: r.published_at,
     }));
-  const last = await env.DB.prepare('SELECT MAX(checked_at) AS t FROM news_feeds WHERE error IS NULL').first<{
-    t: number | null;
-  }>();
-  return json<NewsInfo>({ topics: TOPICS, updated: new Date(last?.t ?? Date.now()).toISOString(), stories });
+  return json<NewsInfo>({ topics: TOPICS, updated: new Date(updated ?? Date.now()).toISOString(), stories });
 }

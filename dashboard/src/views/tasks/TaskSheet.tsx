@@ -16,7 +16,7 @@ import {
   restoreTask,
   setTaskChange,
   type TaskFields,
-} from '../../data/actions';
+} from '../../data/taskListActions';
 import { SLOTS, withChange } from '../../data/tasks';
 import { Segmented } from '../../ui/Segmented';
 import { dayOf, describeRepeat, shiftDay } from '../../lib/repeat';

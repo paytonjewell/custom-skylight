@@ -1,7 +1,7 @@
 // Habits: one card per habit with its streak, best streak, last-30-days rate and a heatmap of the
 // past year (about four months on phones), for the people shown. Done today can be ticked here too.
 import type { Data, Task, TaskDone } from '../../data/types';
-import { setTaskDone } from '../../data/actions';
+import { setTaskDone } from '../../data/taskListActions';
 import { doneByTask, dueItem } from '../../data/tasks';
 import { habitStats, type Cell } from '../../data/habits';
 import { person, laneName } from '../../data/select';

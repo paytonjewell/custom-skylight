@@ -1,5 +1,6 @@
 // Calls to the Worker API (worker/index.ts). Same origin, so the device cookie rides along.
 import type {
+  AdminInfo,
   Christmas,
   Gift,
   XmasPerson,
@@ -18,6 +19,7 @@ import type {
   NewsInfo,
   Person,
   Photo,
+  ProfileSettings,
   PushInfo,
   AppRelease,
   Recipe,
@@ -32,6 +34,7 @@ import type {
 
 /** The server already has this photo (same original file) */
 export class DuplicateError extends Error {}
+export class AdminLockedError extends Error {}
 
 async function call(path: string, init?: RequestInit): Promise<Response> {
   const res = await fetch(path, init);
@@ -41,6 +44,7 @@ async function call(path: string, init?: RequestInit): Promise<Response> {
     throw new Error('Signed out');
   }
   if (res.status === 409) throw new DuplicateError('Already added');
+  if (res.status === 423) throw new AdminLockedError('Enter the dashboard PIN to unlock Admin.');
   if (!res.ok) {
     const body = (await res.json().catch(() => null)) as { error?: string } | null;
     throw new Error(body?.error ?? `HTTP ${res.status}`);
@@ -59,6 +63,12 @@ const send = (method: string, path: string, body?: unknown) =>
 export const api = {
   /** Whether `pin` is the dashboard's PIN (unlocking Leo mode); throws with a message saying why not */
   checkPin: (pin: string) => send('POST', '/api/pin', { pin }),
+  admin: async (): Promise<AdminInfo> => (await call('/api/admin')).json(),
+  unlockAdmin: async (pin: string): Promise<AdminInfo> => (await send('POST', '/api/admin/unlock', { pin })).json(),
+  lockAdmin: () => send('POST', '/api/admin/lock'),
+  forgetDevice: (id: string) => send('DELETE', `/api/admin/devices/${encodeURIComponent(id)}`),
+  saveProfile: async (id: string, settings: ProfileSettings): Promise<Person[]> =>
+    (await send('PUT', `/api/admin/profiles/${encodeURIComponent(id)}`, settings)).json(),
   news: async (): Promise<NewsInfo> => (await call('/api/news')).json(),
   // Kitchen: recipes, the dinner plan and what's on hand (worker/kitchen.ts)
   kitchen: async (): Promise<KitchenInfo> => (await call('/api/kitchen')).json(),

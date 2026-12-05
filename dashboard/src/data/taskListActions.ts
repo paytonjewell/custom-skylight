@@ -1,0 +1,258 @@
+// Tasks and checklists share writes because a list item and its reminders can complete each other.
+import { now as clockNow } from '../lib/clock';
+import { insertAt, orderBy, patch } from '../lib/list';
+import { dayOf } from '../lib/repeat';
+import { api } from './api';
+import { dropTitle, saveList, saveTitleSoon } from './listSync';
+import { dataStore, newId } from './store';
+import { taskMoveEdits, type MoveEdit, type TaskDrop } from './taskMove';
+import { saveTask } from './taskSync';
+import type { Checklist, Data, ListItem, Task, TaskChange, TaskDone } from './types';
+
+const set = dataStore.set;
+
+// Each change updates the local copy at once, then is saved to the Worker in the background
+// (src/data/taskSync.ts), one at a time and in order.
+export type TaskFields = Omit<Task, 'id' | 'created'>;
+
+/** A new task */
+export function addTask(f: TaskFields): Task {
+  const task: Task = { ...f, id: newId(), created: new Date().toISOString() };
+  set((d) => ({ ...d, tasks: [...d.tasks, task] }));
+  saveTask(() => api.addTask(task));
+  return task;
+}
+/** Change some of a task's settings */
+export function editTask(id: string, p: Partial<TaskFields>): void {
+  set((d) => ({ ...d, tasks: patch<Task>(d.tasks, id, p) }));
+  saveTask(() => api.editTask(id, p));
+}
+/**
+ * Move a dragged task: to someone else, another part of the day, or a new place in its group
+ * (`shown`: what's showing in the group it was dropped on, in order). Returns what changed on the
+ * task itself (who or slot, for the toast) and an Undo that puts back what each moved task had,
+ * or null when the drop changed nothing.
+ */
+export function moveTaskTo(t: Task, drop: TaskDrop, shown: Task[]): { change: MoveEdit; undo: () => void } | null {
+  const edits = taskMoveEdits(t, drop, shown);
+  if (!edits.size) return null;
+  const tasks = dataStore.get().tasks;
+  const before = [...edits].map(([id, p]) => {
+    const y = tasks.find((z) => z.id === id)!;
+    const was: MoveEdit = {};
+    for (const k of Object.keys(p) as (keyof MoveEdit)[]) (was as Record<string, unknown>)[k] = y[k] ?? null;
+    return [id, was] as const;
+  });
+  for (const [id, p] of edits) editTask(id, p);
+  return {
+    change: { who: edits.get(t.id)?.who, slot: edits.get(t.id)?.slot },
+    undo: () => {
+      for (const [id, p] of before) editTask(id, p);
+    },
+  };
+}
+/** Delete a task and its history; returns both, so Undo can bring them back */
+export function deleteTask(id: string): { task: Task; done: TaskDone[]; changes: TaskChange[] } | null {
+  const d = dataStore.get();
+  const task = d.tasks.find((t) => t.id === id);
+  if (!task) return null;
+  const done = d.taskDone.filter((x) => x.task === id);
+  const changes = d.taskChanges.filter((x) => x.task === id);
+  set({
+    ...d,
+    tasks: d.tasks.filter((t) => t.id !== id),
+    taskDone: d.taskDone.filter((x) => x.task !== id),
+    taskChanges: d.taskChanges.filter((x) => x.task !== id),
+  });
+  saveTask(() => api.deleteTask(id));
+  return { task, done, changes };
+}
+/** Undo a delete: the task, when it was done, and its occurrences' own changes */
+export function restoreTask(task: Task, done: TaskDone[], changes: TaskChange[] = []): void {
+  set((d) => ({
+    ...d,
+    tasks: [...d.tasks.filter((t) => t.id !== task.id), task],
+    taskDone: [...d.taskDone, ...done],
+    taskChanges: [...d.taskChanges, ...changes],
+  }));
+  saveTask(() => api.addTask(task, done));
+  for (const { task: id, day, ...c } of changes) saveTask(() => api.setTaskChange(id, day, c));
+}
+
+export type OccurrenceChange = Omit<TaskChange, 'task' | 'day'>;
+/** One occurrence's own change as it stands (without its task and day), or null */
+function occurrenceChange(taskId: string, day: string): OccurrenceChange | null {
+  const c = dataStore.get().taskChanges.find((x) => x.task === taskId && x.day === day);
+  if (!c) return null;
+  const { task, day: _day, ...rest } = c;
+  return rest;
+}
+/** Give one occurrence of a repeating task its own change, replacing what it had; null: back to the usual */
+export function setTaskChange(taskId: string, day: string, c: OccurrenceChange | null): void {
+  const others = (d: Data) => d.taskChanges.filter((x) => !(x.task === taskId && x.day === day));
+  if (c && Object.keys(c).length) {
+    set((d) => ({ ...d, taskChanges: [...others(d), { ...c, task: taskId, day }] }));
+    saveTask(() => api.setTaskChange(taskId, day, c));
+  } else {
+    set((d) => ({ ...d, taskChanges: others(d) }));
+    saveTask(() => api.clearTaskChange(taskId, day));
+  }
+}
+/**
+ * Change one occurrence on its own (`day`: the due day it's for), on top of what it already had.
+ * Anything set back to the task's own value stops being a change. Returns its change before, for Undo.
+ */
+export function changeOccurrence(taskId: string, day: string, p: OccurrenceChange): OccurrenceChange | null {
+  const t = dataStore.get().tasks.find((x) => x.id === taskId);
+  const was = occurrenceChange(taskId, day);
+  if (!t) return was;
+  const next: OccurrenceChange = { ...was, ...p };
+  if (next.who === t.who) delete next.who;
+  if (next.slot === t.slot) delete next.slot;
+  if (next.time === t.time) delete next.time;
+  if (next.remind === t.remind) delete next.remind;
+  if (next.notify && next.notify.length === t.notify.length && next.notify.every((n) => t.notify.includes(n)))
+    delete next.notify;
+  if (!next.skip) delete next.skip;
+  if (!next.moveTo || next.moveTo === day) delete next.moveTo;
+  setTaskChange(taskId, day, next);
+  return was;
+}
+/** Check a task off for a due day (`by`: who did it, if known), or un-check it */
+export function setTaskDone(taskId: string, day: string, done: boolean, by: string | null = null): void {
+  writeTaskDone(taskId, day, done, by);
+  // A one-off reminder from a list item ticks (or unticks) that item too
+  const t = dataStore.get().tasks.find((x) => x.id === taskId);
+  if (t && !t.repeat && t.listId && t.listItemId) writeItemDone(t.listId, t.listItemId, done);
+}
+function writeTaskDone(taskId: string, day: string, done: boolean, by: string | null = null): void {
+  const others = (d: Data) => d.taskDone.filter((x) => !(x.task === taskId && x.day === day));
+  if (done) {
+    const row: TaskDone = { task: taskId, day, at: new Date().toISOString(), by };
+    set((d) => ({ ...d, taskDone: [...others(d), row] }));
+    saveTask(() => api.markDone(taskId, day, { at: row.at, by }));
+  } else {
+    set((d) => ({ ...d, taskDone: others(d) }));
+    saveTask(() => api.unmarkDone(taskId, day));
+  }
+}
+
+// Each change updates the local copy at once, then is saved to the Worker in the background
+// (src/data/listSync.ts), one at a time and in order.
+const patchList = (id: string, f: (l: Checklist) => Checklist) =>
+  set((d) => ({ ...d, lists: d.lists.map((l) => (l.id === id ? f(l) : l)) }));
+const findList = (id: string) => dataStore.get().lists.find((l) => l.id === id);
+const findItem = (listId: string, itemId: string) => findList(listId)?.items.find((item) => item.id === itemId);
+const listIds = () => dataStore.get().lists.map((l) => l.id);
+
+/** A new, empty list (it opens with its title ready to type) */
+export function addList(): Checklist {
+  const list: Checklist = { id: newId(), title: '', emoji: '📝', items: [] };
+  set((d) => ({ ...d, lists: [...d.lists, list] }));
+  saveList(() => api.addList({ id: list.id, title: list.title, emoji: list.emoji }));
+  return list;
+}
+/** Rename a list as it's typed; saved after a pause in typing */
+export function renameList(id: string, title: string): void {
+  patchList(id, (l) => ({ ...l, title }));
+  saveTitleSoon(id, title);
+}
+/** Change a list's emoji */
+export function setListEmoji(id: string, emoji: string): void {
+  patchList(id, (l) => ({ ...l, emoji }));
+  saveList(() => api.editList(id, { emoji }));
+}
+/** Save a new order for the lists (from dragging their cards; the grocery list always stays first) */
+export function reorderLists(ids: string[]): void {
+  set((d) => ({ ...d, lists: orderBy(d.lists, ids) }));
+  saveList(() => api.orderLists(ids));
+}
+
+/** Remove a list; returns it and where it was, so the change can be undone */
+export function deleteList(id: string): { list: Checklist; at: number } | null {
+  const lists = dataStore.get().lists;
+  const at = lists.findIndex((l) => l.id === id);
+  if (at < 0) return null;
+  set((d) => ({ ...d, lists: d.lists.filter((l) => l.id !== id) }));
+  dropTitle(id);
+  saveList(() => api.deleteList(id));
+  return { list: lists[at], at };
+}
+/** Undo a delete: the list comes back, with its items, where it was */
+export function restoreList(list: Checklist, at: number): void {
+  set((d) => ({ ...d, lists: insertAt(d.lists, list, at) }));
+  const order = listIds();
+  saveList(() => api.addList(list));
+  saveList(() => api.orderLists(order));
+}
+
+export function addListItem(listId: string, text: string, heading = false): ListItem {
+  const item: ListItem = { id: newId(), text: text.trim(), done: false, ...(heading ? { heading } : {}) };
+  patchList(listId, (l) => ({ ...l, items: [...l.items, item] }));
+  saveList(() => api.addItem(listId, item));
+  return item;
+}
+/** Change an item's (or heading's) text; blank text keeps the old */
+export function editListItem(listId: string, itemId: string, text: string): void {
+  const value = text.trim();
+  if (!value) return;
+  const old = findItem(listId, itemId)?.text;
+  patchList(listId, (l) => ({ ...l, items: patch(l.items, itemId, { text: value }) }));
+  saveList(() => api.editItem(listId, itemId, { text: value }));
+  // Reminders still named after the item follow its new text
+  for (const t of linkedTasks(listId, itemId)) if (t.title === old) editTask(t.id, { title: value });
+}
+export function toggleListItem(listId: string, itemId: string): void {
+  const item = findItem(listId, itemId);
+  if (!item) return;
+  const done = !item.done;
+  writeItemDone(listId, itemId, done);
+  // Its one-off reminders are done (or not) too
+  const d = dataStore.get();
+  for (const t of linkedTasks(listId, itemId).filter((x) => !x.repeat)) {
+    const rows = d.taskDone.filter((x) => x.task === t.id);
+    if (done && !rows.length) writeTaskDone(t.id, t.due ?? dayOf(clockNow()), true);
+    if (!done) for (const r of rows) writeTaskDone(t.id, r.day, false);
+  }
+}
+function writeItemDone(listId: string, itemId: string, done: boolean): void {
+  const item = findItem(listId, itemId);
+  if (!item || item.done === done) return;
+  patchList(listId, (l) => ({ ...l, items: patch(l.items, itemId, { done }) }));
+  saveList(() => api.editItem(listId, itemId, { done }));
+}
+/** Tasks made as reminders for a list's items (or one item) */
+export function linkedTasks(listId: string, itemId?: string): Task[] {
+  return dataStore.get().tasks.filter((t) => t.listId === listId && (!itemId || t.listItemId === itemId));
+}
+/** Keep tasks whose list (or item) is going away, as plain tasks */
+export function unlinkTasks(tasks: Task[]): void {
+  for (const t of tasks) editTask(t.id, { listId: null, listItemId: null });
+}
+/** Undo unlinkTasks */
+export function relinkTasks(tasks: Task[]): void {
+  for (const t of tasks) editTask(t.id, { listId: t.listId, listItemId: t.listItemId });
+}
+
+/** Remove an item; returns it and where it was, so the change can be undone */
+export function removeListItem(listId: string, itemId: string): { item: ListItem; at: number } | null {
+  const list = findList(listId);
+  const at = list ? list.items.findIndex((i) => i.id === itemId) : -1;
+  if (!list || at < 0) return null;
+  patchList(listId, (l) => ({ ...l, items: l.items.filter((i) => i.id !== itemId) }));
+  saveList(() => api.deleteItem(listId, itemId));
+  return { item: list.items[at], at };
+}
+/** Undo a removal: the item comes back where it was */
+export function restoreListItem(listId: string, item: ListItem, at: number): void {
+  patchList(listId, (l) => ({ ...l, items: insertAt(l.items, item, at) }));
+  const order = findList(listId)?.items.map((i) => i.id) ?? [];
+  saveList(() => api.addItem(listId, item));
+  saveList(() => api.orderItems(listId, order));
+}
+
+/** Save a new item order (from dragging) */
+export function reorderListItems(listId: string, ids: string[]): void {
+  patchList(listId, (l) => ({ ...l, items: orderBy(l.items, ids) }));
+  saveList(() => api.orderItems(listId, ids));
+}

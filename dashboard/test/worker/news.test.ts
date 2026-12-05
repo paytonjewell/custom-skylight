@@ -1,8 +1,12 @@
 // News refreshes (worker/news/news.ts) against a real local D1
 import { env } from 'cloudflare:test';
-import { afterEach, expect, test, vi } from 'vitest';
-import { refreshNews } from '../../worker/news/news';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { pruneRemovedFeeds, refreshNews } from '../../worker/news/news';
 import { feedsFor } from '../../worker/news/feeds';
+
+beforeEach(async () => {
+  await env.DB.batch([env.DB.prepare('DELETE FROM news'), env.DB.prepare('DELETE FROM news_feeds')]);
+});
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -10,6 +14,27 @@ afterEach(() => {
 
 const item = (title: string, at: number) =>
   `<item><title>${title}</title><link>https://example.com/${encodeURIComponent(title)}</link><pubDate>${new Date(at).toUTCString()}</pubDate></item>`;
+
+test('reads only complete stories within the feed byte limit and leaves removed feeds for maintenance', async () => {
+  const oldFeed = 'https://example.com/removed.xml';
+  await env.DB.prepare('INSERT INTO news_feeds (url, checked_at) VALUES (?, 0)').bind(oldFeed).run();
+  const title = 'A complete story';
+  const xml = `<rss><channel>${item(title, Date.now())}<item><title>${'x'.repeat(512 * 1024)}`;
+  const cancel = vi.fn();
+  const fetchFeed = vi.fn(
+    async () => new Response(new ReadableStream({ start: (c) => c.enqueue(new TextEncoder().encode(xml)), cancel })),
+  );
+  vi.stubGlobal('fetch', fetchFeed);
+
+  expect(await refreshNews(env)).toEqual({ checked: 1, stored: 1 });
+  expect(fetchFeed).toHaveBeenCalledOnce();
+  expect(cancel).toHaveBeenCalledOnce();
+  expect(await env.DB.prepare('SELECT title FROM news').first('title')).toEqual(title);
+  const removed = env.DB.prepare('SELECT url FROM news_feeds WHERE url = ?').bind(oldFeed);
+  expect(await removed.first('url')).toBe(oldFeed);
+  await pruneRemovedFeeds(env);
+  expect(await removed.first('url')).toBeNull();
+});
 
 test('a full topic doesn’t take stories older than its newest 30 (they’d only be trimmed again)', async () => {
   const feeds = feedsFor(env);
@@ -44,7 +69,7 @@ test('a full topic doesn’t take stories older than its newest 30 (they’d onl
         `<rss><channel>${item('Newest', now - hour / 2)}${item('Too old', now - 40 * hour)}</channel></rss>`,
       ),
   );
-  expect(await refreshNews(env, 1)).toEqual({ checked: 1, stored: 1 });
+  expect(await refreshNews(env)).toEqual({ checked: 1, stored: 1 });
 
   const titles = (
     await env.DB.prepare('SELECT title FROM news WHERE topic = ? ORDER BY published_at DESC')

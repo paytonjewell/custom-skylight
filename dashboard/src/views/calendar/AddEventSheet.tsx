@@ -22,7 +22,7 @@ import {
   editCalSeries,
   restoreCalEvent,
   type EventFields,
-} from '../../data/actions';
+} from '../../data/calendarActions';
 import { Segmented } from '../../ui/Segmented';
 import { SheetHeader } from '../../ui/headers';
 import { recordOf, whoFor } from '../../data/calendar';
@@ -256,17 +256,20 @@ function EventForm({ event, title: startTitle = '', onAdded, day: startDay }: { 
 
   const save = () => {
     const name = title.trim() || 'New event';
-    const repeat = !record && rep.mode !== 'once' ? toRepeat({ ...rep, start: dayOf(day) }, dayOf(day)) : null;
+    const eventDay = dayOf(day);
+    const repeat = !record && rep.mode !== 'once' ? toRepeat({ ...rep, start: eventDay }, eventDay) : null;
+    let endDay = until;
+    if (endDay < eventDay) endDay = eventDay;
     const end: RepeatEnd =
       ends === 'count'
         ? { kind: 'count', count }
         : ends === 'until'
-          ? { kind: 'until', day: until < dayOf(day) ? dayOf(day) : until }
+          ? { kind: 'until', day: endDay }
           : { kind: 'never' };
     const rrule = repeat ? toRRule(repeat, end, allDay) : null;
     // Google counts the event's own day as the first time even when the repeat doesn't land on it
     // ("Tuesdays", added on a Friday): start on the first day it does
-    const firstDay = repeat ? nextOccurrence(repeat, dayOf(day)) : null;
+    const firstDay = repeat ? nextOccurrence(repeat, eventDay) : null;
     const startDay = firstDay ? new Date(firstDay + 'T00:00:00') : day;
     const s = at(startDay, start);
     // Ends at or before it starts: the end is the next day

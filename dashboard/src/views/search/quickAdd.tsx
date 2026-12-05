@@ -1,7 +1,7 @@
 // The things search can add. Each starts with what's typed, if anything: tasks, events and recipes
 // open their form, a list opens ready to fill in, and groceries and kitchen items, which are only a
 // name, are added there and then (with Undo), or asked for in AddItemsSheet.
-import { addList, renameList } from '../../data/actions';
+import { addList, renameList } from '../../data/taskListActions';
 import { haveNote } from '../../data/kitchen';
 import { addInventory, addToGroceries, editInventory, removeInventory } from '../../data/kitchenActions';
 import { dataStore } from '../../data/store';
@@ -9,7 +9,7 @@ import { go, toast } from '../../app/ui';
 import type { IconName } from '../../ui/icons';
 import { openAddEventSheet } from '../calendar/AddEventSheet';
 import { openList } from '../lists/Lists';
-import { openAddRecipe } from '../recipes/AddRecipeSheet';
+import { openAddRecipe } from '../recipes/openSheets';
 import { openTaskSheet } from '../tasks/TaskSheet';
 import { openTimers } from '../timers/Timers';
 import { openAddItems } from './AddItemsSheet';

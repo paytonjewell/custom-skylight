@@ -1,6 +1,6 @@
 // Keeps the photo list in step with the Worker (see createSync, src/data/sync.ts), so photos added
 // from a phone reach the frame on their own. Uploads, reorders and deletes report their own errors
-// (src/data/actions.ts), so they're tracked rather than queued.
+// (src/data/photoActions.ts), so they're tracked rather than queued.
 import { api } from './api';
 import { dataStore } from './store';
 import { createSync } from './sync';
@@ -11,6 +11,7 @@ export const pendingDeletes = new Set<string>();
 const sync = createSync({
   load: api.photos,
   apply: (list) => dataStore.set((d) => ({ ...d, photos: list.filter((p) => !pendingDeletes.has(p.id)) })),
+  refreshMs: 15 * 60 * 1000,
 });
 
 export const refreshPhotos = sync.refresh;

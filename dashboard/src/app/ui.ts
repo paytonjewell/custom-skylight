@@ -2,9 +2,8 @@
 import type { ReactNode } from 'react';
 import { createStore, useStore } from '../lib/store';
 import type { IconName } from '../ui/icons';
+import { isView, type ViewName } from './screens';
 
-export const VIEWS = ['home', 'calendar', 'tasks', 'lists', 'kitchen', 'christmas', 'news', 'photos'] as const;
-export type ViewName = (typeof VIEWS)[number];
 /** day = dashboard; ambient = idle photo frame; sleep = black screen during the sleep hours (sleep.ts) */
 export type Mode = 'day' | 'ambient' | 'sleep';
 
@@ -30,7 +29,6 @@ interface UIState {
   toast: ToastSpec | null;
 }
 
-const isView = (v: string): v is ViewName => (VIEWS as readonly string[]).includes(v);
 const viewFromHash = (): ViewName => {
   const h = location.hash.slice(1);
   return isView(h) ? h : 'home';

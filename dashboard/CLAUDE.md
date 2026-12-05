@@ -63,10 +63,11 @@ WebView too). `native/www/offline.html` shows when the site can't be reached.
 
 ## Data and settings
 
-- Household settings are Worker secrets (`worker/home.ts`; local copies in `.dev.vars`). Profiles
-  are in `FAMILY`: `"tasks": false` is calendar-only, `"calendar": false` is tasks-only (shown after
-  Anyone). Production secrets can't be read back: change them with `wrangler secret put`, from the
-  local value, only when asked.
+- Household settings start in Worker secrets (`worker/home.ts`; local copies in `.dev.vars`).
+  `FAMILY` supplies profile IDs and defaults. Lotus search → Admin edits profile display names,
+  colours and visibility, and manages registered devices. Existing IDs keep their assignments.
+  Production secrets can't be read back. Change them with `wrangler secret put`, from the local
+  value, only when asked.
 - Refreshing local data from production: back up `.wrangler/state`, export with
   `wrangler d1 export --remote`, import locally, then **strip** the Google tokens in
   `google_accounts` and delete `push_subs`/`push_sent`, so local changes can't write to the real
