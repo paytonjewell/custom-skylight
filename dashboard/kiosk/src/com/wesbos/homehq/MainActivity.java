@@ -17,6 +17,7 @@ import android.net.ConnectivityManager;
 import android.net.NetworkInfo;
 import android.net.Uri;
 import android.net.http.SslError;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -81,6 +82,7 @@ public class MainActivity extends Activity {
   static final String PREF_URL = "url";
   static final String PREF_MENU_BUTTON = "menu_button";
   static final String PREF_BOOTANIM_EXIT = "bootanim_exit";
+  static final String PREF_ADB_WIFI = "adb_wifi";
   static final long EXIT_HOLD_MS = 1500;
   static final int CANCEL_POINTER_IDS = 10; // touch ids 0-9
   static final long RETRY_MS = 5000;
@@ -165,6 +167,7 @@ public class MainActivity extends Activity {
   private final BroadcastReceiver networkChange = new BroadcastReceiver() {
     @Override
     public void onReceive(Context context, Intent intent) {
+      keepAdbWifi(); // Android won't turn it on before Wi-Fi is up
       if (!resumed || retryUrl == null || offline.getVisibility() != View.VISIBLE || !wifiConnected()) return;
       Log.i(TAG, "Wi-Fi connected or clock changed, retrying now");
       showOffline();
@@ -205,6 +208,7 @@ public class MainActivity extends Activity {
     applyHomeFlag(getIntent());
     applyBootanimFlag(getIntent());
     applyBootFlag(getIntent());
+    applyAdbWifiFlag(getIntent());
     keepNavigationEnabled();
     getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
         | WindowManager.LayoutParams.FLAG_FULLSCREEN);
@@ -406,6 +410,7 @@ public class MainActivity extends Activity {
     applyBootFlag(intent);
     applyMenuButtonFlag(intent);
     applyBootanimFlag(intent);
+    applyAdbWifiFlag(intent);
     String url = urlFrom(intent);
     if (url != null) {
       closePortal();
@@ -896,6 +901,41 @@ public class MainActivity extends Activity {
     }
     menuButton.setVisibility(getSharedPreferences(PREFS, MODE_PRIVATE)
         .getBoolean(PREF_MENU_BUTTON, false) ? View.VISIBLE : View.GONE);
+  }
+
+  /**
+   * A saved opt-in that keeps Wireless debugging on. Android 11+ turns it off at every boot (and the
+   * port changes), so the frame can't be reached until someone turns it on again in Developer
+   * options, which matters on a frame that powers off every night. Needs the optional
+   * WRITE_SECURE_SETTINGS grant and USB debugging on; a computer still has to be paired, and Android
+   * only turns it on for a Wi-Fi network that was allowed for it before. The port is found with
+   * `adb mdns services`. Seen on an Apolosign Calendar (Android 16).
+   */
+  private void applyAdbWifiFlag(Intent intent) {
+    if (intent != null && intent.hasExtra(PREF_ADB_WIFI)) {
+      getSharedPreferences(PREFS, MODE_PRIVATE).edit()
+          .putBoolean(PREF_ADB_WIFI, intent.getBooleanExtra(PREF_ADB_WIFI, false)).apply();
+    }
+    Log.i(TAG, "Keep Wireless debugging on " + (adbWifiWanted() ? "on" : "off"));
+    keepAdbWifi();
+  }
+
+  private boolean adbWifiWanted() {
+    return getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(PREF_ADB_WIFI, false);
+  }
+
+  private void keepAdbWifi() {
+    if (Build.VERSION.SDK_INT < 30 || !adbWifiWanted() || !wifiConnected()) return;
+    if (checkSelfPermission("android.permission.WRITE_SECURE_SETTINGS") != PackageManager.PERMISSION_GRANTED) return;
+    ContentResolver cr = getContentResolver();
+    if (Settings.Global.getInt(cr, Settings.Global.ADB_ENABLED, 0) != 1) return;
+    if (Settings.Global.getInt(cr, "adb_wifi_enabled", 0) == 1) return;
+    try {
+      Settings.Global.putInt(cr, "adb_wifi_enabled", 1);
+      Log.i(TAG, "Turned Wireless debugging back on");
+    } catch (SecurityException e) {
+      Log.w(TAG, "Could not turn Wireless debugging on", e);
+    }
   }
 
   /**

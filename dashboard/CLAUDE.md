@@ -2,7 +2,7 @@
 
 The family dashboard: React + TypeScript (Vite) in `src/`, a Cloudflare Worker with D1 and R2 in
 `worker/`, deployed to https://home-dashboard.piercefam.workers.dev (behind a PIN). It runs full
-screen on a Skylight Calendar 2 through the kiosk app in `kiosk/`, and as a phone web app.
+screen on an Apolosign Calendar (Android 16) through the kiosk app in `kiosk/`, and as a phone web app.
 
 ## Commands
 
@@ -14,17 +14,19 @@ screen on a Skylight Calendar 2 through the kiosk app in `kiosk/`, and as a phon
   server, apply them with `npm run db:migrate:local`.
 - `npm run frame` / `npm run frame:shot -- out.png '#tasks' --js "<code>"`: see below.
 
-## The frame is Chrome 124
+## The frame
 
-The kiosk draws the page with Android WebView 124, which never updates. Newer desktop Chrome can
-hide layout bugs the frame has (e.g. Chrome 124 gives `<button>` `align-items: flex-start`).
+The kiosk draws the page with Android WebView 140 (it updates through the Play Store), full screen
+at 1920×1080, density 240: the page sees 1280×720.
 
 - Dev mode shows the app in a 1280×720 box, the frame's exact viewport (`?fit` turns it off).
-- Check UI changes in Chrome 124: `npm run frame:shot` (headless screenshot, can run JS first) or
-  `npm run frame` (a window). Both pose as the kiosk.
+- `npm run frame:shot` (headless screenshot, can run JS first) and `npm run frame` (a window) pose as
+  the kiosk in Chrome 124, from the older frames. Paint speed and touch quirks only show on the real
+  frame (e.g. WebView cancels touches on `touch-action: none` surfaces: `ui/touchGuard.ts`).
 - The real frame: `adb` over Wi-Fi (`~/Library/Android/sdk/platform-tools/adb`; find the port with
-  `adb mdns services`; if it isn't listed, ask for a new pairing code from the frame's Wireless
-  debugging screen). Screenshot: `adb exec-out screencap -p`. Reload after a deploy:
+  `adb mdns services`; the kiosk turns Wireless debugging back on after every boot; if it still
+  isn't listed, ask for it to be turned on, or for a new pairing code, in Developer options).
+  Screenshot: `adb exec-out screencap -p`. Reload after a deploy:
   `adb shell am force-stop com.wesbos.homehq && adb shell am start -n com.wesbos.homehq/.MainActivity`.
 - Kiosk changes need a rebuild and reinstall: `KIOSK_URL=https://home-dashboard.piercefam.workers.dev/`
   with JDK 17 (`/opt/homebrew/opt/openjdk@17`) and `ANDROID_HOME=~/Library/Android/sdk`, then

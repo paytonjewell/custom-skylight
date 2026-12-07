@@ -45,6 +45,21 @@ lost a race with the property service). `--ez bootanim_exit false` turns it off.
 only where SELinux is **permissive**, which is the case on that frame; Android otherwise refuses
 property writes from an app, and the attempt fails quietly while the splash stays.
 
+## Keep Wireless debugging on
+
+Android 11 and later turn Wireless debugging off at every boot, so a frame that restarts (or powers
+off every night) can't be reached over Wi-Fi until someone turns it on again in Developer options.
+The kiosk can turn it back on whenever it starts and whenever Wi-Fi connects:
+
+```sh
+adb shell pm grant com.wesbos.homehq android.permission.WRITE_SECURE_SETTINGS
+adb shell am start -n com.wesbos.homehq/.MainActivity --ez adb_wifi true
+```
+
+USB debugging must stay on, and the computer must already be paired (pairing survives reboots).
+The port changes on every boot; find it with `adb mdns services`. Turn it off with
+`--ez adb_wifi false`. Seen on an Apolosign Calendar (Android 16).
+
 ## Dashboard URL
 
 The kiosk opens the hosted demo dashboard by default. To show your own, save its URL once:
