@@ -85,6 +85,15 @@ WebView too). `native/www/offline.html` shows when the site can't be reached.
   display numbers (clock, temperatures) and emoji sized to their tile. Radii: `--r` for cards,
   `--r-sm` for what sits inside one, 999px (or half the height) for pills. Add + buttons with
   `ui/Fab.tsx`.
+- Colours by role, as in iOS: text `--label` / `--label-2` / `--label-3` / `--label-4`; control
+  fills `--fill` … `--fill-4`; dividers `var(--hair) solid var(--separator)` (a true hairline on
+  phones), outlines `--separator-opaque`; `--action` for what's tapped that isn't a filled button
+  (text buttons, links, the phone's bar buttons). (`--tint` is something else: the strength of
+  person colours.) Fonts: Inter (optical sizes, all weights) and Fraunces; a rule that sets
+  `font-family: var(--serif)` also sets `font-variation-settings: 'opsz' var(--serif-opsz)`.
+- Screens: `PageHeader` (`ui/headers.tsx`) gives phones iOS's bar over a large title (`actions`
+  go in the bar). A screen within a screen slides in and out with `slide()` (`ui/slide.ts`) and
+  registers Android's Back with `useBackStep` (`app/back.ts`).
 - Comments explain why, in plain sentences; keep the style of the file you're in.
 - Data: read it with `useData('tasks', 'taskDone')`, naming only the keys the component uses; helpers it's
   passed to take `Pick<Data, …>`. Each kind of data syncs through `createSync` (`src/data/sync.ts`);

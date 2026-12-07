@@ -24,6 +24,8 @@ import { useLayout } from '../../app/layout';
 import { Ring } from '../../ui/Ring';
 import { Avatar, toneStyle } from '../../ui/people';
 import { PageHeader } from '../../ui/headers';
+import { slide } from '../../ui/slide';
+import { useBackStep } from '../../app/back';
 import { openTaskSheet } from './TaskSheet';
 import { AllTasks } from './AllTasks';
 import { Habits } from './Habits';
@@ -52,9 +54,13 @@ export function Tasks() {
   const sections = useStore(sectionFilter.store, (s) => s);
   const show = useStore(doneView, (s) => s);
   /** The person opened on their own (their column's heading was tapped), or null for the columns */
-  const [focus, setFocus] = useState<string | null>(null);
   /** One day's tasks, every task, or the habits page */
-  const [mode, setMode] = useState<'day' | 'all' | 'habits'>('day');
+  const [mode, setModeNow] = useState<'day' | 'all' | 'habits'>('day');
+  const [focus, setFocusNow] = useState<string | null>(null);
+  // All tasks, Habits and one person's page slide in over the day's columns, and back (ui/slide.ts)
+  const setMode = (m: typeof mode) => slide(m === 'day' ? 'back' : 'forward', () => setModeNow(m));
+  const setFocus = (who: string | null) => slide(who ? 'forward' : 'back', () => setFocusNow(who));
+  useBackStep('tasks', mode !== 'day' || !!focus, () => (mode !== 'day' ? setMode('day') : setFocus(null)));
   /** Days from today being shown */
   const [offset, setOffset] = useState(0);
   // Leaving the screen goes back to today, so a check-off never lands on a day stepped to earlier
@@ -106,19 +112,27 @@ export function Tasks() {
   return (
     <div className={css.tasks} ref={root}>
       <PageHeader
+        className={css.pageHead}
         kicker={kicker}
+        barTitle={mode === 'all' ? 'All tasks' : mode === 'habits' ? 'Habits' : dayName(offset, day)}
+        onBack={
+          phone && (mode !== 'day' || focus) ? () => (mode !== 'day' ? setMode('day') : setFocus(null)) : undefined
+        }
+        backLabel="Tasks"
         title={
           mode !== 'day' ? (
             <span className={css.dayNav}>
-              <button className={'btn btn--ghost ' + css.back} onClick={() => setMode('day')}>
-                <Icon name="left" size={22} />
-                Back
-              </button>
+              {!phone && (
+                <button className={'btn btn--ghost ' + css.back} onClick={() => setMode('day')}>
+                  <Icon name="left" size={22} />
+                  Back
+                </button>
+              )}
               {mode === 'all' ? 'All tasks' : 'Habits'}
             </span>
           ) : (
             <span className={css.dayNav}>
-              {focus && (
+              {focus && !phone && (
                 // A labelled pill, so it isn't mistaken for the previous-day arrow beside it
                 <button className={'btn btn--ghost ' + css.back} onClick={() => setFocus(null)}>
                   <Icon name="left" size={22} />
@@ -140,25 +154,29 @@ export function Tasks() {
             </span>
           )
         }
+        actions={
+          <>
+            {mode !== 'habits' && (
+              <button className={'icon-btn ' + css.cog} aria-label="Habits" onClick={() => setMode('habits')}>
+                <Icon name="flame" size={26} />
+              </button>
+            )}
+            {mode !== 'all' && (
+              <button className={'icon-btn ' + css.cog} aria-label="All tasks" onClick={() => setMode('all')}>
+                <Icon name="list" size={26} />
+              </button>
+            )}
+            <button
+              className={'icon-btn ' + css.cog}
+              aria-label="Task settings"
+              onClick={() => openSheet(() => <SettingsSheet data={data} />)}
+            >
+              <Icon name="settings" size={28} />
+              {(people || sections || show !== 'all') && <i className={css.cogDot} />}
+            </button>
+          </>
+        }
       >
-        {mode !== 'habits' && (
-          <button className={'icon-btn ' + css.cog} aria-label="Habits" onClick={() => setMode('habits')}>
-            <Icon name="flame" size={26} />
-          </button>
-        )}
-        {mode !== 'all' && (
-          <button className={'icon-btn ' + css.cog} aria-label="All tasks" onClick={() => setMode('all')}>
-            <Icon name="list" size={26} />
-          </button>
-        )}
-        <button
-          className={'icon-btn ' + css.cog}
-          aria-label="Task settings"
-          onClick={() => openSheet(() => <SettingsSheet data={data} />)}
-        >
-          <Icon name="settings" size={28} />
-          {(people || sections || show !== 'all') && <i className={css.cogDot} />}
-        </button>
         {phone ? (
           <Fab label="New task" onClick={newTask} />
         ) : (

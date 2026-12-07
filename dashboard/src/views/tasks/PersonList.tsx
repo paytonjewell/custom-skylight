@@ -190,9 +190,7 @@ function TaskRow({ x, viewing, checking, streak: _streak, ...swipe }: { x: DueIt
   return (
     <SwipeRow
       {...swipeRowProps(t.id, t.title, swipe)}
-      className={
-        (done ? css.isDone : '') + (x.overdue ? ' ' + css.isOverdue : '') + (swipe.lifted ? ' ' + css.lifted : '')
-      }
+      className={(done ? css.isDone : '') + (swipe.lifted ? ' ' + css.lifted : '')}
       slideClass={css.task + (t.emoji ? '' : ' ' + css.plain)}
     >
       {/* No emoji: no box at all, just the text (done shows as struck through) */}

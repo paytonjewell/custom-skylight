@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { store, stored } from '../lib/store';
 import { Icon } from '../ui/Icon';
+import { menuLeaving, useLeaving } from '../ui/leave';
 import { useThumb } from '../ui/useThumb';
 import { openSearch } from '../views/search/SearchSheet';
 import { TimerIndicator } from '../views/timers/Timers';
@@ -41,7 +42,7 @@ export function Rail({ view }: { view: ViewName }) {
           aria-current={v === view ? 'page' : undefined}
           data-on={v === view || undefined}
         >
-          <Icon name={SCREENS[v].icon} size={26} />
+          <Icon name={SCREENS[v].icon} size={26} filled={v === view} />
         </button>
       ))}
       <div className={css.railEnd}>
@@ -67,6 +68,9 @@ export function TabBar({ view }: { view: ViewName }) {
   const on = menu || inMore ? 'more' : view;
   const bar = useRef<HTMLElement>(null);
   const thumb = useThumb(bar, on);
+  // The menu shrinks back into the More tab when it closes
+  const menuHost = useRef<HTMLDivElement>(null);
+  useLeaving(menuHost, menuLeaving);
 
   const tap = (v: ViewName) => {
     setMenu(false);
@@ -95,34 +99,36 @@ export function TabBar({ view }: { view: ViewName }) {
       onClick={() => tap(v)}
     >
       <span className={css.tabInd}>
-        <Icon name={SCREENS[v].icon} size={26} />
+        <Icon name={SCREENS[v].icon} size={26} filled={v === view} />
       </span>
     </button>
   );
 
   return (
     <>
-      {menu && (
-        // A backdrop: Escape closes the menu by keyboard (above)
-        // biome-ignore lint/a11y/noStaticElementInteractions: see above
-        // biome-ignore lint/a11y/useKeyWithClickEvents: see above
-        <div className={css.menuLayer} onClick={() => setMenu(false)}>
-          <div className={css.menu} role="menu">
-            {PHONE_MORE.map((v) => (
-              <button
-                key={v}
-                role="menuitem"
-                className={css.menuItem + (v === view ? ' ' + css.isActive : '')}
-                onClick={() => tap(v)}
-              >
-                <Icon name={SCREENS[v].icon} size={22} />
-                {SCREENS[v].label}
-                {v === view && <Icon name="check" size={18} className={css.menuCheck} />}
-              </button>
-            ))}
+      <div className={css.menuHost} ref={menuHost}>
+        {menu && (
+          // A backdrop: Escape closes the menu by keyboard (above)
+          // biome-ignore lint/a11y/noStaticElementInteractions: see above
+          // biome-ignore lint/a11y/useKeyWithClickEvents: see above
+          <div className={css.menuLayer} onClick={() => setMenu(false)}>
+            <div className={css.menu + ' menu-pop'} role="menu">
+              {PHONE_MORE.map((v) => (
+                <button
+                  key={v}
+                  role="menuitem"
+                  className={css.menuItem + (v === view ? ' ' + css.isActive : '')}
+                  onClick={() => tap(v)}
+                >
+                  <Icon name={SCREENS[v].icon} size={22} />
+                  {SCREENS[v].label}
+                  {v === view && <Icon name="check" size={18} className={css.menuCheck} />}
+                </button>
+              ))}
+            </div>
           </div>
-        </div>
-      )}
+        )}
+      </div>
       <nav className={css.tabbar} ref={bar} aria-label="Sections">
         <span className={css.thumb} ref={thumb} aria-hidden="true" />
         {PHONE_TABS.slice(0, 2).map(tab)}

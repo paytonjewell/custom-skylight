@@ -3,21 +3,21 @@
 /* What's left: a soft pie emptying clockwise, on a faint disc */
 .pie { flex: none; display: block; }
 .pieBg { fill: rgb(var(--ink-rgb) / .1); }
-.pieFg { fill: none; stroke: var(--ink-2); }
+.pieFg { fill: none; stroke: var(--label-2); }
 .isDone .pieBg { fill: var(--alert); opacity: .35; }
 
 /* ---------------------------------------------------------------- the sheet */
 .list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 24px; }
 .row {
   display: flex; align-items: center; gap: 14px; min-height: 68px; padding: 10px 8px 10px 14px;
-  border-radius: var(--r); background: var(--paper-2);
+  border-radius: var(--r); background: var(--fill-2);
 
   :global(.phone) & { gap: 10px; min-height: 60px; }
 }
 .row :global(.icon-btn) { flex: none; width: 48px; height: 48px; }
 .rowText { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .rowText b { font-size: var(--fs-lg); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.rowText small { font-size: var(--fs-sm); color: var(--mute); }
+.rowText small { font-size: var(--fs-sm); color: var(--label-3); }
 .left { font-size: var(--fs-2xl); font-weight: 600; }
 .isPaused .pie, .isPaused .left { opacity: .5; }
 
@@ -34,7 +34,7 @@
 
 /* Any length: minutes and seconds, then Start */
 .custom { display: flex; align-items: center; gap: 12px; margin-top: 14px; }
-.custom label { display: flex; align-items: center; gap: 8px; font-size: var(--fs-md); color: var(--ink-2); }
+.custom label { display: flex; align-items: center; gap: 8px; font-size: var(--fs-md); color: var(--label-2); }
 .custom input {
   width: 84px; height: 52px; padding: 0 12px; border: 0; border-radius: var(--r-sm); outline: none; text-align: center;
   background: var(--field); font: inherit; font-size: var(--fs-xl); font-variant-numeric: tabular-nums; color: var(--ink);
@@ -51,10 +51,10 @@
 .rail {
   width: 56px; padding: 8px 0 6px; border-radius: 18px; flex: none;
   display: flex; flex-direction: column; align-items: center; gap: 4px;
-  background: rgb(var(--ink-rgb) / .06);
+  background: var(--fill-3);
 }
 .rail b { font-size: var(--fs-2xs); }
-.rail:active { background: rgb(var(--ink-rgb) / .12); }
+.rail:active { background: var(--fill); }
 /* Phone: a frosted pill floating above the tab bar, on the left (the + button is on the right) */
 .pill {
   position: absolute; left: 12px; bottom: calc(var(--tabbar-clear) + 12px); z-index: 20;
@@ -63,7 +63,7 @@
   background: var(--bar); -webkit-backdrop-filter: var(--frost); backdrop-filter: var(--frost); box-shadow: var(--raise);
   font-size: var(--fs-sm);
 }
-.pillLabel { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-2); }
+.pillLabel { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--label-2); }
 .count {
   position: absolute; top: -4px; right: -4px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px;
   display: grid; place-items: center; font-style: normal; font-size: var(--fs-2xs); font-weight: 700;
@@ -87,7 +87,7 @@
   box-shadow: 0 24px 64px var(--sheet-shadow), inset 0 1px 0 var(--sheet-edge);
 }
 .alarmRow {
-  display: flex; align-items: center; gap: 16px; padding: 14px; border-radius: var(--r); background: var(--paper-2);
+  display: flex; align-items: center; gap: 16px; padding: 14px; border-radius: var(--r); background: var(--fill-2);
 
   :global(.phone) & { flex-wrap: wrap; gap: 12px; }
 }
@@ -100,6 +100,6 @@
 }
 .alarmText { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .alarmText b { font-size: var(--fs-3xl); line-height: 1.1; overflow-wrap: anywhere; }
-.alarmText small { font-size: var(--fs-md); color: var(--mute); }
+.alarmText small { font-size: var(--fs-md); color: var(--label-3); }
 .alarmRow :global(.btn) { flex: none; }
 :global(.phone) .alarmRow :global(.btn) { flex: 1; }

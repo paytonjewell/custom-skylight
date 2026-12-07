@@ -9,7 +9,7 @@
    live previews of each theme.
 
    People don't carry colours: each has a palette slot (tone 0–4, 0 = Family), and each theme
-   defines --t<slot>, --t<slot>-rgb and --t<slot>-ink. Lato for UI text, Fraunces for accents
+   defines --t<slot>, --t<slot>-rgb and --t<slot>-ink. Inter for UI text, Fraunces for accents
    and big numbers; sizes from the type scale (--fs-*). */
 
 /* ---------------------------------------------------------------- shared (all themes) */
@@ -20,7 +20,7 @@
   --c-ink: #FFFFFF;
 
   /* type */
-  --sans: 'Lato', system-ui, -apple-system, 'Helvetica Neue', Roboto, Arial, sans-serif;
+  --sans: 'Inter Variable', system-ui, -apple-system, 'Helvetica Neue', Roboto, Arial, sans-serif;
   --serif: 'Fraunces Variable', Georgia, 'Times New Roman', serif;
   /* Fraunces optical size: low values give the sturdy, soft-serifed look of the Google Fonts specimen;
      "auto" would pick the high-contrast display cut (hairline serifs) at our large sizes. */
@@ -48,11 +48,15 @@
   --r-sm: 14px;
   --pad: 28px;
   --tap: 60px;
+  /* A divider's thickness: one device pixel where the screen is dense enough (the phone), else 1px */
+  --hair: 1px;
 
   /* motion: things that glide into place (swipes, reorders, sheets) */
   --ease-glide: cubic-bezier(.2, .8, .2, 1);
   /* A release with a little overshoot, for things springing back (press feedback) */
   --ease-spring: cubic-bezier(.34, 1.56, .64, 1);
+  /* iOS's sheet curve: moving from the first frame, then a long gentle settle (a phone sheet sliding up) */
+  --ease-sheet: cubic-bezier(.32, .72, 0, 1);
 
   /* the same in every theme: reminders (amber) and streaks (flame orange) */
   --amber: #E0A33A;
@@ -81,7 +85,6 @@
   --bar: rgba(244, 246, 250, .7);
   --frost: blur(24px) saturate(1.5);
   --paper: rgba(242, 244, 248, .8);   /* sheets (frosted); rows inside cards */
-  --paper-2: rgba(30, 42, 60, .08);   /* segmented controls, chips, pressed states */
   --card: rgba(255, 255, 255, .58);   /* cards; tiles in sheets */
   --row-on-tint: rgba(255, 255, 255, .78);  /* rows on a person-tinted column or a sheet */
   /* Rows set into a card (calendar days, grocery and inventory rows): a soft shade along the top
@@ -101,9 +104,22 @@
   --sheet-shadow: rgba(20, 30, 50, .22);
   --ink: #1F1E24;
   --ink-rgb: 31 30 36;
-  --ink-2: #4A4952;
-  --mute: #868A93;
-  --line: #E0E4E9;
+  /* Text by role, as iOS does it: see-through versions of the ink, so on a tinted card they pick up
+     its colour instead of turning grey. --label is the ink itself; --label-2 for secondary lines;
+     --label-3 for quiet meta, captions, section headers; --label-4 for placeholders and disabled. */
+  --label: var(--ink);
+  --label-2: rgb(31 30 36 / .8);
+  --label-3: rgb(31 30 36 / .55);
+  --label-4: rgb(31 30 36 / .3);
+  /* Fills for controls, strongest first: --fill for pressed states and tracks, --fill-2 for chips,
+     buttons and segmented controls, --fill-3 for a light press on a row, --fill-4 for the faintest wash */
+  --fill: rgb(30 42 60 / .14);
+  --fill-2: rgb(30 42 60 / .08);
+  --fill-3: rgb(30 42 60 / .06);
+  --fill-4: rgb(30 42 60 / .035);
+  /* Dividers between rows (a hairline: --hair), and the solid version for outlines and strokes */
+  --separator: rgb(30 42 60 / .13);
+  --separator-opaque: #E0E4E9;
   --on-ink: #FFFFFF;   /* text on solid-ink surfaces (selected tabs, today markers) */
   --toast: #1F1E24;    /* toast background (text is always white) */
 
@@ -119,6 +135,12 @@
 
   /* Width of each colour band on events shared by several people (eventStyle in src/ui/people.tsx) */
   --stripe: 16px;
+
+  /* --action: one colour for what can be tapped that isn't a filled button (text buttons, links,
+     the caret, checked boxes), as iOS uses its tint colour. A grey purple, kept off big surfaces. */
+  --action: #6A5F8C;
+  --action-rgb: 106 95 140;
+  --action-ink: #FFFFFF;
 
   /* accents */
   --accent: #7DBF93;    /* checks, rain */
@@ -144,7 +166,6 @@
   --bar: rgba(34, 34, 40, .7);
   --frost: blur(24px) saturate(1.4);
   --paper: rgba(24, 24, 29, .82);
-  --paper-2: rgba(255, 255, 255, .08);
   --card: rgba(255, 255, 255, .055);
   --row-on-tint: rgba(0, 0, 0, .22);
   --inset: inset 0 1px 2px rgba(0, 0, 0, .25), inset 0 0 0 1px rgba(0, 0, 0, .08);
@@ -162,9 +183,16 @@
   --sheet-shadow: rgba(0, 0, 0, .5);
   --ink: #ECEAE6;
   --ink-rgb: 236 234 230;
-  --ink-2: #C4C2BE;
-  --mute: #8E8C93;
-  --line: #33333A;
+  --label: var(--ink);
+  --label-2: rgb(236 234 230 / .8);
+  --label-3: rgb(236 234 230 / .52);
+  --label-4: rgb(236 234 230 / .28);
+  --fill: rgb(255 255 255 / .14);
+  --fill-2: rgb(255 255 255 / .08);
+  --fill-3: rgb(255 255 255 / .06);
+  --fill-4: rgb(255 255 255 / .035);
+  --separator: rgb(255 255 255 / .1);
+  --separator-opaque: #33333A;
   --on-ink: #16161A;
   --toast: #3A3A42;
 
@@ -177,6 +205,10 @@
   --tint: .24;
   --wash: .12;
   --emoji-filter: saturate(.6) brightness(.95);
+
+  --action: #B7ADD6;
+  --action-rgb: 183 173 214;
+  --action-ink: #1E1A2C;
 
   --accent: #6FB386;
   --accent-rgb: 111 179 134;
@@ -192,6 +224,10 @@
   --c-rgb: var(--c-dim-rgb) !important;
   --c-ink: var(--c-dim-ink) !important;
   --c-tint: rgb(var(--c-dim-rgb) / var(--tint)) !important;
+}
+
+@media (min-resolution: 2dppx) {
+  .phone { --hair: .5px; }
 }
 
 /* ---------------------------------------------------------------- phone layout

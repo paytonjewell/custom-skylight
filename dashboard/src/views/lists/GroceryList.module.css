@@ -12,7 +12,7 @@
   :global(.phone) & { margin: 0; }
 }
 .count {
-  font-size: var(--fs-lg); color: var(--mute); padding-top: 22px;
+  font-size: var(--fs-lg); color: var(--label-3); padding-top: 22px;
 
   :global(.phone) & { padding-top: 0; font-size: var(--fs-md); }
 }
@@ -27,7 +27,7 @@
 .stores {
   :global(.phone) & { flex: 1; width: auto; }
 }
-.aisleToggle { background: var(--paper-2); }
+.aisleToggle { background: var(--fill-2); }
 .aisleToggle[aria-pressed="true"] { background: var(--ink); color: var(--on-ink); }
 
 /* ---------------------------------------------------------------- the list */
@@ -43,7 +43,7 @@
 /* A row (SwipeRow): Edit behind its start; Move to the other store behind its end, in "All" */
 .row {
   --swipe-r: 0px; /* flat rows: the actions run edge to edge */
-  border-bottom: 1px solid var(--line); max-height: 120px;
+  border-bottom: var(--hair) solid var(--separator); max-height: 120px;
   cursor: grab;
 }
 .slide {
@@ -55,7 +55,7 @@
 .row[data-open] .slide { background: var(--paper); }
 .list[data-dragging] .row { cursor: grabbing; }
 /* While dragging: the item's empty slot, and the copy under the finger */
-.row.isLifted { border-bottom-color: transparent; border-radius: var(--r-sm); box-shadow: inset 0 0 0 2px var(--line); }
+.row.isLifted { border-bottom-color: transparent; border-radius: var(--r-sm); box-shadow: inset 0 0 0 2px var(--separator-opaque); }
 .row.isLifted > * { visibility: hidden; }
 .ghost {
   position: absolute; z-index: 5; pointer-events: none;
@@ -83,7 +83,7 @@
   font-size: var(--fs-lg); font-weight: 400; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; position: relative;
 }
 :global(.phone) .name b { font-size: var(--fs-md); }
-.name small { font-size: var(--fs-md); color: var(--mute); }
+.name small { font-size: var(--fs-md); color: var(--label-3); }
 :global(.phone) .name small { font-size: var(--fs-sm); }
 /* Fixing an item's name in place: the field takes the name's look */
 .name .editField {
@@ -96,14 +96,14 @@
 /* How many, after the name (when the count buttons are hidden) */
 .times { margin-left: 8px; font-weight: 600; color: var(--accent-deep); font-variant-numeric: tabular-nums; }
 .store { padding: 5px 9px; border-radius: 6px; background: rgb(var(--accent-rgb) / .16); color: var(--accent-deep); }
-.qty { display: flex; align-items: center; background: var(--paper-2); border-radius: 999px; margin-left: 4px; }
+.qty { display: flex; align-items: center; background: var(--fill-2); border-radius: 999px; margin-left: 4px; }
 .qty button { width: 60px; height: 60px; display: grid; place-items: center; border-radius: 50%; }
 :global(.phone) .qty button { width: 40px; height: 40px; }
-.qty button:active { background: var(--line); }
+.qty button:active { background: var(--fill); }
 .qty :global(.num) { min-width: 26px; text-align: center; font-size: var(--fs-lg); }
 :global(.phone) .qty :global(.num) { min-width: 20px; font-size: var(--fs-md); }
 .row.isChecking .box { background: var(--accent); color: #fff; box-shadow: none; transform: scale(1.12); }
-.row.isChecking .name b { color: var(--mute); text-decoration: line-through; text-decoration-thickness: 1px; }
+.row.isChecking .name b { color: var(--label-3); text-decoration: line-through; text-decoration-thickness: 1px; }
 .row.isChecking .qty { opacity: .3; }
 .empty {
   padding: 80px 0; text-align: center;
@@ -122,12 +122,12 @@
 .drawerHead :global(.num) { font-size: var(--fs-lg); }
 .drawerList { padding: 0 12px 16px; display: flex; flex-direction: column; gap: 4px; }
 .got {
-  min-height: 60px; padding: 0 12px; display: flex; align-items: center; justify-content: space-between; font-size: var(--fs-md); color: var(--mute); text-decoration: line-through; border-radius: var(--r-sm);
+  min-height: 60px; padding: 0 12px; display: flex; align-items: center; justify-content: space-between; font-size: var(--fs-md); color: var(--label-3); text-decoration: line-through; border-radius: var(--r-sm);
 
   :global(.phone) & { min-height: 48px; }
 }
 .got :global(.label) { text-decoration: none; }
-.got:active { background: var(--line); }
+.got:active { background: var(--fill); }
 .clear { margin-top: 8px; align-self: flex-start; }
 
 /* ---------------------------------------------------------------- right column */
@@ -164,8 +164,8 @@
   :global(.phone) & { flex: none; width: 128px; min-height: 60px; }
 }
 .tile b { font-size: var(--fs-md); font-weight: 500; line-height: 1.15; }
-.tile span { display: flex; align-items: center; gap: 4px; font-size: var(--fs-xs); color: var(--mute); }
-.tile.isOn { background: transparent; box-shadow: inset 0 0 0 1px var(--line); color: var(--mute); }
+.tile span { display: flex; align-items: center; gap: 4px; font-size: var(--fs-xs); color: var(--label-3); }
+.tile.isOn { background: transparent; box-shadow: inset 0 0 0 1px var(--separator-opaque); color: var(--label-3); }
 .tile.isOn span { color: var(--accent); }
 .ac { display: flex; flex-direction: column; gap: 8px; }
 .acRow {
@@ -175,10 +175,10 @@
 }
 .acRow b { flex: 1; font-size: var(--fs-lg); font-weight: 400; }
 :global(.phone) .acRow b { font-size: var(--fs-md); }
-.acRowNew { background: transparent; box-shadow: inset 0 0 0 1px var(--line); }
+.acRowNew { background: transparent; box-shadow: inset 0 0 0 1px var(--separator-opaque); }
 
 /* The Kitchen's Shopping List: items a planned dinner needs (say which) */
 .row.isForRecipe .name b { font-weight: 600; }
 .name small.forRecipe { color: var(--accent-deep); font-weight: 600; font-size: var(--fs-sm); }
 .planned { margin-bottom: 18px; }
-.name small.have { color: var(--mute); font-size: var(--fs-sm); }
+.name small.have { color: var(--label-3); font-size: var(--fs-sm); }

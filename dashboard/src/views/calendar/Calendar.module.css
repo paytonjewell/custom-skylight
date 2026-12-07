@@ -17,13 +17,13 @@
 /* Add event: as tall as the view switcher beside it */
 :global(html:not(.phone)) .head :global(.fab) { width: 52px; height: 52px; }
 :global(.phone) .head :global(.icon-btn) { width: 40px; height: 40px; }
-.cog { width: 52px; height: 52px; border-radius: 50%; color: var(--ink-2); flex: none; }
-.cog:active { background: var(--paper-2); }
+.cog { width: 52px; height: 52px; border-radius: 50%; color: var(--label-2); flex: none; }
+.cog:active { background: var(--fill-2); }
 
 /* Until Google Calendar is connected: a note that these are sample events */
 .sample {
   display: flex; align-items: center; gap: 10px; margin-bottom: 10px; padding: 10px 16px; flex: none;
-  border-radius: var(--r); background: var(--paper-2); color: var(--ink-2); font-size: var(--fs-sm); text-align: left;
+  border-radius: var(--r); background: var(--fill-2); color: var(--label-2); font-size: var(--fs-sm); text-align: left;
 }
 .sample b { color: var(--ink); font-weight: 600; }
 .head :global(.btn) { min-height: 52px; padding: 0 20px; font-size: var(--fs-sm); }
@@ -33,8 +33,8 @@
 /* Phone: settings ends row 1 (beside ›); Today drops out when it's hidden, so the title stays centred */
 :global(.phone) .cog { width: 40px; height: 40px; }
 :global(.phone) .today:global(.is-hidden) { display: none; }
-.head :global(.seg) button { min-height: 46px; padding: 0 18px; font-size: var(--fs-sm); }
-:global(.phone) .head :global(.seg) button { min-height: 38px; padding: 0 6px; }
+.head :global(.seg) button { min-height: 40px; padding: 0 16px; font-size: var(--fs-sm); }
+:global(.phone) .head :global(.seg) button { min-height: 34px; padding: 0 6px; }
 .title {
   display: flex; align-items: baseline; gap: 12px; min-width: 300px; padding: 0 6px;
 
@@ -72,7 +72,7 @@
 :global(.phone) .dayHead { flex-direction: column; align-items: flex-start; gap: 0; margin: 0 2px; padding: 6px 8px; }
 
 .allday {
-  display: grid; grid-template-columns: var(--gutter) 1fr; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); flex: none;
+  display: grid; grid-template-columns: var(--gutter) 1fr; align-items: center; padding: 10px 0; border-bottom: var(--hair) solid var(--separator); flex: none;
 
   :global(.phone) & { padding: 8px 0; }
 }
@@ -104,15 +104,15 @@
   :global(.phone) & { margin: 10px 0 90px; }
 }
 .hours { position: absolute; top: 0; right: 0; bottom: 0; left: 0; }
-.hr { position: absolute; left: var(--gutter); right: 0; border-top: 1px solid var(--line); }
+.hr { position: absolute; left: var(--gutter); right: 0; border-top: var(--hair) solid var(--separator); }
 .hr span {
   position: absolute; left: calc(-1 * var(--gutter)); width: calc(var(--gutter) - 8px); top: -9px; text-align: right;
-  font-size: var(--fs-xs); font-weight: 400; color: var(--mute); white-space: nowrap;
+  font-size: var(--fs-xs); font-weight: 400; color: var(--label-3); white-space: nowrap;
 }
 :global(.phone) .hr span { font-size: var(--fs-2xs); }
 .lanes { position: absolute; left: var(--gutter); right: 0; top: 0; bottom: 0; display: grid; grid-template-columns: repeat(4, 1fr); }
 .lanes3 { grid-template-columns: repeat(3, 1fr); }
-.lane { position: relative; border-left: 1px solid var(--line); }
+.lane { position: relative; border-left: var(--hair) solid var(--separator); }
 .lane.isToday { background: rgb(var(--ink-rgb) / .03); }
 /* family events span every lane */
 .laneFam { position: absolute; left: 0; right: 0; top: 0; bottom: 0; pointer-events: none; }
@@ -168,13 +168,13 @@
 /* "+2 more" when too many events overlap */
 .evMore {
   background: var(--paper); color: var(--ink);
-  border: 1px dashed var(--mute);
+  border: 1px dashed var(--label-3);
   align-items: center; justify-content: center; flex-direction: row; gap: 6px;
   font-size: var(--fs-lg); font-weight: 500;
 
   :global(.phone) & { font-size: var(--fs-md); }
 }
-.evMore small { font-size: var(--fs-xs); color: var(--mute); }
+.evMore small { font-size: var(--fs-xs); color: var(--label-3); }
 
 /* the red "now" line; in 3 Day it covers only today's column (nowLine0–2) */
 .nowLine { position: absolute; left: var(--gutter); right: 0; height: 0; border-top: 2px solid var(--alert); z-index: 4; pointer-events: none; }
@@ -225,14 +225,14 @@
 .wkEv.isPast { opacity: .45; }
 .wkT::before { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--c); margin-right: 6px; vertical-align: 1px; }
 .wkT {
-  font-size: var(--fs-xs); font-weight: 400; font-variant-numeric: tabular-nums; color: var(--ink-2);
+  font-size: var(--fs-xs); font-weight: 400; font-variant-numeric: tabular-nums; color: var(--label-2);
 
   :global(.phone) & { flex: none; width: 66px; }
 }
 .wkN {
   font-size: var(--fs-md); font-weight: 500; line-height: 1.15; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
 }
-.wkMore { min-height: 48px; font-size: var(--fs-sm); font-weight: 500; text-align: left; padding: 0 10px; color: var(--ink-2); }
+.wkMore { min-height: 48px; font-size: var(--fs-sm); font-weight: 600; text-align: left; padding: 0 10px; color: var(--action); }
 .wkFree { padding: 8px 10px; }
 
 /* ---------------------------------------------------------------- month (MonthGrid.module.css) */

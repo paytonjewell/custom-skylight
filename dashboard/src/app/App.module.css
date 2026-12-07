@@ -33,7 +33,7 @@
 }
 /* The lotus opens search */
 .logo { width: 56px; height: 56px; flex: none; margin-bottom: 6px; display: grid; place-items: center; border-radius: 18px; }
-.logo:active { background: var(--line); }
+.logo:active { background: var(--fill); }
 /* The lotus is a mask filled with the theme's ink, so it follows every theme like the text does;
    its cut-outs show the rail behind. -webkit- prefix for older Android WebViews on the frames. */
 .lotus {
@@ -45,7 +45,7 @@
 .item {
   width: 56px; height: 56px; border-radius: 18px;
   display: grid; place-items: center;
-  color: var(--ink-2);
+  color: var(--label-2);
   position: relative;
 }
 .item :global(.i) { width: 26px; height: 26px; stroke-width: 1.6; }
@@ -58,13 +58,42 @@
   @media (prefers-reduced-motion: reduce) { transition: none; }
 }
 .item { transition: color .2s; }
-.item.isActive { color: var(--on-ink); }
+.item.isActive { color: var(--on-ink); --knock: var(--ink); }
 .item.isActive :global(.i) { stroke-width: 1.9; }
-.item:active:not(.isActive) { background: rgb(var(--ink-rgb) / .07); }
+.item:active:not(.isActive) { background: var(--fill-3); }
 /* Pushed to the bottom: the running timer (if any), then the theme button */
 .railEnd { margin-top: auto; }
 .railEnd:empty { margin-bottom: -8px; } /* (no gap for nothing) */
 .railEnd + .item :global(.i) { width: 22px; height: 22px; }
+
+/* ---------------------------------------------------------------- phone: the screen behind a sheet
+   As in iOS, a full-height sheet pushes the screen back: it shrinks a little, rounds its corners and
+   moves down to just under the status bar, its top edge showing above the sheet, on black. Dragging the sheet down brings it forward again
+   (--sheet-pull, from Overlays.tsx). The screens carry the backdrop themselves on phones, so the
+   rounded card shows. Short sheets (sheet--compact) only dim it. */
+:global(.phone) .stage { background: #000; }
+:global(.phone) .views { background-color: var(--shell); background-image: var(--backdrop); }
+:global(.phone) .views, :global(.phone) .tabbar {
+  transition: scale .4s var(--ease-glide), translate .4s var(--ease-glide), border-radius .4s var(--ease-glide);
+}
+:global(.phone) .stage[data-sheet="full"] .views {
+  --push: calc(1 - var(--sheet-pull, 0));
+  scale: calc(1 - .07 * var(--push));
+  translate: 0 calc(var(--safe-top) * var(--push));
+  transform-origin: 50% 0;
+  border-radius: calc(14px * var(--push));
+}
+/* The tab bar goes back with the screen, as if one with it */
+:global(.phone) .stage[data-sheet="full"] .tabbar {
+  --push: calc(1 - var(--sheet-pull, 0));
+  scale: calc(1 - .07 * var(--push));
+  translate: 0 calc(var(--safe-top) * var(--push));
+  transform-origin: 50% calc(100% - 100vh + var(--safe-bottom) + 10px);
+}
+:global(.phone) .stage[data-sheet-drag] .views, :global(.phone) .stage[data-sheet-drag] .tabbar { transition: none; }
+@media (prefers-reduced-motion: reduce) {
+  :global(.phone) .stage[data-sheet] .views, :global(.phone) .stage[data-sheet] .tabbar { scale: none; translate: none; }
+}
 
 /* ---------------------------------------------------------------- screens: one soft panel, like a document page */
 .views {
@@ -93,6 +122,13 @@
 :global(.phone #view-calendar) { padding: calc(var(--safe-top) + 10px) var(--pad) var(--tabbar-clear); overflow: hidden; }
 :global(.phone #view-photos) { padding: var(--safe-top) 0 var(--tabbar-clear); overflow: hidden; }
 
+/* Phone: what scrolls up under the status bar fades out (iOS's scroll edge) */
+.topEdge {
+  position: absolute; top: 0; left: 0; right: 0; z-index: 4; pointer-events: none;
+  height: calc(var(--safe-top) + 18px);
+  background: linear-gradient(to bottom, var(--backdrop-top) var(--safe-top), transparent);
+}
+
 /* ---------------------------------------------------------------- phone tab bar: a frosted pill floating above the bottom edge;
    icons only (the More menu has names); the active tab is a raised pill inside it. Screens scroll under it (their bottom padding clears it). */
 .tabbar {
@@ -117,14 +153,14 @@
   flex: 1; min-width: 0;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
   border-radius: calc((var(--tabbar-h) - 10px) / 2);
-  font-size: var(--fs-xs); font-weight: 500; color: var(--mute);
+  font-size: var(--fs-xs); font-weight: 500; color: var(--label-3);
 }
-.tabInd { display: grid; place-items: center; color: var(--ink-2); }
+.tabInd { display: grid; place-items: center; color: var(--label-2); }
 .tab :global(.i) { stroke-width: 1.8; }
 .tab { transition: color .2s; }
 .tab.isActive { color: var(--seg-on-ink); }
-.tab.isActive .tabInd { color: var(--seg-on-ink); }
-.tab:active:not(.isActive):not(.tabLogo) { background: rgb(var(--ink-rgb) / .06); }
+.tab.isActive .tabInd { color: var(--seg-on-ink); --knock: var(--seg-on); }
+.tab:active:not(.isActive):not(.tabLogo) { background: var(--fill-3); }
 
 /* The lotus in the middle: search */
 .tabLogo .lotus { width: 46px; height: 46px; }
@@ -135,18 +171,19 @@
 .menu {
   position: absolute; right: 12px; bottom: calc(var(--tabbar-clear) + 8px);
   min-width: 200px; padding: 6px; border-radius: 18px;
-  background: var(--paper); box-shadow: 0 12px 36px rgba(0, 0, 0, .22), 0 0 0 1px var(--line);
+  background: var(--paper); box-shadow: 0 12px 36px rgba(0, 0, 0, .22), 0 0 0 1px var(--separator-opaque);
   -webkit-backdrop-filter: var(--frost); backdrop-filter: var(--frost);
-  animation: rise .16s ease-out;
+  transform-origin: calc(100% - 30px) calc(100% + 40px); /* (the More tab, below it) */
 }
+.menuHost { display: contents; }
 .menuItem {
   width: 100%; min-height: 52px; padding: 0 14px;
   display: flex; align-items: center; gap: 14px;
   border-radius: var(--r-sm); font-size: var(--fs-md); font-weight: 500;
 }
-.menuItem :global(.i) { color: var(--ink-2); }
-.menuItem.isActive { background: var(--paper-2); }
-.menuItem:active { background: var(--line); }
+.menuItem :global(.i) { color: var(--label-2); }
+.menuItem.isActive { background: var(--fill-2); }
+.menuItem:active { background: var(--fill); }
 .menuCheck { margin-left: auto; }
 
 /* Pull-to-refresh indicator: slides down from under the top edge as the screen is pulled */
@@ -154,12 +191,12 @@
   position: absolute; top: calc(var(--safe-top) - 44px); left: 50%; z-index: 30;
   width: 40px; height: 40px; margin-left: -20px; border-radius: 50%;
   display: grid; place-items: center; opacity: 0; pointer-events: none;
-  background: var(--paper); color: var(--mute); -webkit-backdrop-filter: var(--frost); backdrop-filter: var(--frost);
-  box-shadow: 0 4px 14px rgba(0, 0, 0, .18), 0 0 0 1px var(--line);
+  background: var(--paper); color: var(--label-3); -webkit-backdrop-filter: var(--frost); backdrop-filter: var(--frost);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, .18), 0 0 0 1px var(--separator-opaque);
 }
 .ptr.isReady { color: var(--ink); }
 .ptr.isLoading :global(.i) { animation: spin .8s linear infinite; }
 
 @keyframes spin { to { transform: rotate(360deg); } }
-@keyframes rise { from { transform: translateY(16px); opacity: 0; } to { transform: none; opacity: 1; } }
+
 

@@ -1,6 +1,6 @@
 /* Quiet empty-state line: "Free the rest of the day", "All stocked up. Nothing left to buy." */
 .note {
-  font-size: var(--fs-lg); font-weight: 500; line-height: 1.1; color: var(--mute);
+  font-size: var(--fs-lg); font-weight: 500; line-height: 1.1; color: var(--label-3);
 
   :global(.phone) & { font-size: var(--fs-md); }
 }

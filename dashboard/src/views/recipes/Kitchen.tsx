@@ -11,34 +11,19 @@ import { GroceryList } from '../lists/GroceryList';
 import { RecipesTab } from './Recipes';
 import { Inventory } from './Inventory';
 import { KITCHEN_TABS, kitchenTab, pickKitchenTab } from './kitchenTab';
-import { KitchenTitle } from './kitchenTitle';
+import { KitchenTabs } from './kitchenTitle';
+import { Segmented } from '../../ui/Segmented';
 import css from './Kitchen.module.css';
 
 export function Kitchen() {
   const tab = useStore(kitchenTab, (t) => t);
   return (
     <div className={css.kitchen}>
-      <KitchenTitle.Provider
-        value={
-          <span className={css.tabs} role="tablist">
-            {KITCHEN_TABS.map(([t, label]) => (
-              <button
-                key={t}
-                role="tab"
-                aria-selected={t === tab}
-                className={t === tab ? css.isOn : undefined}
-                onClick={() => pickKitchenTab(t)}
-              >
-                {label}
-              </button>
-            ))}
-          </span>
-        }
-      >
+      <KitchenTabs.Provider value={<Segmented options={KITCHEN_TABS} value={tab} onChange={pickKitchenTab} />}>
         {tab === 'recipes' && <RecipesTab onInventory={() => pickKitchenTab('inventory')} />}
         {tab === 'inventory' && <Inventory />}
         {tab === 'shopping' && <Shopping />}
-      </KitchenTitle.Provider>
+      </KitchenTabs.Provider>
     </div>
   );
 }

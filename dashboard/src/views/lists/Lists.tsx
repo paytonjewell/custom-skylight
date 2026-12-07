@@ -13,6 +13,8 @@ import { Fab } from '../../ui/Fab';
 import { useLayout } from '../../app/layout';
 import { PageHeader } from '../../ui/headers';
 import { useHoldReorder } from '../../ui/useHoldReorder';
+import { slide } from '../../ui/slide';
+import { useBackStep } from '../../app/back';
 import { GroceryList } from './GroceryList';
 import { ChecklistView } from './ChecklistView';
 import css from './Lists.module.css';
@@ -36,13 +38,17 @@ export const openList = (id: string | null, item?: string) => {
   target.set((t) => ({ item, n: item ? t.n + 1 : t.n }));
   open.set(id);
 };
-const back = () => openList(null);
+// Opening a list from the grid slides it in; back slides it away (ui/slide.ts)
+const back = () => slide('back', () => openList(null));
+const enter = (id: string) => slide('forward', () => openList(id));
 
 export function Lists() {
   const data = useData('lists');
   const id = useStore(open, (s) => s);
   const list = data.lists.find((l) => l.id === id);
   const at = useStore(target, (s) => s);
+  // Android's Back leaves the open list
+  useBackStep('lists', id !== null, back);
 
   // A list that was deleted (or never existed) falls back to the grid
   useEffect(() => {
@@ -78,7 +84,7 @@ function Grid({ lists }: { lists: Checklist[] }) {
         ? 'Couldn’t load your lists'
         : `${lists.length + 1} ${pluralize(lists.length + 1, 'list')}`;
 
-  const create = () => openList(addList().id);
+  const create = () => enter(addList().id);
 
   return (
     <div className={css.lists} ref={view}>
@@ -93,7 +99,7 @@ function Grid({ lists }: { lists: Checklist[] }) {
         )}
       </PageHeader>
       <div className={css.grid} ref={grid} data-dragging={ghost ? '' : undefined} data-scroll-top>
-        <button className={css.card + ' surface'} onClick={() => openList(GROCERY)}>
+        <button className={css.card + ' surface'} onClick={() => enter(GROCERY)}>
           <span className={css.cardHead}>
             <span className={css.emoji}>🛒</span>
             <span className={css.pin + ' label label--sm'}>
@@ -122,7 +128,7 @@ function Grid({ lists }: { lists: Checklist[] }) {
               key={id}
               className={css.card + ' surface' + (ghost?.id === id ? ' ' + css.isLifted : '')}
               {...itemProps(id)}
-              onClick={() => openList(id)}
+              onClick={() => enter(id)}
             >
               <CardBody l={l} />
             </button>

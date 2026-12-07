@@ -23,7 +23,7 @@
     overflow-x: auto; overscroll-behavior-x: contain;
     margin: 0 calc(-1 * var(--pad)); padding: 3px var(--pad); border-radius: 0; background: transparent; gap: 6px;
 
-    & button { flex: none; padding: 0 14px; background: var(--paper-2); border-radius: 999px; }
+    & button { flex: none; padding: 0 14px; background: var(--fill-2); border-radius: 999px; }
     & button:global(.is-on) { background: var(--ink); color: var(--on-ink); }
     /* Separate chips, each with its own colour: no sliding highlight between them */
     & :global(.seg-thumb) { display: none; }
@@ -51,11 +51,11 @@
   :global(.phone) & { height: auto; display: flex; flex-direction: column; gap: 14px; }
 }
 
-.kicker b { font-weight: 600; color: var(--ink-2); }
+.kicker b { font-weight: 600; color: var(--label-2); }
 
 /* Images fill their box; the box sets the size */
 .media {
-  position: relative; overflow: hidden; background: var(--paper-2);
+  position: relative; overflow: hidden; background: var(--fill-2);
 
   & img {
     position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover;
@@ -92,7 +92,7 @@
   font-size: var(--fs-3xl); line-height: 1.1;
 }
 .leadSum {
-  font-size: var(--fs-md); line-height: 1.45; color: var(--ink-2);
+  font-size: var(--fs-md); line-height: 1.45; color: var(--label-2);
   overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical;
 }
 /* No picture: the headline carries the card */
@@ -111,7 +111,7 @@
 }
 .row {
   flex: none; display: flex; align-items: center; gap: 18px;
-  min-height: 116px; padding: 16px 4px; border-bottom: 1px solid var(--line); text-align: left;
+  min-height: 116px; padding: 16px 4px; border-bottom: var(--hair) solid var(--separator); text-align: left;
 
   &:first-child { padding-top: 2px; }
   &:active { background: var(--card); }
@@ -158,7 +158,7 @@
   & svg { display: block; width: 100%; height: 100%; }
 }
 .qrText {
-  display: flex; flex-direction: column; gap: 4px; font-size: var(--fs-md); color: var(--mute);
+  display: flex; flex-direction: column; gap: 4px; font-size: var(--fs-md); color: var(--label-3);
 
   & b { font-size: var(--fs-lg); font-weight: 600; color: var(--ink); }
 }

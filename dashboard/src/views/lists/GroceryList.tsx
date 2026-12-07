@@ -35,7 +35,7 @@ import type { SwipeSide } from '../../ui/useSwipeReveal';
 import { useListMotion } from '../../ui/useListMotion';
 import { SwipeRow, editAction } from '../../ui/SwipeRow';
 import { EditField } from '../../ui/EditField';
-import { useKitchenTitle } from '../recipes/kitchenTitle';
+import { useKitchenHeader } from '../recipes/kitchenTitle';
 import css from './GroceryList.module.css';
 import { pluralize } from '../../lib/fmt';
 
@@ -68,7 +68,7 @@ export function GroceryList({
   revealId?: string;
 }) {
   const data = useData('catOrder', 'catalog', 'groceries', 'groceryNames', 'inventory', 'stores', 'usuals');
-  const title = useKitchenTitle('Groceries');
+  const { title, tabs } = useKitchenHeader('Groceries');
   const [store, setStore] = useState('all');
   const [query, setQuery] = useState('');
   const [drawer, setDrawer] = useState(false);
@@ -171,18 +171,45 @@ export function GroceryList({
     toast(`Cleared ${gone.length} items`, { icon: 'check', undo: () => restoreGroceries(gone) });
   };
 
+  // Fold: hide empty aisles. Unfold: show every aisle. And − / + on each row to change how many
+  // (otherwise counts show as "×2" after the name). In the bar on phones.
+  const toggles = (
+    <>
+      <button
+        className={'icon-btn ' + css.aisleToggle}
+        aria-pressed={allAisles}
+        aria-label={allAisles ? 'Hide empty aisles' : 'Show all aisles'}
+        title={allAisles ? 'Hide empty aisles' : 'Show all aisles'}
+        onClick={toggleAisles}
+      >
+        <Icon name={allAisles ? 'fold' : 'unfold'} size={26} />
+      </button>
+      <button
+        className={'icon-btn ' + css.aisleToggle}
+        aria-pressed={counts}
+        aria-label={counts ? 'Hide count buttons' : 'Show count buttons'}
+        title={counts ? 'Hide count buttons' : 'Show count buttons'}
+        onClick={toggleCounts}
+      >
+        <Icon name="amounts" size={24} />
+      </button>
+    </>
+  );
+
   return (
     <div className={css.shop} ref={shopRef}>
       <PageHeader
         className={css.head}
         onBack={onBack}
+        backLabel="Lists"
+        actions={phone && toggles}
         kicker={
           status === 'loading'
             ? 'Loading…'
             : status === 'error'
               ? 'Couldn’t load the list'
               : kitchen
-                ? 'Kitchen · food only'
+                ? 'Food only'
                 : 'Shared list · pinned'
         }
         title={title}
@@ -192,6 +219,7 @@ export function GroceryList({
           </div>
         }
       >
+        {tabs}
         <div className={css.controls}>
           <Segmented
             className={css.stores}
@@ -213,26 +241,7 @@ export function GroceryList({
             value={store}
             onChange={setStore}
           />
-          {/* Fold: hide empty aisles. Unfold: show every aisle. */}
-          <button
-            className={'icon-btn ' + css.aisleToggle}
-            aria-pressed={allAisles}
-            aria-label={allAisles ? 'Hide empty aisles' : 'Show all aisles'}
-            title={allAisles ? 'Hide empty aisles' : 'Show all aisles'}
-            onClick={toggleAisles}
-          >
-            <Icon name={allAisles ? 'fold' : 'unfold'} size={26} />
-          </button>
-          {/* − / + on each row to change how many (otherwise counts show as "×2" after the name) */}
-          <button
-            className={'icon-btn ' + css.aisleToggle}
-            aria-pressed={counts}
-            aria-label={counts ? 'Hide count buttons' : 'Show count buttons'}
-            title={counts ? 'Hide count buttons' : 'Show count buttons'}
-            onClick={toggleCounts}
-          >
-            <Icon name="amounts" size={24} />
-          </button>
+          {!phone && toggles}
         </div>
       </PageHeader>
 

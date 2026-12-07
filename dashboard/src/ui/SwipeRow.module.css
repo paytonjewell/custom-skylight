@@ -49,6 +49,6 @@
 
 .edit { background: var(--accent); }
 .delete { background: var(--alert); }
-.later { background: var(--ink-2); }
+.later { background: var(--label-2); }
 .remind { background: var(--amber); }
 .move { background: var(--ink); color: var(--on-ink); }

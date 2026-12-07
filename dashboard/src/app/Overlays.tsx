@@ -1,5 +1,5 @@
 // Layers above the screens: pop-up sheets, toasts, the idle photo frame and the sleep screen.
-import { useEffect, useRef, type CSSProperties, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, type CSSProperties, type RefObject } from 'react';
 import { Icon } from '../ui/Icon';
 import { useLeaving } from '../ui/leave';
 import { useSwipeAway } from '../ui/useSwipeAway';
@@ -15,6 +15,8 @@ export function SheetHost() {
   const box = useRef<HTMLDivElement>(null);
   const scrim = useRef<HTMLDivElement>(null);
   useDragToClose(box, scrim, sheet?.id);
+  const phone = useLayout() === 'phone';
+  useLayoutEffect(() => (sheet ? settleFocus(box.current, phone) : undefined), [sheet, phone]);
   // A closed sheet eases out, and its backdrop fades (css/components.css)
   useLeaving(layer, sheetLeaving);
   const open = !!sheet;
@@ -50,6 +52,11 @@ const sheetLeaving = (el: HTMLElement) =>
 /**
  * Phone bottom sheets: drag down to close (from the handle, or anywhere once the sheet is scrolled to
  * its top). Let go past a threshold, or flick, and it slides away; otherwise it springs back.
+ *
+ * As in iOS, a short sheet (sheet--compact) taller than half the screen opens at half height (its
+ * "medium detent", data-detent): dragging it up pulls it to full height. And while a full-height sheet
+ * is dragged down, the screen behind it (pushed back while the sheet is open: App.module.css) comes
+ * forward with it (--sheet-pull on the stage, 0 → 1).
  */
 function useDragToClose(
   box: RefObject<HTMLDivElement | null>,
@@ -68,10 +75,28 @@ function useDragToClose(
       armed = false,
       dragging = false;
     let closeTimer: ReturnType<typeof setTimeout> | undefined;
+    const stage = document.getElementById('stage');
+    // Pulled up from half height: the height it started at, and how far up it's gone
+    let h0 = 0,
+      up = false;
     const place = (d: number) => {
       el.style.transform = d ? `translateY(${d}px)` : '';
-      backdrop.style.opacity = d ? String(Math.max(0, 1 - d / el.offsetHeight)) : '';
+      const pull = d ? Math.min(1, d / el.offsetHeight) : 0;
+      backdrop.style.opacity = d ? String(Math.max(0, 1 - pull)) : '';
+      stage?.style.setProperty('--sheet-pull', String(pull));
     };
+    // How tall a full-height sheet is: the layer, less the status bar and the sliver above the sheet
+    const fullHeight = () => {
+      const layer = el.parentElement;
+      if (!layer) return innerHeight;
+      const probe = document.createElement('div');
+      probe.style.cssText = 'position: absolute; visibility: hidden; height: calc(var(--safe-top) + 10px)';
+      layer.append(probe);
+      const gap = probe.offsetHeight;
+      probe.remove();
+      return layer.clientHeight - gap;
+    };
+    let full = 0;
     const start = (e: TouchEvent) => {
       if (closeTimer !== undefined || e.touches.length !== 1) return;
       const t = e.touches[0];
@@ -79,6 +104,7 @@ function useDragToClose(
       y0 = t.clientY;
       dy = 0;
       dragging = false;
+      up = false;
       // The handle strip always drags; elsewhere only when there's nothing above to scroll back to
       armed = el.scrollTop <= 0 || t.clientY - el.getBoundingClientRect().top < 36;
     };
@@ -89,17 +115,27 @@ function useDragToClose(
         dx = t.clientX - x0;
       if (!dragging) {
         if (Math.abs(d) < 6 && Math.abs(dx) < 6) return;
-        // Up is a scroll, sideways belongs to whatever scrolls sideways (e.g. the hourly forecast)
-        if (d <= 0 || Math.abs(dx) > d) {
+        // Up is a scroll (or, at half height, pulls the sheet up); sideways belongs to whatever
+        // scrolls sideways (e.g. the hourly forecast)
+        up = d < 0 && el.dataset.detent === 'medium' && Math.abs(dx) < -d;
+        if (!up && (d <= 0 || Math.abs(dx) > d)) {
           armed = false;
           return;
         }
         dragging = true;
         t0 = Date.now();
+        h0 = el.offsetHeight;
+        if (up) full = fullHeight();
         el.style.transition = 'none';
         el.style.animation = 'none';
+        if (!up && stage) stage.dataset.sheetDrag = '';
       }
       if (e.cancelable) e.preventDefault();
+      if (up) {
+        dy = Math.min(0, d);
+        el.style.maxHeight = Math.min(full, h0 - dy) + 'px';
+        return;
+      }
       dy = Math.max(0, d);
       place(dy);
     };
@@ -108,6 +144,15 @@ function useDragToClose(
       if (!dragging) return;
       dragging = false;
       const speed = dy / Math.max(1, Date.now() - t0); // px per ms
+      if (stage) delete stage.dataset.sheetDrag;
+      if (up) {
+        // Far enough (or flicked): on to full height; else back to half
+        el.style.transition = 'max-height .32s var(--ease-glide)';
+        // (CSS takes over from the inline height, gliding there: css/components.css)
+        if (commit && (dy < -60 || speed < -0.4)) el.dataset.detent = 'large';
+        el.style.maxHeight = '';
+        return;
+      }
       el.style.transition = 'transform .2s ease-out';
       backdrop.style.transition = 'opacity .2s';
       if (commit && (dy > 140 || (speed > 0.5 && dy > 40))) {
@@ -134,10 +179,51 @@ function useDragToClose(
       el.removeEventListener('touchmove', move);
       el.removeEventListener('touchend', end);
       el.removeEventListener('touchcancel', cancel);
-      el.style.transform = el.style.transition = el.style.animation = '';
+      el.style.transform = el.style.transition = el.style.animation = el.style.maxHeight = '';
       backdrop.style.opacity = backdrop.style.transition = '';
+      stage?.style.removeProperty('--sheet-pull');
+      if (stage) delete stage.dataset.sheetDrag;
     };
   }, [box, scrim, id, phone]);
+
+  // A short sheet taller than half the screen opens at half height (before it's drawn, so it never jumps)
+  useLayoutEffect(() => (id !== undefined && phone ? halfHeight(box.current) : undefined), [box, id, phone]);
+}
+
+/**
+ * A sheet whose field takes the focus as it opens (New task…): focusing something still below the
+ * screen makes the browser scroll the app's shell to show it, which threw the phone's sheet up past
+ * the top as it slid in. The shell is put back before anything is drawn; and on phones the field
+ * gets the focus (and the keyboard comes up) once the sheet has slid in, as in iOS.
+ */
+function settleFocus(el: HTMLElement | null, phone: boolean) {
+  const stage = document.getElementById('stage');
+  if (stage) stage.scrollTop = stage.scrollLeft = 0;
+  const field = document.activeElement;
+  if (!el || !phone || !(field instanceof HTMLElement) || !el.contains(field)) return;
+  field.blur();
+  const refocus = () => {
+    clearTimeout(timer);
+    el.removeEventListener('animationend', onEnd);
+    if (el.isConnected && !el.contains(document.activeElement)) field.focus({ preventScroll: true });
+  };
+  const onEnd = (e: AnimationEvent) => e.target === el && refocus();
+  el.addEventListener('animationend', onEnd);
+  const timer = setTimeout(refocus, 700);
+  return () => {
+    clearTimeout(timer);
+    el.removeEventListener('animationend', onEnd);
+  };
+}
+
+/** (A plain function: the React Compiler won't compile a hook that writes to an element's dataset) */
+function halfHeight(el: HTMLDivElement | null) {
+  if (!el?.classList.contains('sheet--compact')) return;
+  const room = el.parentElement?.clientHeight ?? innerHeight;
+  if (el.scrollHeight > room * 0.6) el.dataset.detent = 'medium';
+  return () => {
+    delete el.dataset.detent;
+  };
 }
 
 /** One toast at a time, optionally with Undo. Swipe it sideways or down to put it away early. */

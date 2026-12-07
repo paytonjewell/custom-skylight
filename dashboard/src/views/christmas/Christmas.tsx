@@ -56,7 +56,17 @@ export function Christmas() {
 
   return (
     <div className={css.page} ref={page}>
-      <PageHeader kicker={kicker} title="Christmas">
+      <PageHeader
+        kicker={kicker}
+        title="Christmas"
+        actions={
+          phone && (
+            <button aria-label="Events and family groups" onClick={openSetup}>
+              <Icon name="settings" size={24} />
+            </button>
+          )
+        }
+      >
         {/* How many gifts are at each status (also the key to the colours) */}
         {c.people.length > 0 && (
           <div className={css.summary}>
@@ -68,9 +78,11 @@ export function Christmas() {
             ))}
           </div>
         )}
-        <button className={css.cog} aria-label="Events and family groups" onClick={openSetup}>
-          <Icon name="settings" size={24} />
-        </button>
+        {!phone && (
+          <button className={css.cog} aria-label="Events and family groups" onClick={openSetup}>
+            <Icon name="settings" size={24} />
+          </button>
+        )}
         {phone ? (
           <Fab label="Add a person" onClick={() => openPerson()} />
         ) : (

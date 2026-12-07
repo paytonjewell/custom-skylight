@@ -41,7 +41,7 @@
   color: inherit;
 }
 .title::placeholder {
-  color: var(--mute);
+  color: var(--label-3);
 }
 
 /* ---------------------------------------------------------------- items */
@@ -123,7 +123,7 @@
   box-shadow: none;
 }
 .isDone .text {
-  color: var(--mute);
+  color: var(--label-3);
   text-decoration: line-through;
   text-decoration-thickness: 1px;
 }
@@ -170,7 +170,7 @@
 
 /* While dragging: the row's empty slot, and the copy under the finger */
 .isLifted {
-  box-shadow: inset 0 0 0 2px var(--line);
+  box-shadow: inset 0 0 0 2px var(--separator-opaque);
 }
 .isLifted > * {
   visibility: hidden;
@@ -243,7 +243,7 @@
 .titleRow .title { flex: 1; min-width: 0; }
 .emojiBtn {
   flex: none; width: 64px; height: 64px; border-radius: 16px; display: grid; place-items: center;
-  font-size: 38px; line-height: 1; background: var(--paper-2);
+  font-size: 38px; line-height: 1; background: var(--fill-2);
 
   :global(.phone) & { width: 48px; height: 48px; font-size: 28px; border-radius: var(--r-sm); }
 }
@@ -251,6 +251,6 @@
 /* An item's reminder on the Tasks screen: 🔔 Tomorrow */
 .reminder {
   flex: none; display: inline-flex; align-items: center; gap: 4px; margin-left: auto;
-  padding: 4px 10px; border-radius: 999px; background: var(--paper-2); color: var(--ink-2); font-size: var(--fs-sm);
+  padding: 4px 10px; border-radius: 999px; background: var(--fill-2); color: var(--label-2); font-size: var(--fs-sm);
 }
 .isDone .reminder { opacity: .6; }

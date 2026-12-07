@@ -11,11 +11,11 @@
 .titleBlock { flex: 1; min-width: 0; }
 .titleBlock h2 { font-size: var(--fs-4xl); line-height: 1.05; margin: 4px 0 8px; }
 :global(.phone) .titleBlock h2 { font-size: var(--fs-3xl); }
-.meta { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: var(--fs-sm); color: var(--ink-2); }
+.meta { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: var(--fs-sm); color: var(--label-2); }
 .meta span { display: flex; align-items: center; gap: 4px; }
 .planned { font-weight: 600; color: var(--ink); }
-.source { color: var(--ink-2); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
-.heart { width: 52px; height: 52px; flex: none; border-radius: 50%; display: grid; place-items: center; color: var(--mute); background: var(--card); }
+.source { color: var(--action); font-weight: 600; text-decoration: none; }
+.heart { width: 52px; height: 52px; flex: none; border-radius: 50%; display: grid; place-items: center; color: var(--label-3); background: var(--card); }
 .heart.isFav { color: var(--alert); }
 .heart.isFav :global(svg) { fill: currentColor; }
 
@@ -30,7 +30,7 @@
 .ingRow > .ing { flex: 1; min-width: 0; }
 .haveIt {
   flex: none; height: 32px; padding: 0 10px; border-radius: 16px; font-size: var(--fs-xs); font-weight: 600; white-space: nowrap;
-  color: var(--ink-2); box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--label-2); box-shadow: inset 0 0 0 1px var(--separator-opaque);
 }
 .haveIt:active { background: var(--card); }
 .haveAdd {
@@ -44,7 +44,7 @@
 .haveSearch { width: 100%; height: 50px; padding: 0 16px; border: 0; border-radius: var(--r-sm); background: var(--card); font: inherit; font-size: var(--fs-md); color: var(--ink); outline: none; }
 .haveList { list-style: none; margin: 12px 0 0; padding: 0; max-height: 360px; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; }
 .haveRow { width: 100%; min-height: 52px; padding: 0 14px; border-radius: var(--r-sm); display: flex; align-items: center; justify-content: space-between; gap: 10px; background: var(--card); text-align: left; font-size: var(--fs-md); }
-.haveRow:active { background: var(--paper-2); }
+.haveRow:active { background: var(--fill-2); }
 .haveRow b { font-weight: 500; }
 .ingList, .shopList { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
 .shopList { max-height: 420px; overflow-y: auto; }
@@ -55,17 +55,17 @@
 .ing:disabled { opacity: 1; }
 .box {
   width: 24px; height: 24px; flex: none; border-radius: 7px; display: grid; place-items: center;
-  box-shadow: inset 0 0 0 2px var(--line); color: var(--on-ink);
+  box-shadow: inset 0 0 0 2px var(--separator-opaque); color: var(--on-ink);
 }
 .isOn .box { background: var(--ink); box-shadow: none; }
 .isListed .box { background: var(--accent-deep); box-shadow: none; }
 .ingText { flex: 1; min-width: 0; }
 .ingText b { font-weight: 600; }
-.ingText small { color: var(--mute); font-size: var(--fs-sm); }
-.isListed .ingText { color: var(--mute); }
+.ingText small { color: var(--label-3); font-size: var(--fs-sm); }
+.isListed .ingText { color: var(--label-3); }
 .tag, .tagSoft { flex: none; font-style: normal; font-size: var(--fs-xs); font-weight: 600; padding: 3px 8px; border-radius: 10px; }
 .tag { background: rgb(var(--accent-rgb) / .25); color: var(--accent-deep); }
-.tagSoft { background: var(--card); color: var(--mute); }
+.tagSoft { background: var(--card); color: var(--label-3); }
 .tagHave { flex: none; font-style: normal; font-size: var(--fs-xs); font-weight: 600; padding: 3px 8px; border-radius: 10px; background: var(--c-tint); color: var(--ink); }
 .addBtn { width: 100%; margin-top: 12px; display: flex; align-items: center; justify-content: center; gap: 8px; }
 
@@ -73,7 +73,7 @@
 .steps li { display: flex; gap: 14px; }
 .n { width: 32px; height: 32px; flex: none; border-radius: 50%; display: grid; place-items: center; background: var(--c-tint); font-weight: 700; }
 .steps p { margin: 4px 0 0; font-size: var(--fs-md); line-height: 1.45; }
-.notes { margin: 16px 0 0; padding: 12px 14px; border-radius: var(--r-sm); background: var(--card); font-size: var(--fs-sm); color: var(--ink-2); }
+.notes { margin: 16px 0 0; padding: 12px 14px; border-radius: var(--r-sm); background: var(--card); font-size: var(--fs-sm); color: var(--label-2); }
 
 .recipe :global(.sheet-actions) { margin-top: 0; }
 .planRow { display: flex; flex-direction: column; gap: 8px; padding-top: 4px; }
@@ -100,14 +100,14 @@
 .cookTitle b { font-size: var(--fs-xl); line-height: 1.1; }
 .cookSide ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; font-size: var(--fs-md); }
 .cookSide li b { font-weight: 600; }
-.cookSide small { color: var(--mute); }
+.cookSide small { color: var(--label-3); }
 .cookMain {
   padding: 40px 48px 32px; display: flex; flex-direction: column; gap: 16px; min-height: 0;
 
   :global(.phone) & { padding: 40px 18px 20px; }
 }
 .progress { display: flex; gap: 6px; padding-right: 60px; }
-.progress button { flex: 1; height: 8px; border-radius: 4px; background: var(--paper-2); }
+.progress button { flex: 1; height: 8px; border-radius: 4px; background: var(--fill-2); }
 .progress .isPast { background: var(--c); opacity: .5; }
 .progress .isAt { background: var(--c); }
 .stepText {

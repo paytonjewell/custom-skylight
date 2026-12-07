@@ -4,6 +4,7 @@
 // Tapping a day opens it on the Calendar screen; tapping an event opens the event. In the week, a day
 // with a dinner planned (Kitchen) shows it at the bottom: its picture and name, which open the recipe.
 import { tappable } from '../ui/tappable';
+import { menuLeaving, useLeaving } from '../ui/leave';
 import { useEffect, useRef, useState } from 'react';
 import type { CalEvent, Recipe } from '../data/types';
 import { useData } from '../data/store';
@@ -49,6 +50,9 @@ export function HomeCalendar({ now }: { now: Date }) {
   /** Steps away from today: days, weeks or five-week blocks */
   const [step, setStep] = useState(0);
   const [menu, setMenu] = useState(false);
+  // The menu shrinks back into its button when it closes
+  const menuWrap = useRef<HTMLDivElement>(null);
+  useLeaving(menuWrap, menuLeaving);
 
   // Drift back to today a couple of minutes after the last step
   useEffect(() => {
@@ -89,7 +93,7 @@ export function HomeCalendar({ now }: { now: Date }) {
           <Icon name="calendar" size={22} />
         </button>
         <b className={css.title}>{title}</b>
-        <div className={css.menuWrap}>
+        <div className={css.menuWrap} ref={menuWrap}>
           <button className={css.viewBtn} aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)}>
             {VIEWS.find(([v]) => v === view)![1]} <Icon name={menu ? 'up' : 'down'} size={16} />
           </button>
@@ -97,7 +101,7 @@ export function HomeCalendar({ now }: { now: Date }) {
             <>
               {/* A backdrop: choosing from the menu closes it by keyboard */}
               <div className={css.scrim} aria-hidden="true" onClick={() => setMenu(false)} />
-              <div className={css.menu} role="menu">
+              <div className={css.menu + ' menu-pop'} role="menu">
                 {VIEWS.map(([v, label]) => (
                   <button
                     key={v}

@@ -2,17 +2,17 @@
 .sheet :global(.label) { margin: 22px 0 10px; }
 :global(.phone) .sheet :global(.label) { margin: 16px 0 8px; }
 
-.summary { margin-top: 10px; font-size: var(--fs-md); color: var(--ink-2); }
+.summary { margin-top: 10px; font-size: var(--fs-md); color: var(--label-2); }
 
 /* "Pick a day": the chip opens the hidden date input's picker (showPicker), anchored under the chip */
 .toggle {
   display: flex; align-items: center; gap: 16px; margin-top: 22px; padding: 14px 16px;
-  border-radius: var(--r); background: var(--paper-2);
+  border-radius: var(--r); background: var(--fill-2);
 }
 .toggle input { width: 28px; height: 28px; flex: none; }
 .toggle span { display: flex; flex-direction: column; gap: 2px; }
 .toggle b { font-size: var(--fs-md); font-weight: 500; }
-.toggle small { font-size: var(--fs-sm); color: var(--mute); }
+.toggle small { font-size: var(--fs-sm); color: var(--label-3); }
 
 .delete { margin-right: auto; color: var(--alert); }
 
@@ -21,7 +21,7 @@
   height: 52px; padding: 0 14px; border: 0; border-radius: var(--r-sm); background: var(--paper);
   font: inherit; font-size: var(--fs-lg); color: var(--ink);
 }
-.hint { margin: 0; font-size: var(--fs-sm); color: var(--mute); }
+.hint { margin: 0; font-size: var(--fs-sm); color: var(--label-3); }
 
 /* Repeat from: the due date / when it's done */
 .basis {
@@ -29,12 +29,12 @@
 
   :global(.phone) & { gap: 8px; }
 }
-.basis > span { font-size: var(--fs-md); color: var(--ink-2); }
+.basis > span { font-size: var(--fs-md); color: var(--label-2); }
 
 /* "From 🎄 Xmas list  [Open list]" on a reminder made from a list item */
 .from {
   display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 12px; padding: 10px 10px 10px 16px;
-  border-radius: var(--r); background: var(--paper-2); font-size: var(--fs-md);
+  border-radius: var(--r); background: var(--fill-2); font-size: var(--fs-md);
 }
-.from span { color: var(--mute); }
+.from span { color: var(--label-3); }
 .from b { flex: 1; min-width: 0; font-weight: 500; }

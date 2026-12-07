@@ -5,8 +5,8 @@
 .dow :global(.label) { padding: 0 10px; }
 .isPhone .dow :global(.label) { padding: 0; text-align: center; font-size: var(--fs-2xs); letter-spacing: .06em; }
 
-.weeks { flex: 1; min-height: 0; display: grid; border-top: 1px solid var(--line); }
-.week { position: relative; min-height: 0; overflow: hidden; border-bottom: 1px solid var(--line); }
+.weeks { flex: 1; min-height: 0; display: grid; border-top: var(--hair) solid var(--separator); }
+.week { position: relative; min-height: 0; overflow: hidden; border-bottom: var(--hair) solid var(--separator); }
 /* behind: the days, each the full height of the row */
 .days { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
 /* in front: lanes of event chips; taps between chips reach the day behind */
@@ -18,15 +18,15 @@
 
 .day {
   min-width: 0; align-self: stretch; display: flex; flex-direction: column; text-align: left;
-  border-left: 1px solid var(--line); background: none;
+  border-left: var(--hair) solid var(--separator); background: none;
 }
 .day:first-child { border-left: 0; }
-.day:active { background: var(--paper-2); }
+.day:active { background: var(--fill-2); }
 .day.isOut { background: rgb(var(--ink-rgb) / .03); }
-.day.isOut .num { color: var(--mute); }
+.day.isOut .num { color: var(--label-3); }
 .head {
   height: 30px; flex: none; display: flex; align-items: center; justify-content: space-between; gap: 4px; padding: 0 8px;
-  color: var(--mute);
+  color: var(--label-3);
 
   .isPhone & { justify-content: center; padding: 0; }
 }
@@ -36,7 +36,7 @@
 
   .isPhone & { min-width: 24px; height: 24px; font-size: var(--fs-sm); padding: 0 4px; }
 }
-.day.isPast .num { color: var(--mute); font-weight: 500; }
+.day.isPast .num { color: var(--label-3); font-weight: 500; }
 .num.isToday { background: var(--ink); color: var(--on-ink); }
 
 .chip {
@@ -47,7 +47,7 @@
   .isPhone & { height: 14px; margin: 0 1px; padding: 0 3px; border-radius: 4px; font-size: 9px; font-weight: 600; letter-spacing: -.01em; }
 }
 .chip span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.chip small { flex: none; font-size: var(--fs-xs); font-weight: 500; color: var(--ink-2); }
+.chip small { flex: none; font-size: var(--fs-xs); font-weight: 500; color: var(--label-2); }
 /* All-day and multi-day: solid in the event's colour */
 .chip.isAllDay { background: var(--c-fill, var(--c)); color: var(--c-ink); }
 .chip.isPast { opacity: .5; }
@@ -55,9 +55,9 @@
 
 .more {
   height: 21px; margin: 0 3px; padding: 0 7px; border-radius: 6px; text-align: left;
-  font-size: var(--fs-xs); font-weight: 600; color: var(--ink-2);
+  font-size: var(--fs-xs); font-weight: 600; color: var(--action);
 
-  .isPhone & { height: 14px; margin: 0 1px; padding: 0; font-size: 9px; line-height: 1; text-align: center; color: var(--mute); }
+  .isPhone & { height: 14px; margin: 0 1px; padding: 0; font-size: 9px; line-height: 1; text-align: center; color: var(--label-3); }
 }
 
 /* An event being moved to another day (eventDrag.tsx) */

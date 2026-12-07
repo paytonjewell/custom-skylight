@@ -60,6 +60,8 @@ export function App() {
   useApplyTheme();
   const view = useUI((s) => s.view);
   const mode = useUI((s) => s.mode);
+  // A full-height sheet pushes the screen back on phones (App.module.css); a short one only dims it
+  const sheet = useUI((s) => (s.sheet ? (s.sheet.cls?.includes('sheet--compact') ? 'compact' : 'full') : undefined));
   const phone = useLayout() === 'phone';
   const stage = useRef<HTMLDivElement>(null);
   const views = useRef<HTMLElement>(null);
@@ -69,7 +71,7 @@ export function App() {
   useNavigation(view);
 
   return (
-    <div className={css.stage} id="stage" data-mode={mode} ref={stage}>
+    <div className={css.stage} id="stage" data-mode={mode} data-sheet={sheet} ref={stage}>
       {!phone && <Rail view={view} />}
       <main className={css.views} ref={views}>
         {VIEWS.map((name) => (
@@ -78,6 +80,8 @@ export function App() {
       </main>
       {phone && (
         <>
+          {/* Today has no navigation bar (src/ui/headers.tsx): a soft fade keeps the status bar clear */}
+          {view === 'home' && <div className={css.topEdge} aria-hidden="true" />}
           <TabBar view={view} />
           <TimerIndicator />
           <div className={css.ptr} ref={indicator} aria-hidden="true">

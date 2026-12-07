@@ -22,7 +22,7 @@
   }
 }
 .tile {
-  position: relative; overflow: hidden; border-radius: var(--r-sm); background: var(--paper-2);
+  position: relative; overflow: hidden; border-radius: var(--r-sm); background: var(--fill-2);
   -webkit-touch-callout: none; cursor: grab;
 
   :global(.phone) & { border-radius: 0; }
@@ -33,7 +33,7 @@
 /* While dragging (data-dragging, also checked by usePullToRefresh.ts): the empty slot where
    the photo will land, and the lifted copy under the finger */
 .grid[data-dragging] .tile { cursor: grabbing; }
-.tile.isLifted { background: transparent; box-shadow: inset 0 0 0 3px var(--line); }
+.tile.isLifted { background: transparent; box-shadow: inset 0 0 0 3px var(--separator-opaque); }
 .tile.isLifted img { visibility: hidden; }
 .ghost {
   position: absolute; z-index: 5; pointer-events: none;
@@ -65,8 +65,8 @@
   :global(.phone) & { flex-wrap: wrap; gap: 12px; padding: 14px 18px 18px; }
 }
 .sheetMeta { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
-.sheetMeta b { font-family: var(--serif); font-size: var(--fs-xl); font-weight: 500; }
-.sheetMeta span { color: var(--ink-2); font-size: var(--fs-md); }
+.sheetMeta b { font-family: var(--serif); font-variation-settings: 'opsz' var(--serif-opsz); font-size: var(--fs-xl); font-weight: 500; }
+.sheetMeta span { color: var(--label-2); font-size: var(--fs-md); }
 
 /* ---------------------------------------------------------------- slideshow preview: the photo frame with controls on top */
 .preview { position: absolute; top: 0; right: 0; bottom: 0; left: 0; background: #000; color: #fff; overflow: hidden; }

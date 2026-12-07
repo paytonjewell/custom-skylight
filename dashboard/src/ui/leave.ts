@@ -7,6 +7,11 @@ import { useEffect, type RefObject } from 'react';
 
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+/** For menus (.menu-pop in css/components.css): the menu, or a layer holding one, shrinks away; a
+ *  backdrop next to it just goes */
+export const menuLeaving = (el: HTMLElement) =>
+  el.classList.contains('menu-pop') || el.querySelector('.menu-pop') ? 'menu-leaving' : null;
+
 /**
  * `leaveClass(el)`: the class that animates `el` out, or null to let it go as it is. Something already
  * put away by a gesture (a toast swiped off, a sheet dragged down) is skipped: give it

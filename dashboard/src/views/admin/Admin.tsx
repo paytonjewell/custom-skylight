@@ -7,6 +7,8 @@ import type { AdminDevice, AdminInfo, Person, ProfileSettings } from '../../data
 import { Icon } from '../../ui/Icon';
 import { Avatar, toneStyle } from '../../ui/people';
 import { PageHeader, SheetHeader } from '../../ui/headers';
+import { slide } from '../../ui/slide';
+import { useBackStep } from '../../app/back';
 import css from './Admin.module.css';
 
 type View = AdminInfo | 'loading' | 'locked' | 'error';
@@ -23,7 +25,11 @@ export function Admin({ active }: { active: boolean }) {
   return active ? <AdminPage /> : null;
 }
 
+// Back to Today slides Admin away (ui/slide.ts), from its Back button or Android's
+const leave = () => slide('back', () => go('home'));
+
 function AdminPage() {
+  useBackStep('admin', true, leave);
   const { people } = useData('people');
   const [view, setView] = useState<View>('loading');
   const [busy, setBusy] = useState(false);
@@ -167,13 +173,19 @@ function AdminPage() {
 
   return (
     <div className={css.page} data-scroll-top>
-      <PageHeader kicker="Household" title="Admin" onBack={() => go('home')}>
-        {typeof view !== 'string' && (
-          <button type="button" className="btn btn--ghost" onClick={lock} disabled={busy}>
-            Lock Admin
-          </button>
-        )}
-      </PageHeader>
+      <PageHeader
+        kicker="Household"
+        title="Admin"
+        onBack={leave}
+        backLabel="Today"
+        actions={
+          typeof view !== 'string' && (
+            <button type="button" className="btn btn--ghost" onClick={lock} disabled={busy}>
+              Lock Admin
+            </button>
+          )
+        }
+      />
 
       {message && (
         <p role="alert" className={css.error}>

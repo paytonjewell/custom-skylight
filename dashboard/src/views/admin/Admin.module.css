@@ -13,12 +13,12 @@
 .sectionHead { display: flex; justify-content: space-between; align-items: center; min-height: var(--tap); gap: 12px; }
 .sectionHead h2 { margin: 0; font-size: var(--fs-2xl); font-weight: 500; }
 .rows { list-style: none; padding: 0; margin: 4px 0 0; }
-.row { display: flex; align-items: center; padding: 12px 0; gap: 12px; border-top: 1px solid var(--line); }
+.row { display: flex; align-items: center; padding: 12px 0; gap: 12px; border-top: var(--hair) solid var(--separator); }
 .row:last-child { padding-bottom: 0; }
 .row :global(.btn), .row :global(.icon-btn) { flex: none; }
 .details { flex: 1; display: grid; gap: 3px; min-width: 0; overflow-wrap: anywhere; }
 .details b { font-size: var(--fs-md); font-weight: 600; }
-.details small, .hint { color: var(--mute); font-size: var(--fs-sm); }
+.details small, .hint { color: var(--label-3); font-size: var(--fs-sm); }
 .hint { line-height: 1.45; }
 .error { color: var(--alert); font-size: var(--fs-sm); line-height: 1.4; }
 
@@ -28,7 +28,7 @@
 .field { font-size: var(--fs-sm); display: grid; gap: 6px; font-weight: 600; }
 .field input {
   width: 100%; min-width: 0; min-height: 44px; padding: 8px 12px;
-  border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--paper-2); color: var(--ink);
+  border: var(--hair) solid var(--separator); border-radius: var(--r-sm); background: var(--fill-2); color: var(--ink);
   font-size: var(--fs-md); font-weight: 400;
 }
 .field input:focus { outline: 2px solid var(--ink); outline-offset: 2px; }
@@ -37,9 +37,9 @@
 .swatches { display: flex; flex-wrap: wrap; gap: 10px; }
 .swatch {
   display: grid; place-items: center; width: 44px; height: 44px;
-  border-radius: 50%; background: var(--c); color: var(--c-ink); box-shadow: inset 0 0 0 1px var(--line);
+  border-radius: 50%; background: var(--c); color: var(--c-ink); box-shadow: inset 0 0 0 1px var(--separator-opaque);
 }
 .swatch[aria-pressed="true"] { outline: 2px solid var(--ink); outline-offset: 2px; }
 .visibility label { display: inline-flex; align-items: center; min-height: 44px; gap: 6px; margin-right: 14px; }
-.visibility input { width: 18px; height: 18px; accent-color: var(--accent); }
+.visibility input { width: 18px; height: 18px; accent-color: var(--action); }
 .actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-top: 20px; }

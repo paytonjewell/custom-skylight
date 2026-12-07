@@ -24,7 +24,7 @@ import { openRecipe, openShopSheet } from './RecipeSheet';
 import { openAddRecipe } from './AddRecipeSheet';
 import { useLayout } from '../../app/layout';
 import { dayLabel, madeAgo } from './days';
-import { useKitchenTitle } from './kitchenTitle';
+import { useKitchenHeader } from './kitchenTitle';
 import { Fab } from '../../ui/Fab';
 import css from './Recipes.module.css';
 import { RecipeArt } from './RecipeArt';
@@ -46,7 +46,7 @@ export function RecipesTab({ onInventory }: { onInventory: () => void }) {
   const data = useData('inventory', 'kitchenLoaded', 'mealPlan', 'recipes');
   const now = useNow();
   const today = dayOf(now);
-  const title = useKitchenTitle('Recipes');
+  const { title, tabs } = useKitchenHeader('Recipes');
   const status = useKitchenStatus();
   const phone = useLayout() === 'phone';
   const [query, setQuery] = useState('');
@@ -113,7 +113,15 @@ export function RecipesTab({ onInventory }: { onInventory: () => void }) {
 
   return (
     <div className={css.page}>
-      <PageHeader kicker={status === 'loading' && !data.kitchenLoaded ? 'Loading…' : 'Kitchen'} title={title}>
+      <PageHeader
+        kicker={
+          status === 'loading' && !data.kitchenLoaded
+            ? 'Loading…'
+            : `${data.recipes.length} ${data.recipes.length === 1 ? 'recipe' : 'recipes'}`
+        }
+        title={title}
+      >
+        {tabs}
         <label className={css.search}>
           <Icon name="search" size={20} />
           <input

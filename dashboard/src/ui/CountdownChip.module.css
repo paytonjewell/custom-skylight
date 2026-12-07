@@ -13,13 +13,13 @@
 .emoji { filter: var(--emoji-filter); line-height: 1; }
 .text { display: flex; flex-direction: column; gap: 2px; min-width: 0; max-width: 150px; }
 .text b { font-size: var(--fs-md); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.text small { font-size: var(--fs-xs); color: var(--mute); white-space: nowrap; }
+.text small { font-size: var(--fs-xs); color: var(--label-3); white-space: nowrap; }
 .days { display: flex; align-items: baseline; gap: 4px; margin-left: auto; padding-left: 4px; white-space: nowrap; }
 .days b {
-  font-family: var(--serif);
+  font-family: var(--serif); font-variation-settings: 'opsz' var(--serif-opsz);
   font-size: var(--fs-2xl); font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums;
 }
-.days small { font-size: var(--fs-xs); color: var(--mute); }
+.days small { font-size: var(--fs-xs); color: var(--label-3); }
 
 /* over photos */
 .glass { background: rgba(20, 20, 22, .46); color: #fff; }
@@ -31,6 +31,6 @@
 .glass .text small { color: rgba(255, 255, 255, .72); overflow: hidden; text-overflow: ellipsis; }
 .n {
   font-style: normal; color: #fff;
-  font-family: var(--serif);
+  font-family: var(--serif); font-variation-settings: 'opsz' var(--serif-opsz);
   font-size: var(--fs-md); font-weight: 600;
 }

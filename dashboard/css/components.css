@@ -47,6 +47,50 @@ button.card { display: block; width: 100%; }
   .phone & { margin-left: 0; flex-basis: 100%; min-width: 0; gap: 12px; flex-wrap: wrap; }
 }
 
+/* ---------------------------------------------------------------- phone navigation bar (src/ui/headers.tsx)
+   iOS's bar over a large title: Back on the left, the screen's buttons on the right, both in --action.
+   It stays at the top while the screen scrolls; once the large title has gone under it, it frosts over
+   (with a hairline) and shows the screen's name in small type. Pulled up over the screen's top padding
+   (--bar-pull) and out to its edges, so it runs under the status bar and across the whole width. */
+.page-bar {
+  /* (Chrome sticks it at the scroller's content edge, below the screen's top padding: the same pull
+     takes it up to the very top) */
+  position: sticky; top: calc(-1 * var(--bar-pull, calc(var(--safe-top) + 14px))); z-index: 6; flex: none;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center;
+  height: calc(var(--safe-top) + 44px); padding: var(--safe-top) 6px 0;
+  margin: calc(-1 * var(--bar-pull, calc(var(--safe-top) + 14px))) calc(-1 * var(--pad)) 0;
+  isolation: isolate;
+}
+.page-bar::before {
+  content: ''; position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: -1;
+  background: var(--bar); -webkit-backdrop-filter: var(--frost); backdrop-filter: var(--frost);
+  box-shadow: 0 var(--hair) 0 var(--separator);
+  opacity: 0; transition: opacity .2s;
+}
+.page-bar.is-compact::before { opacity: 1; }
+.page-bar-title {
+  max-width: 56vw; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+  font-size: var(--fs-md); font-weight: 600; text-align: center;
+  opacity: 0; translate: 0 6px; transition: opacity .2s, translate .25s var(--ease-glide);
+}
+.page-bar.is-compact .page-bar-title { opacity: 1; translate: none; }
+.page-bar-start { justify-self: start; display: flex; }
+.page-bar-end { justify-self: end; display: flex; align-items: center; }
+.page-bar-back {
+  height: 44px; padding-right: 8px; display: flex; align-items: center; gap: 0;
+  color: var(--action); font-size: var(--fs-md); white-space: nowrap;
+}
+.page-bar-end > button:not(.btn) {
+  width: 44px; height: 44px; border-radius: 50%; background: none; box-shadow: none; color: var(--action);
+  display: grid; place-items: center;
+}
+.page-bar-end > button[aria-pressed="true"] { background: rgb(var(--action-rgb) / .14); }
+.page-bar-end > button:not(.btn) .i { width: 24px; height: 24px; }
+/* A labelled button in the bar is just its label */
+.page-bar .btn { min-height: 44px; padding: 0 10px; background: none; box-shadow: none; color: var(--action); font-weight: 600; }
+/* Under the large title: the screen's label, as a subtitle */
+.phone .page-head-title .label { margin-top: 6px; }
+
 /* ---------------------------------------------------------------- people */
 .avatar {
   flex: none;
@@ -64,7 +108,7 @@ button.card { display: block; width: 100%; }
   /* nowrap: a label never breaks onto a second line inside its pill */
   min-height: var(--tap); padding: 0 26px; white-space: nowrap;
   display: inline-flex; align-items: center; justify-content: center; gap: 10px;
-  border-radius: 999px; background: var(--paper-2);
+  border-radius: 999px; background: var(--fill-2);
   font-size: var(--fs-md); font-weight: 500;
 
   .phone & { padding: 0 18px; }
@@ -73,16 +117,16 @@ button.card { display: block; width: 100%; }
 /* Links styled as buttons */
 a.btn { text-decoration: none; color: inherit; }
 a.btn--solid { color: var(--on-ink); }
-.btn--ghost { background: transparent; box-shadow: inset 0 0 0 1px var(--line); }
+.btn--ghost { background: transparent; box-shadow: inset 0 0 0 1px var(--separator-opaque); }
 .btn--danger { background: var(--alert); color: #fff; }
 .btn:disabled { opacity: .45; }
 
 .icon-btn {
   width: var(--tap); height: var(--tap); flex: none;
   display: grid; place-items: center;
-  border-radius: 50%; color: var(--ink-2);
+  border-radius: 50%; color: var(--label-2);
 }
-.icon-btn:active { background: var(--paper-2); }
+.icon-btn:active { background: var(--fill-2); }
 
 /* ---------------------------------------------------------------- the + for a screen's main "add" (src/ui/Fab.tsx) */
 .fab {
@@ -101,17 +145,17 @@ a.btn--solid { color: var(--on-ink); }
 
 /* ---------------------------------------------------------------- segmented control (src/ui/Segmented.tsx) */
 .seg {
-  display: inline-flex; background: var(--paper-2); border-radius: 999px; padding: 4px; gap: 2px;
+  display: inline-flex; background: var(--fill-2); border-radius: 999px; padding: 3px; gap: 2px;
   position: relative; isolation: isolate;
 
   .phone & { display: flex; width: 100%; padding: 3px; }
 }
 .seg button {
-  min-height: 52px; padding: 0 22px; border-radius: 999px;
+  min-height: 44px; padding: 0 20px; border-radius: 999px;
   font-size: var(--fs-md); font-weight: 500;
-  color: var(--ink-2); white-space: nowrap; text-align: center;
+  color: var(--label-2); white-space: nowrap; text-align: center;
 }
-.phone .seg button { flex: 1; min-width: 0; min-height: 40px; padding: 0 6px; font-size: var(--fs-sm); }
+.phone .seg button { flex: 1; min-width: 0; min-height: 34px; padding: 0 6px; font-size: var(--fs-sm); }
 .seg button.is-on { background: var(--seg-on); color: var(--seg-on-ink); font-weight: 600; box-shadow: var(--seg-on-shadow); }
 /* The highlight slides from tab to tab (useThumb) instead of jumping; the chosen tab's own background
    is only used while tabs are being reordered (no .has-thumb then) */
@@ -134,13 +178,13 @@ a.btn--solid { color: var(--on-ink); }
 .chip {
   min-height: 52px; padding: 0 18px; white-space: nowrap;
   display: inline-flex; align-items: center; gap: 10px;
-  border-radius: 999px; background: var(--paper-2);
+  border-radius: 999px; background: var(--fill-2);
   font-size: var(--fs-md); font-weight: 400;
 
   .phone & { min-height: 44px; padding: 0 14px; }
 }
 .chip.is-on { background: var(--ink); color: var(--on-ink); }
-.chip--ghost { background: transparent; box-shadow: inset 0 0 0 1px var(--line); }
+.chip--ghost { background: transparent; box-shadow: inset 0 0 0 1px var(--separator-opaque); }
 /* A chip for a person (tone set inline) */
 .chip[style] { background: var(--c-tint); padding-left: 6px; }
 
@@ -148,7 +192,7 @@ a.btn--solid { color: var(--on-ink); }
    time…); chips on it are paper-coloured so they stand out */
 .sheet-panel {
   display: flex; flex-direction: column; gap: 12px; margin-top: 12px; padding: 16px;
-  border-radius: var(--r); background: var(--paper-2);
+  border-radius: var(--r); background: var(--fill-2);
 
   .phone & { padding: 12px; }
 }
@@ -199,6 +243,9 @@ a.btn--solid { color: var(--on-ink); }
 }
 /* Phone: a sheet at the bottom as tall as what's in it (quick looks and choices), up to full height */
 .phone .sheet.sheet--compact { top: auto; max-height: calc(100% - var(--safe-top) - 10px); display: block; }
+/* ...or, when what's in it is taller than that, half height to begin with (iOS's medium detent): it
+   doesn't scroll there, so dragging up anywhere pulls it to full height (Overlays.tsx) */
+.phone .sheet.sheet--compact[data-detent="medium"] { max-height: 52%; overflow: hidden; }
 /* Phone, full height: the content fills the sheet, so its actions (Save, Done…) sit at the bottom */
 .phone .sheet:not(.sheet--compact) > .sheet-pad { flex: 1 0 auto; display: flex; flex-direction: column; }
 .phone .sheet:not(.sheet--compact) > .sheet-pad > .sheet-actions { margin-top: auto; }
@@ -210,7 +257,7 @@ a.btn--solid { color: var(--on-ink); }
 .sheet-scrim.scrim-leaving { animation: fade-out .2s ease-in forwards; }
 .sheet { animation: sheet-in .3s var(--ease-glide); }
 .sheet.sheet-leaving { animation: sheet-out .18s ease-in forwards; }
-.phone .sheet { animation-name: sheet-up; animation-duration: .3s; }
+.phone .sheet { animation: sheet-up .5s var(--ease-sheet); }
 .phone .sheet.sheet-leaving { animation: sheet-down .22s ease-in forwards; }
 @keyframes fade-in { from { opacity: 0; } }
 @keyframes fade-out { to { opacity: 0; } }
@@ -228,17 +275,17 @@ a.btn--solid { color: var(--on-ink); }
 .sheet-x {
   position: absolute; right: 14px; top: 14px; z-index: 2;
   width: var(--tap); height: var(--tap); border-radius: 50%;
-  display: grid; place-items: center; color: var(--ink-2);
+  display: grid; place-items: center; color: var(--label-2);
 
   /* Phone: a row of its own at the top (so it never covers the content), staying in the corner while
      the sheet scrolls */
   .phone & {
     position: sticky; top: 12px; right: auto; z-index: 4; flex: none;
     width: 40px; height: 40px; margin: 12px 12px 0 auto;
-    background: var(--paper-2); color: var(--ink);
+    background: var(--fill-2); color: var(--ink);
   }
 }
-.sheet-x:active { background: var(--paper-2); }
+.sheet-x:active { background: var(--fill-2); }
 /* Phone: a sheet whose content has a background running to the top edge (the event's colour band, the
    moving weather) floats the close button over it instead of giving it a row of its own: that row
    would show as a plain strip above. The content keeps clear of the button itself. */
@@ -255,7 +302,7 @@ a.btn--solid { color: var(--on-ink); }
   .phone & { font-size: var(--fs-3xl); margin: 4px 0 16px; }
 }
 .sheet-p {
-  font-size: var(--fs-lg); color: var(--ink-2); margin: -8px 0 24px;
+  font-size: var(--fs-lg); color: var(--label-2); margin: -8px 0 24px;
 
   .phone & { font-size: var(--fs-md); }
 }
@@ -265,7 +312,7 @@ a.btn--solid { color: var(--on-ink); }
   display: flex; justify-content: flex-end; gap: 12px;
   position: sticky; bottom: 0; z-index: 2;
   margin: 26px -36px -32px; padding: 16px 36px 24px;
-  background: var(--paper); border-top: 1px solid var(--line); -webkit-backdrop-filter: var(--frost); backdrop-filter: var(--frost);
+  background: var(--paper); border-top: var(--hair) solid var(--separator); -webkit-backdrop-filter: var(--frost); backdrop-filter: var(--frost);
 
   .phone & {
     flex-wrap: wrap;
@@ -274,6 +321,43 @@ a.btn--solid { color: var(--on-ink); }
   /* Phone: buttons share the row, but keep their labels whole; one that doesn't fit takes the next row */
   .phone & .btn { flex: 1 0 auto; }
 }
+
+/* ---------------------------------------------------------------- menus (the calendar's Week menu, the phone's More)
+   They grow out of the button that opened them, with a little spring, and shrink back into it when
+   closed, as iOS menus do. Each menu sets transform-origin to the corner nearest its button. Leaving
+   (menu-leaving) is added by useLeaving (ui/leave.ts, menuLeaving) once the menu is closed. */
+.menu-pop { animation: menu-in .34s cubic-bezier(.3, 1.3, .5, 1); }
+.menu-pop.menu-leaving { animation: menu-out .16s ease-in forwards; }
+/* (a layer holding a menu fades with it) */
+.menu-leaving:not(.menu-pop) { animation: fade-out .16s ease-in forwards; }
+@keyframes menu-in { from { opacity: 0; scale: .4; } 30% { opacity: 1; } }
+@keyframes menu-out { to { opacity: 0; scale: .6; } }
+@media (prefers-reduced-motion: reduce) {
+  .menu-pop { animation: none; }
+}
+
+/* ---------------------------------------------------------------- screen slides (src/ui/slide.ts)
+   A View Transition between pictures of the showing screen before and after (named here: a CSS
+   module would rename them). Forward: the new one slides in from the right over the old,
+   which drifts a third of the way left and dims. Back: the reverse. Each picture gets the backdrop
+   behind it (fixed to the window, so it lines up with the real one), so they don't show through each
+   other. The rest of the page doesn't animate, and the rail and tab bar sit above it all. */
+#stage > main > section:not([inert]) { view-transition-name: screen; }
+#stage > nav[aria-label="Sections"] { view-transition-name: nav; } /* the rail, or the phone's tab bar */
+::view-transition-old(root), ::view-transition-new(root) { animation: none; }
+::view-transition-group(nav) { z-index: 2; animation: none; }
+::view-transition-old(screen), ::view-transition-new(screen) {
+  mix-blend-mode: normal; animation-duration: .42s; animation-timing-function: var(--ease-glide); animation-fill-mode: both;
+  background-color: var(--shell); background-image: var(--backdrop); background-attachment: fixed;
+}
+html[data-slide="forward"]::view-transition-old(screen) { animation-name: slide-under; }
+html[data-slide="forward"]::view-transition-new(screen) { animation-name: slide-over; box-shadow: -10px 0 30px rgb(0 0 0 / .12); }
+html[data-slide="back"]::view-transition-old(screen) { animation-name: slide-off; z-index: 1; box-shadow: -10px 0 30px rgb(0 0 0 / .12); }
+html[data-slide="back"]::view-transition-new(screen) { animation-name: slide-up-from-under; }
+@keyframes slide-over { from { translate: 100% 0; } }
+@keyframes slide-under { to { translate: -30% 0; filter: brightness(.88); } }
+@keyframes slide-off { to { translate: 100% 0; } }
+@keyframes slide-up-from-under { from { translate: -30% 0; filter: brightness(.88); } }
 
 /* Pager (src/ui/Pager.tsx): sideways drags page, so scroll areas inside it only scroll up and down.
    Without this, a phone hands a sideways drag inside a scroll area to that area and the page never turns. */

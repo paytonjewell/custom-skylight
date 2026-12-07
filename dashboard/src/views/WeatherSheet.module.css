@@ -17,18 +17,18 @@
 
 /* ---------------------------------------------------------------- current conditions */
 .head { display: flex; align-items: center; gap: 16px; margin-top: 8px; }
-.icon { color: var(--ink-2); }
+.icon { color: var(--label-2); }
 .temp {
-  font-family: var(--serif);
+  font-family: var(--serif); font-variation-settings: 'opsz' var(--serif-opsz);
   font-size: 92px; font-weight: 700; line-height: .85; letter-spacing: -.02em;
 
   :global(.phone) & { font-size: 60px; }
 }
 .meta { display: flex; flex-direction: column; gap: 4px; margin-left: 4px; }
 .meta b { font-size: var(--fs-lg); font-weight: 600; }
-.meta span { font-size: var(--fs-md); color: var(--mute); }
+.meta span { font-size: var(--fs-md); color: var(--label-3); }
 .say {
-  font-size: var(--fs-lg); color: var(--ink-2); margin: 14px 0 0;
+  font-size: var(--fs-lg); color: var(--label-2); margin: 14px 0 0;
 
   :global(.phone) & { font-size: var(--fs-md); }
 }
@@ -51,8 +51,8 @@
 
   :global(.phone) & { flex: none; width: 46px; }
 }
-.hrLabel { font-size: var(--fs-xs); color: var(--mute); }
-.hrIcon { height: 34px; display: grid; place-items: center; color: var(--mute); }
+.hrLabel { font-size: var(--fs-xs); color: var(--label-3); }
+.hrIcon { height: 34px; display: grid; place-items: center; color: var(--label-3); }
 .hr.isWet .hrIcon { color: var(--accent); }
 .hr b { font-size: var(--fs-md); font-weight: 600; }
 .hr small { height: 15px; font-size: var(--fs-xs); font-weight: 500; color: var(--accent-deep); }
@@ -67,48 +67,48 @@
 .days { display: flex; flex-direction: column; }
 .day {
   display: grid; grid-template-columns: 96px 30px 40px 34px 1fr 34px; align-items: center; gap: 8px;
-  min-height: 56px; border-bottom: 1px solid var(--line);
+  min-height: 56px; border-bottom: var(--hair) solid var(--separator);
 
   :global(.phone) & { grid-template-columns: 86px 24px 34px 28px 1fr 28px; gap: 6px; }
 }
 .day:last-child { border-bottom: 0; }
 .dayName { font-size: var(--fs-md); font-weight: 600; }
-.dayIcon { color: var(--mute); display: grid; place-items: center; }
+.dayIcon { color: var(--label-3); display: grid; place-items: center; }
 .dayIcon.isWet { color: var(--accent); }
 .dayRain { font-size: var(--fs-xs); font-weight: 500; color: var(--accent-deep); }
-.dayLo { font-size: var(--fs-md); color: var(--mute); text-align: right; }
+.dayLo { font-size: var(--fs-md); color: var(--label-3); text-align: right; }
 .dayHi { font-size: var(--fs-md); font-weight: 600; }
-.bar { position: relative; height: 6px; border-radius: 3px; background: var(--paper-2); }
+.bar { position: relative; height: 6px; border-radius: 3px; background: var(--fill-2); }
 .bar i { position: absolute; top: 0; bottom: 0; border-radius: 3px; background: linear-gradient(90deg, var(--t3), var(--t0)); }
 
 .tiles { margin-top: 22px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .tile { display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; border-radius: var(--r); min-width: 0; }
-.tileSub { font-size: var(--fs-xs); color: var(--mute); margin-top: auto; }
+.tileSub { font-size: var(--fs-xs); color: var(--label-3); margin-top: auto; }
 .stat { display: flex; align-items: baseline; gap: 4px; }
 .stat b {
-  font-family: var(--serif);
+  font-family: var(--serif); font-variation-settings: 'opsz' var(--serif-opsz);
   font-size: var(--fs-4xl); font-weight: 600; line-height: 1;
 }
-.stat small { font-size: var(--fs-sm); color: var(--mute); }
+.stat small { font-size: var(--fs-sm); color: var(--label-3); }
 
 /* ---------------------------------------------------------------- sun arc */
 .arc { width: 100%; height: 52px; overflow: visible; }
-.arcTrack { fill: none; stroke: var(--line); stroke-width: 2; stroke-dasharray: 3 4; }
+.arcTrack { fill: none; stroke: var(--separator-opaque); stroke-width: 2; stroke-dasharray: 3 4; }
 .arcDone { fill: none; stroke: var(--t0); stroke-width: 2.5; stroke-linecap: round; }
-.arcHorizon { stroke: var(--line); stroke-width: 1.5; }
+.arcHorizon { stroke: var(--separator-opaque); stroke-width: 1.5; }
 .arcSun { fill: var(--t0); stroke: var(--card); stroke-width: 3; }
-.arcSun.isDown { fill: var(--mute); }
+.arcSun.isDown { fill: var(--label-3); }
 .sunTimes { display: flex; justify-content: space-between; }
 .sunTimes span { display: flex; flex-direction: column; }
 .sunTimes span:last-child { text-align: right; }
-.sunTimes small { font-size: var(--fs-xs); color: var(--mute); }
+.sunTimes small { font-size: var(--fs-xs); color: var(--label-3); }
 .sunTimes b { font-size: var(--fs-sm); font-weight: 600; white-space: nowrap; }
 
 /* ---------------------------------------------------------------- moon */
 .moonRow { display: flex; align-items: center; gap: 12px; flex: 1; }
 .moon { width: 52px; height: 52px; flex: none; }
-.moonDark { fill: var(--paper-2); }
+.moonDark { fill: var(--fill-2); }
 .moonLit { fill: #EFE4C6; }
 .moonRow span { display: flex; flex-direction: column; min-width: 0; }
 .moonRow b { font-size: var(--fs-md); font-weight: 600; line-height: 1.2; }
-.moonRow small { font-size: var(--fs-xs); color: var(--mute); }
+.moonRow small { font-size: var(--fs-xs); color: var(--label-3); }

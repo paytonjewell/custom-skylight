@@ -14,12 +14,12 @@
 .head > :global(.icon-btn) { width: 48px; height: 48px; margin: -4px 0; }
 .cardIcon {
   /* The card's heading: the Calendar screen's icon, muted; it opens that screen */
-  width: 40px; height: 40px; margin-left: -6px; border-radius: 50%; display: grid; place-items: center; color: var(--mute);
+  width: 40px; height: 40px; margin-left: -6px; border-radius: 50%; display: grid; place-items: center; color: var(--label-3);
 
   /* Phone: no room beside the controls */
   :global(.phone) & { display: none; }
 }
-.cardIcon:active { background: var(--paper-2); }
+.cardIcon:active { background: var(--fill-2); }
 .title {
   flex: 1; min-width: 0; margin-left: 2px; font-size: var(--fs-lg); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 
@@ -32,31 +32,32 @@
 }
 .viewBtn {
   height: 40px; padding: 0 12px 0 16px; border-radius: 20px; display: flex; align-items: center; gap: 4px;
-  font-size: var(--fs-md); font-weight: 500; background: var(--paper-2);
+  font-size: var(--fs-md); font-weight: 500; background: var(--fill-2);
 }
 .scrim { position: fixed; inset: 0; z-index: 20; }
 .menu {
   position: absolute; z-index: 21; top: calc(100% + 6px); right: 0; width: 200px; padding: 6px;
 
   /* Phone: the button is on the left, so the menu opens to the right of it */
-  :global(.phone) & { right: auto; left: 0; }
+  :global(.phone) & { right: auto; left: 0; transform-origin: 40px -24px; }
+  transform-origin: calc(100% - 50px) -24px; /* (grows out of the button above it) */
   display: flex; flex-direction: column; gap: 4px;
-  border-radius: var(--r); background: var(--paper); box-shadow: 0 12px 36px rgb(0 0 0 / .18), 0 0 0 1px var(--line);
+  border-radius: var(--r); background: var(--paper); box-shadow: 0 12px 36px rgb(0 0 0 / .18), 0 0 0 1px var(--separator-opaque);
   -webkit-backdrop-filter: var(--frost); backdrop-filter: var(--frost);
 }
 .item {
   height: 52px; padding: 0 14px 0 16px; border-radius: var(--r-sm); display: flex; align-items: center; justify-content: space-between;
   font-size: var(--fs-md); text-align: left;
 }
-.item:active { background: var(--paper-2); }
+.item:active { background: var(--fill-2); }
 /* a radio dot on the right */
-.item i { width: 22px; height: 22px; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--line); }
-.item.isOn { background: var(--paper-2); font-weight: 600; }
+.item i { width: 22px; height: 22px; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--separator-opaque); }
+.item.isOn { background: var(--fill-2); font-weight: 600; }
 .item.isOn i { box-shadow: inset 0 0 0 6px var(--ink); }
 .today {
-  height: 40px; padding: 0 12px; border-radius: 20px; font-size: var(--fs-sm); font-weight: 500; color: var(--ink-2);
+  height: 40px; padding: 0 12px; border-radius: 20px; font-size: var(--fs-sm); font-weight: 600; color: var(--action);
 }
-.today.isAtToday { opacity: .35; }
+.today.isAtToday { color: var(--label-4); }
 
 .body { flex: 1; min-height: 0; }
 
@@ -77,11 +78,11 @@
 :global(.phone) .cell.isEmpty .dayHead small { grid-column: 2; grid-row: 1; }
 :global(.phone) .cell.isEmpty .dayHead :global(.i) { grid-column: 3; grid-row: 1; align-self: center; }
 .dayHead {
-  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 6px; padding: 2px 4px 4px; text-align: left; color: var(--mute);
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 6px; padding: 2px 4px 4px; text-align: left; color: var(--label-3);
 }
-.dayHead small { grid-column: 1 / -1; font-size: var(--fs-sm); color: var(--mute); }
-.dayName { font-family: var(--serif); font-size: var(--fs-xl); font-weight: 600; line-height: 1.1; color: var(--ink); white-space: nowrap; }
-.dayNum { font-family: var(--serif); }
+.dayHead small { grid-column: 1 / -1; font-size: var(--fs-sm); color: var(--label-3); }
+.dayName { font-family: var(--serif); font-variation-settings: 'opsz' var(--serif-opsz); font-size: var(--fs-xl); font-weight: 600; line-height: 1.1; color: var(--ink); white-space: nowrap; }
+.dayNum { font-family: var(--serif); font-variation-settings: 'opsz' var(--serif-opsz); }
 .isToday .dayNum {
   display: inline-grid; place-items: center; min-width: 34px; height: 34px; padding: 0 6px; border-radius: 17px;
   background: var(--ink); color: var(--on-ink); font-size: var(--fs-lg); vertical-align: 3px;
@@ -91,7 +92,7 @@
   background: var(--c-tint-fill, var(--c-tint)); color: var(--ink);
 }
 .ev b { font-size: var(--fs-sm); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ev small { font-size: var(--fs-xs); color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ev small { font-size: var(--fs-xs); color: var(--label-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ev.isAllDay { background: var(--c-fill, var(--c)); color: var(--c-ink); }
 .ev.isAllDay small { color: inherit; opacity: .8; }
 .ev.isPast { opacity: .5; }
@@ -99,19 +100,19 @@
 /* A planned dinner, at the bottom of its day: not an event, so no fill, just a hairline above it */
 .meal {
   flex: none; margin-top: auto; min-width: 0; display: flex; align-items: center; gap: 8px;
-  padding: 8px 4px 2px; border-top: 1px solid var(--line); text-align: left;
+  padding: 8px 4px 2px; border-top: var(--hair) solid var(--separator); text-align: left;
 }
-.meal b { min-width: 0; font-size: var(--fs-sm); font-weight: 600; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.meal b { min-width: 0; font-size: var(--fs-sm); font-weight: 600; color: var(--label-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mealArt {
   width: 32px; height: 32px; flex: none; border-radius: 9px; overflow: hidden;
   display: grid; place-items: center; font-size: 19px; line-height: 1;
   background: var(--c-tint); filter: var(--emoji-filter);
 }
 .meal:active { opacity: .6; }
-.more { flex: none; padding: 4px 10px; text-align: left; font-size: var(--fs-sm); font-weight: 600; color: var(--ink-2); }
+.more { flex: none; padding: 4px 10px; text-align: left; font-size: var(--fs-sm); font-weight: 600; color: var(--action); }
 .next { justify-content: flex-start; padding: 10px 12px; gap: 6px; }
-.next small { font-size: var(--fs-sm); color: var(--ink-2); }
-.next small + small { color: var(--mute); }
+.next small { font-size: var(--fs-sm); color: var(--label-2); }
+.next small + small { color: var(--label-3); }
 .next:active { opacity: .6; }
 .cell { cursor: pointer; }
 .open { flex: 1; min-height: 0; cursor: pointer; }
@@ -129,11 +130,11 @@
 }
 .row.isPast { opacity: .5; }
 .row.isNow { box-shadow: inset 0 0 0 2px var(--c); }
-.when { width: 84px; flex: none; display: flex; flex-direction: column; font-size: var(--fs-sm); color: var(--ink-2); }
+.when { width: 84px; flex: none; display: flex; flex-direction: column; font-size: var(--fs-sm); color: var(--label-2); }
 .when b { font-size: var(--fs-md); font-weight: 600; color: var(--ink); }
-.when small { font-size: var(--fs-xs); color: var(--mute); }
+.when small { font-size: var(--fs-xs); color: var(--label-3); }
 .bar { width: 6px; align-self: stretch; flex: none; border-radius: 3px; background: var(--c-fill, var(--c)); }
 .what { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .what b { font-size: var(--fs-lg); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.what small { font-size: var(--fs-sm); color: var(--ink-2); }
+.what small { font-size: var(--fs-sm); color: var(--label-2); }
 .empty { padding: 24px 8px; font-size: var(--fs-lg); }

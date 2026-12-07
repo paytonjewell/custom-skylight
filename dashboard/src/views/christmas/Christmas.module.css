@@ -4,7 +4,7 @@
    Each status has a colour from the theme's palette, so it follows every theme: to buy is neutral,
    ordered peach (--t0), received blue (--t3), wrapped green (--t4). [data-status] sets --s (the solid
    colour), --s-rgb and --s-ink on whatever shows a status. */
-[data-status="idea"] { --s: var(--mute); --s-rgb: var(--ink-rgb); --s-ink: var(--ink-2); --s-tint: .07; }
+[data-status="idea"] { --s: var(--label-3); --s-rgb: var(--ink-rgb); --s-ink: var(--label-2); --s-tint: .07; }
 [data-status="ordered"] { --s: var(--t0); --s-rgb: var(--t0-rgb); --s-ink: var(--t0-ink); --s-tint: .45; }
 [data-status="received"] { --s: var(--t3); --s-rgb: var(--t3-rgb); --s-ink: var(--t3-ink); --s-tint: .45; }
 [data-status="wrapped"] { --s: var(--t4); --s-rgb: var(--t4-rgb); --s-ink: var(--t4-ink); --s-tint: .5; }
@@ -26,11 +26,11 @@
 .events::-webkit-scrollbar { display: none; }
 .cog {
   width: 60px; height: 60px; flex: none; border-radius: 50%; display: grid; place-items: center;
-  color: var(--ink-2); box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--label-2); box-shadow: inset 0 0 0 1px var(--separator-opaque);
 
   :global(.phone) & { width: 48px; height: 48px; }
 }
-.cog:active { background: var(--paper-2); }
+.cog:active { background: var(--fill-2); }
 
 /* The counts of each status, in the header */
 .summary {
@@ -38,11 +38,11 @@
 
   :global(.phone) & { flex-basis: 100%; flex-wrap: wrap; gap: 8px 16px; order: -1; }
 }
-.count { display: inline-flex; align-items: center; gap: 7px; font-size: var(--fs-sm); color: var(--ink-2); white-space: nowrap; }
+.count { display: inline-flex; align-items: center; gap: 7px; font-size: var(--fs-sm); color: var(--label-2); white-space: nowrap; }
 .count i { width: 10px; height: 10px; border-radius: 50%; background: var(--s); }
 .count b { font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
 
-.bar { display: flex; gap: 2px; height: 6px; border-radius: 999px; overflow: hidden; background: rgb(var(--ink-rgb) / .07); }
+.bar { display: flex; gap: 2px; height: 6px; border-radius: 999px; overflow: hidden; background: var(--fill-3); }
 .bar i { display: block; min-width: 4px; background: var(--s); }
 
 /* ---------------------------------------------------------------- the board */
@@ -63,7 +63,7 @@
 }
 .bandName {
   display: flex; align-items: center; gap: 8px; margin: 0 0 0 6px;
-  font-size: var(--fs-sm); font-weight: 600; color: var(--mute);
+  font-size: var(--fs-sm); font-weight: 600; color: var(--label-3);
 }
 .columns {
   /* positioned: columns are measured from it while one is moved */
@@ -82,12 +82,12 @@
 .head { display: flex; align-items: baseline; gap: 10px; padding: 16px 18px 10px; text-align: left; }
 .head:active { opacity: .7; }
 .name {
-  flex: 1; min-width: 0; font-family: var(--serif); font-size: var(--fs-xl); font-weight: 600; line-height: 1.1;
+  flex: 1; min-width: 0; font-family: var(--serif); font-variation-settings: 'opsz' var(--serif-opsz); font-size: var(--fs-xl); font-weight: 600; line-height: 1.1;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .tally {
   display: inline-flex; align-items: center; gap: 4px; flex: none;
-  font-size: var(--fs-sm); font-weight: 600; color: var(--mute); font-variant-numeric: tabular-nums;
+  font-size: var(--fs-sm); font-weight: 600; color: var(--label-3); font-variant-numeric: tabular-nums;
 }
 .tally :global(.i) { color: var(--accent-deep); }
 .headBar { margin: 0 18px 4px; height: 4px; }
@@ -105,7 +105,7 @@
 .sectionGifts { position: relative; display: flex; flex-direction: column; gap: 8px; }
 .section + .section { margin-top: 8px; }
 .sectionName {
-  margin: 2px 0 0 4px; font-size: var(--fs-xs); font-weight: 700; color: var(--mute);
+  margin: 2px 0 0 4px; font-size: var(--fs-xs); font-weight: 700; color: var(--label-3);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .noEvent { font-weight: 500; font-style: italic; }
@@ -118,7 +118,7 @@
 }
 .art {
   width: 60px; height: 60px; flex: none; border-radius: 10px; overflow: hidden;
-  display: grid; place-items: center; background: rgb(var(--ink-rgb) / .05); color: var(--mute);
+  display: grid; place-items: center; background: var(--fill-4); color: var(--label-3);
 
   :global(.phone) & { width: 52px; height: 52px; }
 }
@@ -129,7 +129,7 @@
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
 }
 /* Wrapped: done, so it steps back a little */
-.gift[data-status="wrapped"] .giftTitle { color: var(--ink-2); }
+.gift[data-status="wrapped"] .giftTitle { color: var(--label-2); }
 
 /* The status: tapping it moves the gift on a step. ::after makes a bigger target than it looks. */
 .pill {
@@ -140,19 +140,19 @@
 }
 .pill::after { content: ''; position: absolute; top: -10px; right: -6px; bottom: -10px; left: -6px; }
 .pill i { width: 7px; height: 7px; border-radius: 50%; background: var(--s); }
-.pill[data-status="idea"] i { background: transparent; box-shadow: inset 0 0 0 1.5px var(--mute); }
+.pill[data-status="idea"] i { background: transparent; box-shadow: inset 0 0 0 1.5px var(--label-3); }
 
 .add {
   flex: none; min-height: 52px; border-radius: var(--r-sm);
   display: flex; align-items: center; justify-content: center; gap: 6px;
-  font-size: var(--fs-sm); font-weight: 600; color: var(--mute);
+  font-size: var(--fs-sm); font-weight: 600; color: var(--label-3);
   box-shadow: inset 0 0 0 1.5px rgb(var(--ink-rgb) / .1);
 }
-.add:active { background: var(--paper-2); }
+.add:active { background: var(--fill-2); }
 
 /* ---------------------------------------------------------------- moving a column or a gift
    The one lifted leaves an outlined gap where it will land; a copy follows the finger. */
-.isLifted { background: transparent !important; background-image: none !important; box-shadow: inset 0 0 0 2px var(--line) !important; }
+.isLifted { background: transparent !important; background-image: none !important; box-shadow: inset 0 0 0 2px var(--separator-opaque) !important; }
 .isLifted > * { visibility: hidden; }
 .ghost { position: absolute; z-index: 5; pointer-events: none; border-radius: var(--r); box-shadow: 0 18px 40px rgba(0, 0, 0, .22); }
 .ghost > .column { width: 100%; height: 100%; }
@@ -167,6 +167,6 @@
 }
 .emptyIcon {
   width: 84px; height: 84px; border-radius: 50%; display: grid; place-items: center;
-  background: var(--card); box-shadow: var(--raise); color: var(--ink-2);
+  background: var(--card); box-shadow: var(--raise); color: var(--label-2);
 }
-.setupLink { font-size: var(--fs-sm); font-weight: 600; color: var(--ink-2); text-decoration: underline; text-underline-offset: 3px; }
+.setupLink { font-size: var(--fs-sm); font-weight: 600; color: var(--action); }

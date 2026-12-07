@@ -15,6 +15,7 @@ import { startPush } from '../data/push';
 import { startTaskSync } from '../data/taskSync';
 import { startWeatherSync } from '../data/weatherSync';
 import { checkGoogleReturn } from '../views/calendar/CalendarSettings';
+import { startBack } from './back';
 import { IS_APP, IS_KIOSK } from './layout';
 import { checkSharedRecipe, receiveSharedPhotos, startAppShare } from './share';
 import { startTimers } from './timers';
@@ -40,6 +41,7 @@ export function startApp(): void {
   // Photos and links shared from another app: to the phone app (src/app/share.ts), or to the
   // installed web app (public/sw.js)
   if (IS_APP) void startAppShare();
+  if (IS_APP) startBack();
   else if (!IS_KIOSK) void receiveSharedPhotos();
   // The phone app's home screen widgets: refresh when tasks change here (src/app/widgets.ts)
   if (IS_APP) void startWidgetRefresh();

@@ -148,6 +148,15 @@ export function ChecklistView({
       <PageHeader
         className={css.head}
         onBack={onBack}
+        backLabel="Lists"
+        barTitle={list.title || 'New list'}
+        actions={
+          phone && (
+            <button aria-label="Delete list" onClick={removeList}>
+              <Icon name="trash" size={22} />
+            </button>
+          )
+        }
         kicker={lines.length ? `${done} of ${lines.length} done` : 'New list'}
         title={
           <span className={css.titleRow}>
@@ -175,10 +184,12 @@ export function ChecklistView({
           </span>
         }
       >
-        <button className="btn btn--ghost" onClick={removeList}>
-          <Icon name="trash" size={20} />
-          Delete list
-        </button>
+        {!phone && (
+          <button className="btn btn--ghost" onClick={removeList}>
+            <Icon name="trash" size={20} />
+            Delete list
+          </button>
+        )}
       </PageHeader>
 
       <div className={css.list} ref={scroller} data-dragging={ghost ? '' : undefined} data-scroll-top>
