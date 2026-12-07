@@ -56,6 +56,10 @@ export function Pager({
   const place = (dx: number, dir: 0 | 1 | -1, ms: number) => {
     const el = strip.current;
     if (!el) return;
+    // While it moves, the strip is drawn once and slid. Without this the browser redraws it every
+    // frame to keep the text sharp, which stuttered the busy Home week on the Apolosign (16 redraws a
+    // swipe, frames up to 250ms). At rest it goes back to normal (crisp text), from the transition's end.
+    el.style.willChange = dx || dir || ms ? 'transform' : '';
     el.style.transition = ms ? `transform ${ms}ms ${EASE}` : 'none';
     el.style.transform = `translate3d(calc(${-100 / 3 - (dir * 100) / 3}% + ${dx}px), 0, 0)`;
   };
@@ -148,6 +152,10 @@ export function Pager({
       <div
         ref={strip}
         style={{ display: 'flex', width: '300%', height: '100%', transform: `translate3d(${-100 / 3}%, 0, 0)` }}
+        // A spring back ends at rest (a settle is put back by the layout effect)
+        onTransitionEnd={(e) => {
+          if (e.target === e.currentTarget && !drag.current) e.currentTarget.style.willChange = '';
+        }}
       >
         {([-1, 0, 1] as const).map((off) => (
           <div
