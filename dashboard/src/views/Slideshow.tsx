@@ -16,6 +16,7 @@ import {
 import type { Photo } from '../data/types';
 import { useData } from '../data/store';
 import { photoSrc } from '../data/select';
+import { useTouchGuard } from '../ui/touchGuard';
 import css from './Slideshow.module.css';
 
 export interface SlideshowHandle {
@@ -199,6 +200,8 @@ export function useSwipeNav(show: RefObject<SlideshowHandle | null>, onTap: (e: 
     if (d.dragging) show.current?.release(cancelled ? 0 : dx, cancelled ? 0 : d.vx);
     else if (!cancelled && Math.hypot(dx, dy) < 12) onTap(e);
   };
+  // The surfaces are touch-action: none, so there's no scroll to leave alone
+  const ref = useTouchGuard(() => g.current !== null);
   return {
     onPointerDown(e: PointerEvent<HTMLElement>) {
       if (e.pointerType === 'mouse' && e.button !== 0) return;
@@ -236,5 +239,6 @@ export function useSwipeNav(show: RefObject<SlideshowHandle | null>, onTap: (e: 
     },
     onPointerUp: (e: PointerEvent<HTMLElement>) => end(e, false),
     onPointerCancel: (e: PointerEvent<HTMLElement>) => end(e, true),
+    ref,
   };
 }

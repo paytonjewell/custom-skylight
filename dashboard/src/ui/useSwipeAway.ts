@@ -2,6 +2,7 @@
 // along, or flick it, and it slides off; otherwise it springs back. A swipe can start on a button inside
 // it without pressing it. Give it `touch-action: none`, or the browser takes the swipe for a scroll.
 import { useRef, type PointerEvent as ReactPointerEvent } from 'react';
+import { useTouchGuard } from './touchGuard';
 
 const DECIDE = 8; // px of movement before it's a swipe, not a tap
 const FAR = { x: 90, y: 36 }; // px it has to go to be let go of
@@ -48,8 +49,12 @@ export function useSwipeAway(onAway: () => void) {
     }
   };
 
+  // Every way it moves is the swipe's (it's touch-action: none), so nothing to leave to scrolling
+  const ref = useTouchGuard(() => g.current !== null);
+
   /** Spread on the thing to swipe */
   return {
+    ref,
     onPointerDown: (e: ReactPointerEvent<HTMLElement>) => {
       // A second finger doesn't take over
       if (e.button !== 0 || (g.current && g.current.pointer !== e.pointerId)) return;
