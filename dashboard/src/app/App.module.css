@@ -29,7 +29,7 @@
   border-radius: 32px;
   background: var(--rail);
   box-shadow: var(--raise);
-  z-index: 5;
+  position: relative; z-index: 5; isolation: isolate; /* (the sliding tile sits inside it) */
 }
 /* The lotus opens search */
 .logo { width: 56px; height: 56px; flex: none; margin-bottom: 6px; display: grid; place-items: center; border-radius: 18px; }
@@ -49,7 +49,16 @@
   position: relative;
 }
 .item :global(.i) { width: 26px; height: 26px; stroke-width: 1.6; }
-.item.isActive { background: var(--ink); color: var(--on-ink); }
+/* The chosen screen's dark tile slides from item to item (useThumb) */
+.railThumb {
+  position: absolute; top: 0; left: 0; z-index: -1; pointer-events: none;
+  border-radius: 18px; background: var(--ink);
+  transition: transform .34s var(--ease-glide), opacity .2s;
+
+  @media (prefers-reduced-motion: reduce) { transition: none; }
+}
+.item { transition: color .2s; }
+.item.isActive { color: var(--on-ink); }
 .item.isActive :global(.i) { stroke-width: 1.9; }
 .item:active:not(.isActive) { background: rgb(var(--ink-rgb) / .07); }
 /* Pushed to the bottom: the running timer (if any), then the theme button */
@@ -93,6 +102,16 @@
   background: var(--bar);
   -webkit-backdrop-filter: var(--frost); backdrop-filter: var(--frost);
   box-shadow: var(--raise);
+  isolation: isolate;
+}
+/* The raised pill behind the chosen tab, sliding from tab to tab (useThumb) */
+.thumb {
+  position: absolute; top: 0; left: 0; z-index: -1; pointer-events: none;
+  border-radius: calc((var(--tabbar-h) - 10px) / 2);
+  background: var(--seg-on); box-shadow: var(--seg-on-shadow);
+  transition: transform .34s var(--ease-glide), width .34s var(--ease-glide), opacity .2s;
+
+  @media (prefers-reduced-motion: reduce) { transition: none; }
 }
 .tab {
   flex: 1; min-width: 0;
@@ -102,7 +121,8 @@
 }
 .tabInd { display: grid; place-items: center; color: var(--ink-2); }
 .tab :global(.i) { stroke-width: 1.8; }
-.tab.isActive { background: var(--seg-on); color: var(--seg-on-ink); box-shadow: var(--seg-on-shadow); }
+.tab { transition: color .2s; }
+.tab.isActive { color: var(--seg-on-ink); }
 .tab.isActive .tabInd { color: var(--seg-on-ink); }
 .tab:active:not(.isActive):not(.tabLogo) { background: rgb(var(--ink-rgb) / .06); }
 

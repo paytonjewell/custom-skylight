@@ -1,4 +1,5 @@
 import { useEffect, type RefObject } from 'react';
+import { haptic } from './haptics';
 import css from './App.module.css';
 
 /**
@@ -67,7 +68,9 @@ export function usePullToRefresh(
         ind.style.transition = '';
       }
       if (e.cancelable) e.preventDefault();
+      const was = pull;
       pull = Math.max(0, dy) * 0.5;
+      if (was < PULL && pull >= PULL) haptic('tick'); // far enough: letting go now reloads
       show(pull);
     };
     const onEnd = () => {

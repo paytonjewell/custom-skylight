@@ -1,6 +1,7 @@
 // Layers above the screens: pop-up sheets, toasts, the idle photo frame and the sleep screen.
 import { useEffect, useRef, type CSSProperties, type RefObject } from 'react';
 import { Icon } from '../ui/Icon';
+import { useLeaving } from '../ui/leave';
 import { useSwipeAway } from '../ui/useSwipeAway';
 import { PhotoFrame } from '../views/PhotoFrame';
 import { useSwipeNav, type SlideshowHandle } from '../views/Slideshow';
@@ -10,9 +11,12 @@ import css from './Overlays.module.css';
 
 export function SheetHost() {
   const sheet = useUI((s) => s.sheet);
+  const layer = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLDivElement>(null);
   const scrim = useRef<HTMLDivElement>(null);
   useDragToClose(box, scrim, sheet?.id);
+  // A closed sheet eases out, and its backdrop fades (css/components.css)
+  useLeaving(layer, sheetLeaving);
   const open = !!sheet;
   useEffect(() => {
     if (!open) return;
@@ -23,7 +27,7 @@ export function SheetHost() {
     return () => window.removeEventListener('keydown', onKey);
   }, [open]);
   return (
-    <div className={'sheet-layer' + (sheet ? ' is-open' : '')}>
+    <div ref={layer} className={'sheet-layer' + (sheet ? ' is-open' : '')}>
       {sheet && (
         <>
           {/* A backdrop: the Close button and Escape do the same by keyboard */}
@@ -39,6 +43,9 @@ export function SheetHost() {
     </div>
   );
 }
+
+const sheetLeaving = (el: HTMLElement) =>
+  el.classList.contains('sheet') ? 'sheet-leaving' : el.classList.contains('sheet-scrim') ? 'scrim-leaving' : null;
 
 /**
  * Phone bottom sheets: drag down to close (from the handle, or anywhere once the sheet is scrolled to
@@ -106,6 +113,8 @@ function useDragToClose(
       if (commit && (dy > 140 || (speed > 0.5 && dy > 40))) {
         el.style.transform = 'translateY(100%)';
         backdrop.style.opacity = '0';
+        // Already gone: no leaving animation once it's closed
+        el.dataset.gone = backdrop.dataset.gone = '1';
         closeTimer = setTimeout(() => {
           if (ui.get().sheet?.id === id) closeSheet();
         }, 190);
@@ -134,12 +143,16 @@ function useDragToClose(
 /** One toast at a time, optionally with Undo. Swipe it sideways or down to put it away early. */
 export function Toasts() {
   const t = useUI((s) => s.toast);
+  const box = useRef<HTMLDivElement>(null);
+  useLeaving(box, toastLeaving);
   return (
-    <div className={css.toasts} aria-live="polite">
+    <div ref={box} className={css.toasts} aria-live="polite">
       {t && <Toast key={t.id} t={t} />}
     </div>
   );
 }
+
+const toastLeaving = (el: HTMLElement) => (el.classList.contains(css.toast) ? css.leaving : null);
 
 /** Keyed by its toast, so one that goes mid-swipe takes the swipe with it */
 function Toast({ t }: { t: ToastSpec }) {
@@ -149,7 +162,7 @@ function Toast({ t }: { t: ToastSpec }) {
   }, [t]);
   const swipe = useSwipeAway(() => dismissToast(t.id));
   return (
-    <div className={css.toast + ' ' + css.isIn} style={{ '--ms': t.ms + 'ms' } as CSSProperties} {...swipe}>
+    <div className={css.toast} style={{ '--ms': t.ms + 'ms' } as CSSProperties} {...swipe}>
       {t.icon && <Icon name={t.icon} size={26} />}
       <span className={css.msg}>{t.content}</span>
       {t.undo && (

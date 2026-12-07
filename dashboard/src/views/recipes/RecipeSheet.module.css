@@ -37,7 +37,6 @@
   width: 100%; min-height: 64px; padding: 10px 16px; border-radius: var(--r-sm); display: flex; align-items: center; gap: 12px; text-align: left;
   background: var(--ink); color: var(--on-ink);
 }
-.haveAdd:active { transform: scale(.99); }
 .haveAdd span { display: flex; flex-direction: column; }
 .haveAdd b { font-size: var(--fs-md); font-weight: 600; }
 .haveAdd small { font-size: var(--fs-sm); opacity: .75; }

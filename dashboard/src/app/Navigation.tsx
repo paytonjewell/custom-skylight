@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { store, stored } from '../lib/store';
 import { Icon } from '../ui/Icon';
+import { useThumb } from '../ui/useThumb';
 import { openSearch } from '../views/search/SearchSheet';
 import { TimerIndicator } from '../views/timers/Timers';
 import { NAV_VIEWS, SCREENS, type ViewName } from './screens';
@@ -16,8 +17,12 @@ const PHONE_MORE: readonly ViewName[] = NAV_VIEWS.filter((v) => !PHONE_TABS.incl
 
 export function Rail({ view }: { view: ViewName }) {
   const theme = THEMES[useTheme()];
+  // The highlight slides from screen to screen (useThumb)
+  const rail = useRef<HTMLElement>(null);
+  const thumb = useThumb(rail, view);
   return (
-    <nav className={css.rail} aria-label="Sections">
+    <nav className={css.rail} ref={rail} aria-label="Sections">
+      <span className={css.railThumb} ref={thumb} aria-hidden="true" />
       <button className={css.logo} aria-label="Search or add anything" onClick={openSearch}>
         <span className={css.lotus} />
       </button>
@@ -34,6 +39,7 @@ export function Rail({ view }: { view: ViewName }) {
           }}
           aria-label={SCREENS[v].label}
           aria-current={v === view ? 'page' : undefined}
+          data-on={v === view || undefined}
         >
           <Icon name={SCREENS[v].icon} size={26} />
         </button>
@@ -56,6 +62,11 @@ export function Rail({ view }: { view: ViewName }) {
 export function TabBar({ view }: { view: ViewName }) {
   const [menu, setMenu] = useState(false);
   const inMore = PHONE_MORE.includes(view);
+  // The highlight slides to the chosen tab (useThumb): More while its menu is open or one of its
+  // screens is showing, else the screen's own tab
+  const on = menu || inMore ? 'more' : view;
+  const bar = useRef<HTMLElement>(null);
+  const thumb = useThumb(bar, on);
 
   const tap = (v: ViewName) => {
     setMenu(false);
@@ -79,6 +90,7 @@ export function TabBar({ view }: { view: ViewName }) {
       key={v}
       className={css.tab + (v === view ? ' ' + css.isActive : '')}
       aria-current={v === view ? 'page' : undefined}
+      data-on={on === v || undefined}
       aria-label={SCREENS[v].label}
       onClick={() => tap(v)}
     >
@@ -111,7 +123,8 @@ export function TabBar({ view }: { view: ViewName }) {
           </div>
         </div>
       )}
-      <nav className={css.tabbar} aria-label="Sections">
+      <nav className={css.tabbar} ref={bar} aria-label="Sections">
+        <span className={css.thumb} ref={thumb} aria-hidden="true" />
         {PHONE_TABS.slice(0, 2).map(tab)}
         <button className={css.tab + ' ' + css.tabLogo} aria-label="Search or add anything" onClick={openSearch}>
           <span className={css.lotus} />
@@ -121,6 +134,7 @@ export function TabBar({ view }: { view: ViewName }) {
           className={css.tab + (inMore || menu ? ' ' + css.isActive : '')}
           aria-haspopup="menu"
           aria-expanded={menu}
+          data-on={on === 'more' || undefined}
           aria-label="More"
           onClick={() => setMenu(!menu)}
         >

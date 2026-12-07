@@ -65,7 +65,6 @@
 }
 /* A row (SwipeRow): Edit and Remind behind its start, Delete behind its end */
 .row {
-  border-radius: var(--r-sm);
   cursor: grab;
 }
 .list[data-dragging] .row {
@@ -131,7 +130,7 @@
 
 /* a heading: groups the items below it */
 .heading {
-  border-radius: 0;
+  --swipe-r: 0px; /* flat on the page: its actions run edge to edge */
   margin-top: 10px;
 }
 .heading .slide {
@@ -248,7 +247,6 @@
 
   :global(.phone) & { width: 48px; height: 48px; font-size: 28px; border-radius: var(--r-sm); }
 }
-.emojiBtn:active { transform: scale(.95); }
 
 /* An item's reminder on the Tasks screen: 🔔 Tomorrow */
 .reminder {

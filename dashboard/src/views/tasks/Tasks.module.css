@@ -67,7 +67,6 @@
 
   :global(.phone) & { min-height: 60px; }
 }
-.task:active { transform: scale(.98); }
 .mark {
   position: relative; flex: none; width: 46px; height: 46px; border-radius: var(--r-sm);
   display: grid; place-items: center; line-height: 1; font-size: 24px;
@@ -99,7 +98,6 @@
   display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 6px 12px 6px 6px;
   border-radius: var(--r-sm); background: var(--row-on-tint); text-align: left;
 }
-.habit:active { transform: scale(.98); }
 .habitMark {
   flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center;
   font-size: 20px; line-height: 1; background: var(--c-tint); filter: var(--emoji-filter);

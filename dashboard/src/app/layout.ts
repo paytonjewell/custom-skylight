@@ -5,20 +5,14 @@
 // Phone styles sit inside each component's own rules, scoped under the `phone` class this sets on <html>
 // (`.phone &` in css/, `:global(.phone) &` in *.module.css). Phone-sized tokens are in css/tokens.css.
 import { createStore, useStore } from '../lib/store';
+import { IS_APP, IS_KIOSK } from './device';
+
+export { IS_APP, IS_KIOSK };
 
 export type Layout = 'frame' | 'phone';
 
-/** The phone app (Capacitor, dashboard/android) marks its user agent (appendUserAgent in capacitor.config.json) */
-export const IS_APP = /WhiteLotusApp\//.test(navigator.userAgent);
-
 /**
- * The frame's kiosk app is an Android WebView; its user agent says "wv". The phone app is a WebView
- * too, so it's left out and gets the usual phone treatment.
- */
-export const IS_KIOSK = /; wv\)/.test(navigator.userAgent) && !IS_APP;
-
-/**
- * The frame's screen in CSS pixels: the Skylight Calendar 2 is 1920×1080 at density 240, and the
+ * The frame's screen in CSS pixels: the Apolosign is 1920×1080 at density 240, and the
  * kiosk is full screen, so its WebView sees 1280×720.
  */
 const FRAME_VIEWPORT = { w: 1280, h: 720 } as const;

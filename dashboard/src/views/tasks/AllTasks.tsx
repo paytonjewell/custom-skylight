@@ -1,7 +1,7 @@
 // All tasks: every task for the people shown, not just what's due on one day: monthly meds, "1 week
 // after it's done", one-offs with a date later on. Grouped by person, soonest first, with when each
 // is next due. Tap (or swipe right) to edit; swipe left to delete.
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { Data, Task } from '../../data/types';
 import { deleteTask, restoreTask } from '../../data/taskListActions';
 import { changesByTask, doneByTask, nextDue, type NextDue } from '../../data/tasks';
@@ -12,6 +12,7 @@ import { toast } from '../../app/ui';
 import { Avatar, toneStyle } from '../../ui/people';
 import { Icon } from '../../ui/Icon';
 import { SwipeRow, deleteAction, editAction } from '../../ui/SwipeRow';
+import { useListMotion } from '../../ui/useListMotion';
 import type { SwipeSide } from '../../ui/useSwipeReveal';
 import { openTaskSheet } from './TaskSheet';
 import css from './AllTasks.module.css';
@@ -50,13 +51,16 @@ export function AllTasks({
   };
 
   const groups = people.map((who) => ({ who, list: rows.filter((r) => r.t.who === who) })).filter((g) => g.list.length);
+  // Rows (and a person's whole group) come and go smoothly
+  const box = useRef<HTMLDivElement>(null);
+  useListMotion(box);
   if (!groups.length) return <p className={css.empty}>No tasks yet. Add one with “New task”.</p>;
   return (
-    <div className={css.all} data-scroll-top>
+    <div className={css.all} data-scroll-top ref={box}>
       {groups.map(({ who, list }) => {
         const p = person(data, who);
         return (
-          <section key={who} className={css.group} style={toneStyle(p)}>
+          <section key={who} className={css.group} style={toneStyle(p)} data-id={'who:' + who}>
             <header className={css.head}>
               <Avatar p={p} size={36} />
               <b>{laneName(data, who)}</b>
@@ -74,6 +78,7 @@ export function AllTasks({
                 end={[deleteAction(t.title, () => remove(t))]}
                 className={next.done ? css.isDone : ''}
                 slideClass={css.row + (t.emoji ? '' : ' ' + css.plain)}
+                rowProps={{ 'data-id': t.id }}
               >
                 {t.emoji && <span className={css.mark}>{t.emoji}</span>}
                 <span className={css.text}>

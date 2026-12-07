@@ -32,6 +32,7 @@ import { useReveal } from '../../ui/useReveal';
 import { useHoldReorder } from '../../ui/useHoldReorder';
 import { store as remember, stored } from '../../lib/store';
 import type { SwipeSide } from '../../ui/useSwipeReveal';
+import { useListMotion } from '../../ui/useListMotion';
 import { SwipeRow, editAction } from '../../ui/SwipeRow';
 import { EditField } from '../../ui/EditField';
 import { useKitchenTitle } from '../recipes/kitchenTitle';
@@ -77,6 +78,8 @@ export function GroceryList({
   // Phones show stores' short names in the switcher (PNS), where space is tight
   const phone = useLayout() === 'phone';
   const listRef = useRef<HTMLDivElement>(null);
+  // Items come and go smoothly (checked off into the drawer, added, moved to the other store)
+  useListMotion(listRef);
   const shopRef = useRef<HTMLDivElement>(null);
   const revealed = useReveal(revealId, listRef);
 

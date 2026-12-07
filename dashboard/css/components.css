@@ -8,7 +8,22 @@
 .surface, .card { background-color: var(--card); background-image: var(--sheen); box-shadow: var(--raise); }
 .card { border-radius: var(--r); padding: 18px 20px; position: relative; }
 button.card { display: block; width: 100%; }
-button.card:active { transform: scale(.99); }
+
+/* ---------------------------------------------------------------- press feedback
+   One feel everywhere, as in iOS: anything pressable shrinks a touch while it's held and springs back
+   (with a little overshoot) when let go. Colour highlights on :active in the components add to it.
+   It uses the separate `scale` property, so it never fights an element's own transform (a centred
+   button, a swiped row). Left out: tabs whose highlight slides (segmented controls, the rail, the
+   phone tab bar: the label would shrink without it), a row while it's being swiped, and anything
+   disabled. :where() keeps it easy to override. */
+:where(button, [role="button"], a[href]) { transition: scale .45s var(--ease-spring); }
+:where(button, [role="button"], a[href]):active:not(:disabled, [aria-disabled="true"], [data-swiping], .seg button, nav[aria-label="Sections"] button) {
+  /* (a moment's wait, so a finger starting a swipe or a scroll doesn't make the row wobble first) */
+  scale: .97; transition-duration: .1s; transition-timing-function: ease-out; transition-delay: .05s;
+}
+@media (prefers-reduced-motion: reduce) {
+  :where(button, [role="button"], a[href]):active { scale: none; }
+}
 
 /* ---------------------------------------------------------------- page header (src/ui/headers.tsx)
    Chores, Shopping, News, Photos: small label + big serif title, controls on the right */
@@ -54,7 +69,6 @@ button.card:active { transform: scale(.99); }
 
   .phone & { padding: 0 18px; }
 }
-.btn:active { transform: scale(.97); }
 .btn--solid { background: var(--ink); color: var(--on-ink); }
 /* Links styled as buttons */
 a.btn { text-decoration: none; color: inherit; }
@@ -62,7 +76,6 @@ a.btn--solid { color: var(--on-ink); }
 .btn--ghost { background: transparent; box-shadow: inset 0 0 0 1px var(--line); }
 .btn--danger { background: var(--alert); color: #fff; }
 .btn:disabled { opacity: .45; }
-.btn:disabled:active { transform: none; }
 
 .icon-btn {
   width: var(--tap); height: var(--tap); flex: none;
@@ -85,11 +98,11 @@ a.btn--solid { color: var(--on-ink); }
     box-shadow: 0 8px 24px rgba(0, 0, 0, .22);
   }
 }
-.fab:active { transform: scale(.92); }
 
 /* ---------------------------------------------------------------- segmented control (src/ui/Segmented.tsx) */
 .seg {
   display: inline-flex; background: var(--paper-2); border-radius: 999px; padding: 4px; gap: 2px;
+  position: relative; isolation: isolate;
 
   .phone & { display: flex; width: 100%; padding: 3px; }
 }
@@ -100,6 +113,19 @@ a.btn--solid { color: var(--on-ink); }
 }
 .phone .seg button { flex: 1; min-width: 0; min-height: 40px; padding: 0 6px; font-size: var(--fs-sm); }
 .seg button.is-on { background: var(--seg-on); color: var(--seg-on-ink); font-weight: 600; box-shadow: var(--seg-on-shadow); }
+/* The highlight slides from tab to tab (useThumb) instead of jumping; the chosen tab's own background
+   is only used while tabs are being reordered (no .has-thumb then) */
+.seg-thumb {
+  position: absolute; top: 0; left: 0; z-index: -1; pointer-events: none;
+  border-radius: 999px; background: var(--seg-on); box-shadow: var(--seg-on-shadow);
+  transition: transform .32s var(--ease-glide), width .32s var(--ease-glide), height .32s var(--ease-glide), opacity .2s;
+}
+.seg:not(.has-thumb) .seg-thumb { display: none; }
+.seg.has-thumb button.is-on { background: transparent; box-shadow: none; }
+.seg button { transition: color .2s; }
+@media (prefers-reduced-motion: reduce) {
+  .seg-thumb { transition: none; }
+}
 .seg button .num { font-size: var(--fs-md); opacity: .55; margin-left: 4px; }
 .phone .seg button .num { font-size: var(--fs-sm); }
 
@@ -147,13 +173,12 @@ a.btn--solid { color: var(--on-ink); }
    Sheets add their own class (openSheet's cls) to restyle the parts below. */
 .sheet-layer { position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: 50; pointer-events: none; }
 .sheet-layer.is-open { pointer-events: auto; }
-.sheet-scrim { position: absolute; top: 0; right: 0; bottom: 0; left: 0; background: rgba(0, 0, 0, .5); opacity: 0; }
-.sheet-layer.is-open .sheet-scrim { opacity: 1; }
+.sheet-scrim { position: absolute; top: 0; right: 0; bottom: 0; left: 0; background: rgba(0, 0, 0, .5); }
 .sheet {
   position: absolute; left: 50%; top: 50%;
   width: 620px; max-height: 720px; overflow: auto;
   background: var(--paper); border-radius: 28px; -webkit-backdrop-filter: var(--frost); backdrop-filter: var(--frost);
-  transform: translate(-50%, -44%) scale(.97); opacity: 0;
+  transform: translate(-50%, -50%);
   box-shadow: 0 24px 64px var(--sheet-shadow), inset 0 1px 0 var(--sheet-edge);
 
   /* Phone: full height, a sliver of the screen showing above it */
@@ -172,22 +197,34 @@ a.btn--solid { color: var(--on-ink); }
     background: rgba(128, 128, 128, .45);
   }
 }
-.sheet-layer.is-open .sheet { transform: translate(-50%, -50%); opacity: 1; }
 /* Phone: a sheet at the bottom as tall as what's in it (quick looks and choices), up to full height */
 .phone .sheet.sheet--compact { top: auto; max-height: calc(100% - var(--safe-top) - 10px); display: block; }
 /* Phone, full height: the content fills the sheet, so its actions (Save, Done…) sit at the bottom */
 .phone .sheet:not(.sheet--compact) > .sheet-pad { flex: 1 0 auto; display: flex; flex-direction: column; }
 .phone .sheet:not(.sheet--compact) > .sheet-pad > .sheet-actions { margin-top: auto; }
-.phone .sheet-layer.is-open .sheet { transform: none; animation: sheet-up .26s var(--ease-glide); }
-@keyframes sheet-up { from { transform: translateY(100%); } to { transform: none; } }
+/* In and out. The frame's pop-up eases up from a little smaller as the backdrop dims; the phone's sheet
+   slides up from the bottom. Leaving (sheet-leaving, scrim-leaving: added by useLeaving in
+   ui/leave.ts once the sheet is closed) runs the same, backwards and quicker. Moved with the separate
+   scale/translate properties, so the centring transform above is left alone. */
+.sheet-scrim { animation: fade-in .24s ease-out; }
+.sheet-scrim.scrim-leaving { animation: fade-out .2s ease-in forwards; }
+.sheet { animation: sheet-in .3s var(--ease-glide); }
+.sheet.sheet-leaving { animation: sheet-out .18s ease-in forwards; }
+.phone .sheet { animation-name: sheet-up; animation-duration: .3s; }
+.phone .sheet.sheet-leaving { animation: sheet-down .22s ease-in forwards; }
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes fade-out { to { opacity: 0; } }
+@keyframes sheet-in { from { opacity: 0; scale: .96; translate: 0 12px; } }
+@keyframes sheet-out { to { opacity: 0; scale: .97; translate: 0 8px; } }
+@keyframes sheet-up { from { translate: 0 100%; } }
+@keyframes sheet-down { to { translate: 0 100%; } }
 @media (prefers-reduced-motion: reduce) {
-  .phone .sheet-layer.is-open .sheet { animation: none; }
+  .sheet, .sheet-scrim { animation: none; }
 }
 .sheet--wide { width: 900px; }
 /* Frame: near the top instead of centred, so the on-screen keyboard covers less of a sheet that's
    mostly typing, and one that changes height only grows downward */
-.sheet--top { top: 40px; }
-.sheet-layer.is-open .sheet--top { transform: translateX(-50%); }
+.sheet--top { top: 40px; transform: translateX(-50%); }
 .sheet-x {
   position: absolute; right: 14px; top: 14px; z-index: 2;
   width: var(--tap); height: var(--tap); border-radius: 50%;

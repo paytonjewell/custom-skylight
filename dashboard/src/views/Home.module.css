@@ -185,7 +185,6 @@
 .ring > svg { width: 100%; max-width: 56px; height: auto; }
 /* The person's avatar in the middle of their ring */
 .ringAvatar { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); }
-.ring:active { transform: scale(.94); }
 
 /* Groceries: heading and count, then "Add item" and the items, which scroll */
 .shop {

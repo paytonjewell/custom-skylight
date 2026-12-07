@@ -1,3 +1,4 @@
+import { haptic } from '../app/haptics';
 import { insertAt, patch } from '../lib/list';
 import { api } from './api';
 import { STORES } from './grocery';
@@ -28,6 +29,7 @@ export function setQty(id: string, qty: number): void {
   saveGrocery(() => api.editGrocery(id, { qty: q }));
 }
 export function setGroceryDone(id: string, done: boolean): void {
+  if (done) haptic('confirm');
   set((d) => ({ ...d, groceries: patch(d.groceries, id, { done }) }));
   saveGrocery(() => api.editGrocery(id, { done }));
 }

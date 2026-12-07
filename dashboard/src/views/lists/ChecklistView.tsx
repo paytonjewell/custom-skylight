@@ -37,6 +37,7 @@ import { EmptyNote } from '../../ui/EmptyNote';
 import { useHoldReorder } from '../../ui/useHoldReorder';
 import { useReveal } from '../../ui/useReveal';
 import type { SwipeSide } from '../../ui/useSwipeReveal';
+import { useListMotion } from '../../ui/useListMotion';
 import { SwipeRow, deleteAction, editAction } from '../../ui/SwipeRow';
 import { EditField } from '../../ui/EditField';
 import { AddBar } from '../../ui/AddBar';
@@ -63,6 +64,8 @@ export function ChecklistView({
   const [editing, setEditing] = useState<string | null>(null);
   const view = useRef<HTMLDivElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
+  // Items come and go smoothly (checked off, added, deleted)
+  useListMotion(scroller);
   const input = useRef<HTMLInputElement>(null);
   const { order, ghost, glide, ghostStyle, itemProps } = useHoldReorder({
     ids: doneLast(list.items).map((i) => i.id),

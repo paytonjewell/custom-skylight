@@ -20,7 +20,6 @@
 
   :global(.phone) & { padding: 16px 18px 18px; }
 }
-.card:active { transform: scale(.98); }
 .cardHead { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
 .emoji {
   font-size: 34px; line-height: 1; filter: var(--emoji-filter);

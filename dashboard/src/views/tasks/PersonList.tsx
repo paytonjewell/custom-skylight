@@ -1,5 +1,6 @@
 // One person's tasks for a day, as rows: a column on the Tasks screen, the person on their own
 // (Detail), and their sheet from Today. Rows get what they do from useTaskRows.
+import { useRef } from 'react';
 import type { Data } from '../../data/types';
 import { useData } from '../../data/store';
 import { SLOTS, doneLate, type DueItem } from '../../data/tasks';
@@ -9,6 +10,7 @@ import { fmtTime, shortDay } from '../../lib/days';
 import { Icon } from '../../ui/Icon';
 import { toneStyle } from '../../ui/people';
 import { SwipeRow, deleteAction, editAction, laterAction } from '../../ui/SwipeRow';
+import { useListMotion } from '../../ui/useListMotion';
 import { type DoneView, showing, split } from './settings';
 import { type RowProps, useTaskDragging } from './useTaskRows';
 import css from './Tasks.module.css';
@@ -39,10 +41,13 @@ export function PersonList({
   className,
 }: ListProps & { className?: string }) {
   const habits = split(items, sections, show).shownHabits;
+  // Rows and parts of the day come and go smoothly
+  const box = useRef<HTMLDivElement>(null);
+  useListMotion(box);
   return (
-    <div className={className}>
+    <div className={className} ref={box}>
       {habits.length > 0 && (
-        <div className={css.group} data-drop={who + '|habits'}>
+        <div className={css.group} data-drop={who + '|habits'} data-id="habits">
           <div className={css.groupLabel}>Habits</div>
           {habits.map((x) => (
             <HabitRow key={x.task.id} x={x} {...rowProps(x)} />
@@ -74,8 +79,12 @@ export function Detail({
 }: ListProps & { data: Pick<Data, 'people' | 'family'> }) {
   const p = person(data, who);
   const habits = split(items, sections, show).shownHabits;
+  const tasksBox = useRef<HTMLDivElement>(null);
+  const habitsBox = useRef<HTMLElement>(null);
+  useListMotion(tasksBox);
+  useListMotion(habitsBox);
   const habitPanel = showing(sections, 'habits') && (
-    <aside className={css.detailHabits} data-drop={who + '|habits'}>
+    <aside className={css.detailHabits} data-drop={who + '|habits'} ref={habitsBox}>
       <div className={css.groupLabel}>Habits</div>
       {habits.length ? (
         habits.map((x) => <HabitRow key={x.task.id} x={x} {...rowProps(x)} />)
@@ -88,7 +97,7 @@ export function Detail({
   );
   return (
     <div className={css.detail} style={toneStyle(p)} data-lane={who}>
-      <div className={css.detailTasks}>
+      <div className={css.detailTasks} ref={tasksBox}>
         <SlotGroups who={who} day={day} items={items} sections={sections} show={show} rowProps={rowProps} habits={0} />
       </div>
       {habitPanel}
@@ -110,7 +119,7 @@ function SlotGroups({ who, day, items, sections, show, rowProps, habits }: ListP
         // While a task is dragged, empty parts of the day show too, as places to drop it
         if (!group.length && !(dragging && showing(sections, slot))) return null;
         return (
-          <div key={slot} className={css.group} data-drop={who + '|' + slot}>
+          <div key={slot} className={css.group} data-drop={who + '|' + slot} data-id={'slot:' + slot}>
             <div className={css.groupLabel}>{label}</div>
             {group.map((x) => (
               <TaskRow key={x.task.id} x={x} viewing={day} {...rowProps(x)} />
@@ -133,7 +142,7 @@ function SlotGroups({ who, day, items, sections, show, rowProps, habits }: ListP
 }
 
 /** SwipeRow's props for a task or habit row: Edit behind the start; Delete (and Later) behind the end */
-function swipeRowProps(title: string, r: Omit<RowProps, 'checking' | 'streak'>) {
+function swipeRowProps(id: string, title: string, r: Omit<RowProps, 'checking' | 'streak'>) {
   return {
     open: r.open,
     onOpenChange: r.onOpenChange,
@@ -141,7 +150,7 @@ function swipeRowProps(title: string, r: Omit<RowProps, 'checking' | 'streak'>) 
     disabled: r.lifted,
     start: [editAction(title, r.onEdit)],
     end: [deleteAction(title, r.onDelete), ...(r.onLater ? [laterAction(title, r.onLater)] : [])],
-    rowProps: { ...r.drag, 'data-drop': r.drop, 'data-drop-sides': r.drop ? '' : undefined },
+    rowProps: { ...r.drag, 'data-id': id, 'data-drop': r.drop, 'data-drop-sides': r.drop ? '' : undefined },
   };
 }
 
@@ -180,7 +189,7 @@ function TaskRow({ x, viewing, checking, streak: _streak, ...swipe }: { x: DueIt
     ) : null;
   return (
     <SwipeRow
-      {...swipeRowProps(t.title, swipe)}
+      {...swipeRowProps(t.id, t.title, swipe)}
       className={
         (done ? css.isDone : '') + (x.overdue ? ' ' + css.isOverdue : '') + (swipe.lifted ? ' ' + css.lifted : '')
       }
@@ -218,7 +227,7 @@ function HabitRow({ x, checking, streak, ...swipe }: { x: DueItem } & RowProps) 
   const done = !!x.done || checking;
   return (
     <SwipeRow
-      {...swipeRowProps(t.title, swipe)}
+      {...swipeRowProps(t.id, t.title, swipe)}
       className={(done ? css.isDone : '') + (swipe.lifted ? ' ' + css.lifted : '')}
       slideClass={css.habit + (t.emoji ? '' : ' ' + css.plain)}
     >

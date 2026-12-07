@@ -126,7 +126,6 @@
   background: var(--c-fill, var(--c)); color: var(--c-ink);
   text-align: left; z-index: 1;
 }
-.ev:active { transform: scale(.98); }
 .evTitle {
   font-size: var(--fs-md); font-weight: 500; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 30px;
 

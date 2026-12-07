@@ -16,11 +16,12 @@
   background: var(--toast); color: #fff; border-radius: 16px;
   font-size: var(--fs-md); position: relative; overflow: hidden;
   box-shadow: 0 12px 32px rgba(0, 0, 0, .18);
-  transform: translateY(140%);
+  /* Rises in; once it's gone (timed out, Undo), sinks away (leaving: useLeaving in Toasts) */
+  animation: rise .3s var(--ease-glide);
 
-  :global(.phone) & { min-height: 52px; max-width: 100%; padding-left: 16px; border-radius: var(--r-sm); animation: rise .2s ease-out; }
+  :global(.phone) & { min-height: 52px; max-width: 100%; padding-left: 16px; border-radius: var(--r-sm); }
 }
-.toast.isIn { transform: none; }
+.toast.leaving { animation: sink .2s ease-in forwards; }
 .msg {
   padding: 16px 10px 16px 0;
 
@@ -40,9 +41,10 @@
 
   :global(.phone) & { padding-right: 18px; }
 }
-@keyframes rise { from { transform: translateY(16px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes rise { from { translate: 0 24px; opacity: 0; scale: .96; } }
+@keyframes sink { to { translate: 0 16px; opacity: 0; scale: .97; } }
 @media (prefers-reduced-motion: reduce) {
-  :global(.phone) .toast { animation: none; }
+  .toast { animation: none; }
 }
 
 /* ---------------------------------------------------------------- ambient (idle photo frame; contents in src/views/PhotoFrame.tsx) */

@@ -1,23 +1,51 @@
-/* Swipeable row: actions behind the start (swipe right) and the end (swipe left). Each is only there
-   while its side is open (and until the row has slid back), so no edge of one shows around the card's
-   rounded corners. */
-.row { position: relative; overflow: hidden; flex: none; -webkit-touch-callout: none; }
+/* Swipeable row: actions behind the start (swipe right) and the end (swipe left), drawn as part of
+   the card: the row is clipped to the card's corners (--swipe-r; flat rows such as groceries set it
+   to 0), and the card's corners on the side that's opening go square, so card and actions meet in
+   one straight seam inside one rounded shape (as in iOS's inset lists). Nothing sits under the card,
+   which matters because cards are see-through. Each side is only there while it's open (and until
+   the row has slid back), so no edge of one shows around the card's corners at rest. */
+.row {
+  position: relative; overflow: hidden; flex: none; -webkit-touch-callout: none;
+  border-radius: var(--swipe-r, var(--r-sm));
+}
 .slide {
   position: relative; z-index: 1;
   /* sideways moves are swipes (useSwipeReveal); up and down still scroll */
   touch-action: pan-y;
-  transition: transform .22s var(--ease-glide);
+  transition: transform .22s var(--ease-glide), border-radius .22s var(--ease-glide);
 }
 .swiping { transition: none; }
+.row[data-open="end"] .slide { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.row[data-open="start"] .slide { border-top-left-radius: 0; border-bottom-left-radius: 0; }
 .action {
-  position: absolute; top: 0; bottom: 0; width: 88px; /* = REVEAL in useSwipeReveal */
+  /* left/right and width: a share of --open (SwipeRow), following the card as it glides */
+  position: absolute; top: 0; bottom: 0; overflow: hidden;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
-  font-size: var(--fs-xs); font-weight: 600; color: #fff;
-  visibility: hidden; transition: visibility 0s .22s;
+  font-size: var(--fs-xs); font-weight: 600; color: #fff; white-space: nowrap;
+  visibility: hidden;
+  transition: visibility 0s .22s, left .22s var(--ease-glide), right .22s var(--ease-glide), width .22s var(--ease-glide);
 }
+.row[data-swiping]:not([data-arming]) .action { transition: none; }
+/* Armed for a full swipe: that side's outer action fills all the uncovered space, the others give way */
+/* Each action takes an equal share of the uncovered part (--i of --n from the row's edge) */
+.start { left: calc(var(--open) * var(--i) / var(--n)); width: calc(var(--open) / var(--n)); }
+.end { right: calc(var(--open) * var(--i) / var(--n)); width: calc(var(--open) / var(--n)); }
+.row[data-armed="start"] .start,
+.row[data-armed="end"] .end { width: 0; }
+.row[data-armed="start"] .start.outer { left: 0; width: var(--open); }
+.row[data-armed="end"] .end.outer { right: 0; width: var(--open); }
 .action:active { filter: brightness(.9); }
 .row[data-open="start"] .start,
-.row[data-open="end"] .end { visibility: visible; transition: none; }
+.row[data-open="end"] .end { visibility: visible; transition-delay: 0s; }
+
+/* The icons come in with the reveal (--reveal, 0…1, set by SwipeRow) instead of sitting there
+   half-uncovered; when the row glides open or shut they follow it with the same easing */
+.action > * {
+  opacity: var(--reveal, 0);
+  transform: scale(calc(.6 + .4 * var(--reveal, 0)));
+  transition: opacity .22s var(--ease-glide), transform .22s var(--ease-glide);
+}
+.row[data-swiping] .action > * { transition: none; }
 
 .edit { background: var(--accent); }
 .delete { background: var(--alert); }

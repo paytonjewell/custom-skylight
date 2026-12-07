@@ -5,10 +5,14 @@
 // Press-and-hold dragging (useHoldReorder's itemProps, or useDragDrop's bind) goes in `rowProps`: a
 // quick sideways move still swipes, and pressing an action never lifts the row. While open, a tap on
 // the row just closes it. `data-open="start"|"end"` is on the row while it's swiped, for styling.
+//
+// Swiped all the way (past about half the row), the outer action of that side fills the space; let
+// go then and the row slides off and that action runs (Delete, Edit…), as in iOS.
 import { tappable } from './tappable';
-import type { CSSProperties, HTMLAttributes, ReactNode } from 'react';
+import { useEffect, useState, type CSSProperties, type HTMLAttributes, type ReactNode } from 'react';
 import { REVEAL, useSwipeReveal, type SwipeSide } from './useSwipeReveal';
 import { Icon } from './Icon';
+import { haptic } from '../app/haptics';
 import type { IconName } from './icons';
 import css from './SwipeRow.module.css';
 
@@ -61,14 +65,34 @@ export function SwipeRow({
     startWidth: REVEAL * Math.max(1, start.length),
     endWidth: REVEAL * Math.max(1, end.length),
     disabled,
+    // The outer action (the one at the row's edge)
+    onFull: (s) => (s === 'start' ? start : end)[0]?.run(),
   });
+  // Arming and disarming animate even under the finger: the outer action visibly takes over
+  const armed = swipe.armed;
+  const [arming, setArming] = useState(false);
+  useEffect(() => {
+    if (armed) haptic('tick');
+    setArming(true);
+    const t = setTimeout(() => setArming(false), 220);
+    return () => clearTimeout(t);
+  }, [armed]);
   const side = swipe.offset > 0 ? 'start' : swipe.offset < 0 ? 'end' : undefined;
+  // How far the open side is uncovered (0…1), for its icons to come in with it
+  const sideWidth = side === 'start' ? REVEAL * start.length : REVEAL * end.length;
+  const reveal = side ? Math.min(1, Math.abs(swipe.offset) / sideWidth) : 0;
   return (
     <div
       {...rowProps}
       className={css.row + (className ? ' ' + className : '')}
-      style={{ ...rowProps?.style, ...style }}
+      // --open: the px uncovered, which the open side's actions share
+      style={
+        { ...rowProps?.style, ...style, '--reveal': reveal, '--open': Math.abs(swipe.offset) + 'px' } as CSSProperties
+      }
       data-open={side}
+      data-swiping={swipe.swiping || undefined}
+      data-armed={armed ?? undefined}
+      data-arming={arming || undefined}
       role="button"
       tabIndex={0}
       {...tappable(() => {
@@ -78,10 +102,26 @@ export function SwipeRow({
       })}
     >
       {start.map((a, i) => (
-        <ActionButton key={a.label} a={a} at="start" i={i} shown={open === 'start'} onOpenChange={onOpenChange} />
+        <ActionButton
+          key={a.label}
+          a={a}
+          at="start"
+          i={i}
+          n={start.length}
+          shown={open === 'start'}
+          onOpenChange={onOpenChange}
+        />
       ))}
       {end.map((a, i) => (
-        <ActionButton key={a.label} a={a} at="end" i={i} shown={open === 'end'} onOpenChange={onOpenChange} />
+        <ActionButton
+          key={a.label}
+          a={a}
+          at="end"
+          i={i}
+          n={end.length}
+          shown={open === 'end'}
+          onOpenChange={onOpenChange}
+        />
       ))}
       <div
         className={css.slide + (swipe.swiping ? ' ' + css.swiping : '') + (slideClass ? ' ' + slideClass : '')}
@@ -98,20 +138,23 @@ function ActionButton({
   a,
   at,
   i,
+  n,
   shown,
   onOpenChange,
 }: {
   a: SwipeAction;
   at: SwipeSide;
-  /** Its place from the row's edge */
+  /** Its place from the row's edge, of `n` on its side */
   i: number;
+  n: number;
   shown: boolean;
   onOpenChange: (side: SwipeSide | null) => void;
 }) {
   return (
     <button
-      className={css.action + ' ' + css[a.tone] + ' ' + css[at]}
-      style={at === 'start' ? { left: i * REVEAL } : { right: i * REVEAL }}
+      className={css.action + ' ' + css[a.tone] + ' ' + css[at] + (i === 0 ? ' ' + css.outer : '')}
+      // Each takes an equal share of the uncovered part, so none is ever under the (see-through) card
+      style={{ '--i': i, '--n': n } as CSSProperties}
       aria-label={a.label}
       tabIndex={shown ? 0 : -1}
       onPointerDown={(e) => e.stopPropagation()}

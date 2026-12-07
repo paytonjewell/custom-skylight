@@ -51,6 +51,8 @@
 
   /* motion: things that glide into place (swipes, reorders, sheets) */
   --ease-glide: cubic-bezier(.2, .8, .2, 1);
+  /* A release with a little overshoot, for things springing back (press feedback) */
+  --ease-spring: cubic-bezier(.34, 1.56, .64, 1);
 
   /* the same in every theme: reminders (amber) and streaks (flame orange) */
   --amber: #E0A33A;

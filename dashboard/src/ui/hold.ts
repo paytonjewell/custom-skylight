@@ -2,6 +2,7 @@
 // reorder in place). A finger that moves before the hold finishes is scrolling or swiping, so nothing
 // lifts; once lifted, the finger no longer scrolls the page. Listeners exist only during a press.
 import { useRef } from 'react';
+import { haptic } from '../app/haptics';
 
 /** px a finger may wander during the hold */
 const MOVE_SLOP = 10;
@@ -40,7 +41,7 @@ export function watchHold(e: { clientX: number; clientY: number }, holdMs: numbe
     done = false;
   const timer = window.setTimeout(() => {
     lifted = true;
-    navigator.vibrate?.(12);
+    haptic('press');
     cb.lift(x, y);
   }, holdMs);
 

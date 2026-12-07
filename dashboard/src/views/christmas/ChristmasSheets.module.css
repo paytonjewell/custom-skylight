@@ -66,7 +66,6 @@
 .status[data-status="idea"] { box-shadow: inset 0 0 0 1.5px var(--line); }
 .status.isOn { background: rgb(var(--s-rgb) / var(--s-tint)); color: var(--s-ink); box-shadow: none; }
 .status[data-status="idea"].isOn { background: var(--paper-2); color: var(--ink); }
-.status:active { transform: scale(.97); }
 
 .delete { margin-right: auto; color: var(--alert); }
 

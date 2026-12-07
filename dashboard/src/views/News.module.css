@@ -25,6 +25,8 @@
 
     & button { flex: none; padding: 0 14px; background: var(--paper-2); border-radius: 999px; }
     & button:global(.is-on) { background: var(--ink); color: var(--on-ink); }
+    /* Separate chips, each with its own colour: no sliding highlight between them */
+    & :global(.seg-thumb) { display: none; }
   }
 }
 
@@ -75,7 +77,6 @@
   min-height: 0; display: flex; flex-direction: column;
   border-radius: var(--r); overflow: hidden; text-align: left;
 
-  &:active { transform: scale(.99); }
 }
 .leadImg {
   display: block; flex: 1; min-height: 0;

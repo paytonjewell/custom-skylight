@@ -1,4 +1,5 @@
 // Tasks and checklists share writes because a list item and its reminders can complete each other.
+import { haptic } from '../app/haptics';
 import { now as clockNow } from '../lib/clock';
 import { insertAt, orderBy, patch } from '../lib/list';
 import { dayOf } from '../lib/repeat';
@@ -120,6 +121,7 @@ export function changeOccurrence(taskId: string, day: string, p: OccurrenceChang
 }
 /** Check a task off for a due day (`by`: who did it, if known), or un-check it */
 export function setTaskDone(taskId: string, day: string, done: boolean, by: string | null = null): void {
+  if (done) haptic('confirm');
   writeTaskDone(taskId, day, done, by);
   // A one-off reminder from a list item ticks (or unticks) that item too
   const t = dataStore.get().tasks.find((x) => x.id === taskId);
@@ -206,6 +208,7 @@ export function toggleListItem(listId: string, itemId: string): void {
   const item = findItem(listId, itemId);
   if (!item) return;
   const done = !item.done;
+  if (done) haptic('confirm');
   writeItemDone(listId, itemId, done);
   // Its one-off reminders are done (or not) too
   const d = dataStore.get();
