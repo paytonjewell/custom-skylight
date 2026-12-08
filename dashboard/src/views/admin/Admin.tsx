@@ -26,7 +26,7 @@ export function Admin({ active }: { active: boolean }) {
 }
 
 // Back to Today slides Admin away (ui/slide.ts), from its Back button or Android's
-const leave = () => slide('back', () => go('home'));
+const leave = () => slide(() => go('home'));
 
 function AdminPage() {
   useBackStep('admin', true, leave);

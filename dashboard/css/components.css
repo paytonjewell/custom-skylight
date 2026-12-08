@@ -336,28 +336,24 @@ a.btn--solid { color: var(--on-ink); }
   .menu-pop { animation: none; }
 }
 
-/* ---------------------------------------------------------------- screen slides (src/ui/slide.ts)
+/* ---------------------------------------------------------------- screen changes (src/ui/slide.ts)
    A View Transition between pictures of the showing screen before and after (named here: a CSS
-   module would rename them). Forward: the new one slides in from the right over the old,
-   which drifts a third of the way left and dims. Back: the reverse. Each picture gets the backdrop
+   module would rename them): a quick crossfade, the new screen settling in from a touch smaller. (It
+   used to slide sideways as in iOS, which felt jarring on the frame.) Each picture gets the backdrop
    behind it (fixed to the window, so it lines up with the real one), so they don't show through each
-   other. The rest of the page doesn't animate, and the rail and tab bar sit above it all. */
+   other mid-fade. The rest of the page doesn't animate, and the rail and tab bar sit above it all. */
 #stage > main > section:not([inert]) { view-transition-name: screen; }
 #stage > nav[aria-label="Sections"] { view-transition-name: nav; } /* the rail, or the phone's tab bar */
 ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
 ::view-transition-group(nav) { z-index: 2; animation: none; }
 ::view-transition-old(screen), ::view-transition-new(screen) {
-  mix-blend-mode: normal; animation-duration: .42s; animation-timing-function: var(--ease-glide); animation-fill-mode: both;
+  mix-blend-mode: normal; animation-duration: .18s; animation-timing-function: ease-out; animation-fill-mode: both;
   background-color: var(--shell); background-image: var(--backdrop); background-attachment: fixed;
 }
-html[data-slide="forward"]::view-transition-old(screen) { animation-name: slide-under; }
-html[data-slide="forward"]::view-transition-new(screen) { animation-name: slide-over; box-shadow: -10px 0 30px rgb(0 0 0 / .12); }
-html[data-slide="back"]::view-transition-old(screen) { animation-name: slide-off; z-index: 1; box-shadow: -10px 0 30px rgb(0 0 0 / .12); }
-html[data-slide="back"]::view-transition-new(screen) { animation-name: slide-up-from-under; }
-@keyframes slide-over { from { translate: 100% 0; } }
-@keyframes slide-under { to { translate: -30% 0; filter: brightness(.88); } }
-@keyframes slide-off { to { translate: 100% 0; } }
-@keyframes slide-up-from-under { from { translate: -30% 0; filter: brightness(.88); } }
+::view-transition-old(screen) { animation-name: screen-out; }
+::view-transition-new(screen) { animation-name: screen-in; }
+@keyframes screen-out { to { opacity: 0; } }
+@keyframes screen-in { from { opacity: 0; scale: .985; } }
 
 /* Pager (src/ui/Pager.tsx): sideways drags page, so scroll areas inside it only scroll up and down.
    Without this, a phone hands a sideways drag inside a scroll area to that area and the page never turns. */

@@ -92,7 +92,7 @@ WebView too). `native/www/offline.html` shows when the site can't be reached.
   person colours.) Fonts: Inter (optical sizes, all weights) and Fraunces; a rule that sets
   `font-family: var(--serif)` also sets `font-variation-settings: 'opsz' var(--serif-opsz)`.
 - Screens: `PageHeader` (`ui/headers.tsx`) gives phones iOS's bar over a large title (`actions`
-  go in the bar). A screen within a screen slides in and out with `slide()` (`ui/slide.ts`) and
+  go in the bar). A screen within a screen changes with a quick crossfade, `slide()` (`ui/slide.ts`), and
   registers Android's Back with `useBackStep` (`app/back.ts`).
 - Comments explain why, in plain sentences; keep the style of the file you're in.
 - Data: read it with `useData('tasks', 'taskDone')`, naming only the keys the component uses; helpers it's

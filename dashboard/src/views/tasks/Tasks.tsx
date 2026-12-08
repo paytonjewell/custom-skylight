@@ -59,9 +59,9 @@ export function Tasks() {
   /** One day's tasks, every task, the habits page, or the house (chores by room) */
   const [mode, setModeNow] = useState<'day' | 'all' | 'habits' | 'house'>('day');
   const [focus, setFocusNow] = useState<string | null>(null);
-  // All tasks, Habits and one person's page slide in over the day's columns, and back (ui/slide.ts)
-  const setMode = (m: typeof mode) => slide(m === 'day' ? 'back' : 'forward', () => setModeNow(m));
-  const setFocus = (who: string | null) => slide(who ? 'forward' : 'back', () => setFocusNow(who));
+  // All tasks, Habits, House and one person's page crossfade with the day's columns (ui/slide.ts)
+  const setMode = (m: typeof mode) => slide(() => setModeNow(m));
+  const setFocus = (who: string | null) => slide(() => setFocusNow(who));
   useBackStep('tasks', mode !== 'day' || !!focus, () => (mode !== 'day' ? setMode('day') : setFocus(null)));
   /** Days from today being shown */
   const [offset, setOffset] = useState(0);

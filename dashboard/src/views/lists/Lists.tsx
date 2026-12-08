@@ -39,8 +39,8 @@ export const openList = (id: string | null, item?: string) => {
   open.set(id);
 };
 // Opening a list from the grid slides it in; back slides it away (ui/slide.ts)
-const back = () => slide('back', () => openList(null));
-const enter = (id: string) => slide('forward', () => openList(id));
+const back = () => slide(() => openList(null));
+const enter = (id: string) => slide(() => openList(id));
 
 export function Lists() {
   const data = useData('lists');
