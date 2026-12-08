@@ -48,6 +48,7 @@ export function initialData(): Data {
     tasks: [],
     taskDone: [],
     taskChanges: [],
+    rooms: [],
     stores: STORES,
     catOrder: AISLE_ORDER,
     groceries: [],

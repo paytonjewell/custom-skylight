@@ -74,6 +74,45 @@ describe('tasks', () => {
   });
 });
 
+describe('rooms', () => {
+  type Info = { tasks: { id: string; room?: string }[]; rooms: { id: string; name: string; emoji: string }[] };
+  test('add, rename, reorder, and delete (its chores stay, as plain tasks)', async () => {
+    expect((await api('POST', '/api/rooms', { id: 'room0001', name: ' Kitchen ', emoji: '🍳' })).status).toBe(201);
+    expect((await api('POST', '/api/rooms', { id: 'room0002', name: 'Living room', emoji: '🛋️' })).status).toBe(201);
+    expect((await api('POST', '/api/rooms', { id: 'room0003', name: '  ', emoji: '' })).status).toBe(400);
+    expect(
+      (
+        await api('POST', '/api/tasks', {
+          id: 'chore001',
+          title: 'Vacuum',
+          emoji: '',
+          who: 'any',
+          repeat: { kind: 'afterDone', every: 1, unit: 'day', start: '2026-12-01' },
+          due: null,
+          slot: 'anytime',
+          room: 'room0002',
+        })
+      ).status,
+    ).toBe(201);
+    expect((await api('PATCH', '/api/rooms/room0001', { name: 'Kitchen & dining' })).status).toBe(204);
+    expect((await api('PUT', '/api/rooms/order', { ids: ['room0002', 'room0001'] })).status).toBe(204);
+    let got = await get<Info>('/api/tasks');
+    expect(got.rooms).toEqual([
+      { id: 'room0002', name: 'Living room', emoji: '🛋️' },
+      { id: 'room0001', name: 'Kitchen & dining', emoji: '🍳' },
+    ]);
+    expect(got.tasks.find((t) => t.id === 'chore001')?.room).toBe('room0002');
+
+    expect((await api('DELETE', '/api/rooms/room0002')).status).toBe(204);
+    got = await get<Info>('/api/tasks');
+    expect(got.rooms.map((r) => r.id)).toEqual(['room0001']);
+    expect(got.tasks.find((t) => t.id === 'chore001')?.room).toBeUndefined();
+    expect((await api('DELETE', '/api/rooms/room0002')).status).toBe(404);
+    await api('DELETE', '/api/tasks/chore001');
+    await api('DELETE', '/api/rooms/room0001');
+  });
+});
+
 describe('lists', () => {
   type Lists = { id: string; title: string; emoji: string; items: { id: string; text: string; done: boolean }[] }[];
 

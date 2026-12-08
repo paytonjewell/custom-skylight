@@ -8,7 +8,7 @@ import { dropTitle, saveList, saveTitleSoon } from './listSync';
 import { dataStore, newId } from './store';
 import { taskMoveEdits, type MoveEdit, type TaskDrop } from './taskMove';
 import { saveTask } from './taskSync';
-import type { Checklist, Data, ListItem, Task, TaskChange, TaskDone } from './types';
+import type { Checklist, Data, ListItem, Room, Task, TaskChange, TaskDone } from './types';
 
 const set = dataStore.set;
 
@@ -137,6 +137,42 @@ function writeTaskDone(taskId: string, day: string, done: boolean, by: string | 
     set((d) => ({ ...d, taskDone: others(d) }));
     saveTask(() => api.unmarkDone(taskId, day));
   }
+}
+
+// Rooms chores belong to (the House screen). Saved with the tasks (src/data/taskSync.ts). They show
+// most worn first, so there's no dragging them into order.
+/** New rooms, last on the House screen (the starter rooms are added this way, all at once) */
+export function addRooms(rooms: Omit<Room, 'id'>[]): Room[] {
+  const made = rooms.map((r) => ({ ...r, id: newId() }));
+  set((d) => ({ ...d, rooms: [...d.rooms, ...made] }));
+  for (const r of made) saveTask(() => api.addRoom(r));
+  return made;
+}
+export function editRoom(id: string, p: Partial<Omit<Room, 'id'>>): void {
+  set((d) => ({ ...d, rooms: patch<Room>(d.rooms, id, p) }));
+  saveTask(() => api.editRoom(id, p));
+}
+/** Delete a room; its chores stay, as plain tasks. Returns what Undo needs. */
+export function deleteRoom(id: string): { room: Room; at: number; chores: string[] } | null {
+  const d = dataStore.get();
+  const at = d.rooms.findIndex((r) => r.id === id);
+  if (at < 0) return null;
+  const chores = d.tasks.filter((t) => t.room === id).map((t) => t.id);
+  set({
+    ...d,
+    rooms: d.rooms.filter((r) => r.id !== id),
+    tasks: d.tasks.map((t) => (t.room === id ? { ...t, room: null } : t)),
+  });
+  saveTask(() => api.deleteRoom(id));
+  return { room: d.rooms[at], at, chores };
+}
+/** Undo a delete: the room comes back where it was, with its chores */
+export function restoreRoom(room: Room, at: number, chores: string[]): void {
+  set((d) => ({ ...d, rooms: insertAt(d.rooms, room, at) }));
+  const order = dataStore.get().rooms.map((r) => r.id);
+  saveTask(() => api.addRoom(room));
+  saveTask(() => api.orderRooms(order));
+  for (const id of chores) editTask(id, { room: room.id });
 }
 
 // Each change updates the local copy at once, then is saved to the Worker in the background

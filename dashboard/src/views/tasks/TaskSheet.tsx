@@ -1,5 +1,5 @@
-// Add or edit a task: what, who, how often (and until when), when in the day, whether it's a habit,
-// and notes. The common
+// Add or edit a task: what, who, which room it's a chore in, how often (and until when), when in the
+// day, whether it's a habit, and notes. The common
 // repeats are one tap (Once, Daily, Weekdays, Weekly, Monthly); the rest (every few days, weeks or
 // months; the 1st Thursday, or the day before it) are under Custom. Repeats can count from the due
 // date (the calendar) or from when it was last done ("1 week after it's done"). Opened from one day's
@@ -29,7 +29,7 @@ import { openList } from '../lists/Lists';
 import { PersonPicker } from '../../ui/PersonPicker';
 import { EmojiTitle } from '../../ui/EmojiTitle';
 import { RepeatPicker } from './RepeatPicker';
-import { fromDone, toControls, toRepeat } from './repeatControls';
+import { canCountFromDone, fromDone, toControls, toRepeat } from './repeatControls';
 import { RepeatEnds, type EndKind } from './RepeatEnds';
 import css from './TaskSheet.module.css';
 import { phonePeople } from '../../data/select';
@@ -63,7 +63,7 @@ function TaskSheet({
   defaults?: Partial<TaskFields>;
   occurrence?: string;
 }) {
-  const data = useData('family', 'lists', 'people', 'taskChanges');
+  const data = useData('family', 'lists', 'people', 'rooms', 'taskChanges');
   const [today] = useState(() => dayOf(clockNow()));
   /** A repeating task opened from one day's row: that occurrence's due day */
   const occ = task?.repeat && occurrence ? occurrence : null;
@@ -75,11 +75,21 @@ function TaskSheet({
   const [title, setTitle] = useState(task?.title ?? defaults?.title ?? '');
   const [who, setWho] = useState(task?.who ?? defaults?.who ?? 'any');
   const [due, setDue] = useState<string | null>(task?.due ?? defaults?.due ?? null);
-  const [often, setOften] = useState(() => toControls(task?.repeat ?? null, today));
+  // A new chore (from a room) counts its repeat from when it's done, as chores wear from then
+  const [often, setOften] = useState(() => {
+    const c = toControls(task?.repeat ?? null, today);
+    return !task && defaults?.room ? { ...c, basis: 'done' as const } : c;
+  });
   const [ends, setEnds] = useState<EndKind>(task?.repeat?.until ? 'until' : 'never');
   const [endCount, setEndCount] = useState(10);
   const [until, setUntil] = useState(task?.repeat?.until ?? shiftDay(today, 30));
   const [notes, setNotes] = useState(task?.notes ?? '');
+  const [room, setRoom] = useState<string | null>(task?.room ?? defaults?.room ?? null);
+  /** A chore wears out from when it was last done, so giving a task a room counts its repeat from then */
+  const pickRoom = (id: string | null) => {
+    if (id && !room && canCountFromDone(often)) setOften({ ...often, basis: 'done' });
+    setRoom(id);
+  };
   const [slot, setSlot] = useState<Slot>(task?.slot ?? defaults?.slot ?? 'anytime');
   const [habit, setHabit] = useState(task?.habit ?? defaults?.habit ?? false);
   const [emoji, setEmoji] = useState(task?.emoji ?? defaults?.emoji ?? '');
@@ -170,6 +180,7 @@ function TaskSheet({
       listId: task?.listId ?? defaults?.listId ?? null,
       listItemId: task?.listItemId ?? defaults?.listItemId ?? null,
       notes: notes.trim(),
+      room: room && data.rooms.some((r) => r.id === room) ? room : null,
     };
     closeSheet();
     if (task) {
@@ -279,6 +290,22 @@ function TaskSheet({
             <DateChip on={oneDay !== occ} value={oneDay} onChange={(v) => v && setOneDay(v)}>
               {oneDay !== occ ? 'Moved to ' + fmtDateShort(oneDay) : 'Move to another day'}
             </DateChip>
+          </div>
+        </>
+      )}
+
+      {!one && data.rooms.length > 0 && (
+        <>
+          <div className="label">Room</div>
+          <div className="chips">
+            <Chip on={!room} onClick={() => pickRoom(null)}>
+              None
+            </Chip>
+            {data.rooms.map((r) => (
+              <Chip key={r.id} on={room === r.id} onClick={() => pickRoom(r.id)}>
+                {r.emoji} {r.name}
+              </Chip>
+            ))}
           </div>
         </>
       )}

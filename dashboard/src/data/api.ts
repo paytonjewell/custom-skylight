@@ -21,6 +21,7 @@ import type {
   Person,
   Photo,
   ProfileSettings,
+  Room,
   PushInfo,
   AppRelease,
   Recipe,
@@ -172,6 +173,10 @@ export const api = {
   // tasks (worker/tasks.ts)
   tasks: async (): Promise<TasksInfo> => (await call('/api/tasks')).json(),
   addTask: (t: Task, done?: TaskDone[]) => send('POST', '/api/tasks', done?.length ? { ...t, done } : t),
+  addRoom: (r: Room) => send('POST', '/api/rooms', r),
+  editRoom: (id: string, p: Partial<Pick<Room, 'name' | 'emoji'>>) => send('PATCH', `/api/rooms/${id}`, p),
+  deleteRoom: (id: string) => send('DELETE', `/api/rooms/${id}`),
+  orderRooms: (ids: string[]) => send('PUT', '/api/rooms/order', { ids }),
   editTask: (id: string, p: Partial<Omit<Task, 'id' | 'created'>>) => send('PATCH', `/api/tasks/${id}`, p),
   deleteTask: (id: string) => send('DELETE', `/api/tasks/${id}`),
   markDone: (id: string, day: string, p: { at: string; by: string | null }) =>

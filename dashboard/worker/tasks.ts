@@ -1,10 +1,10 @@
-// Tasks API: tasks, when they were done, and occurrences of repeating ones changed on their own (D1:
-// tasks, task_done, task_changes). Ids are made by the app, so changes show at once there and are
+// Tasks API: tasks, when they were done, occurrences of repeating ones changed on their own, and the
+// rooms chores belong to (D1: tasks, task_done, task_changes, rooms). Ids are made by the app, so changes show at once there and are
 // saved here in the background, one at a time.
-import type { Slot, Task, TaskChange, TaskDone, TasksInfo } from '../src/data/types';
+import type { Room, Slot, Task, TaskChange, TaskDone, TasksInfo } from '../src/data/types';
 import { isDay, parseRepeat } from '../src/lib/repeat';
 import { bad, done, json, notFound, now, readJson } from './http';
-import { ID, PERSON } from './validate';
+import { ID, PERSON, readIds, reorder, str } from './validate';
 
 const MAX_TITLE = 200;
 const MAX_EMOJI = 16;
@@ -33,6 +33,7 @@ interface TaskRow {
   created_at: string;
   position: number | null;
   notes: string;
+  room: string | null;
 }
 interface DoneRow {
   task_id: string;
@@ -58,6 +59,7 @@ const toTask = (r: TaskRow): Task => ({
   listItemId: r.list_item_id,
   created: r.created_at,
   ...(r.notes ? { notes: r.notes } : {}),
+  ...(r.room ? { room: r.room } : {}),
   ...(r.position != null ? { position: r.position } : {}),
 });
 const toDone = (r: DoneRow): TaskDone => ({ task: r.task_id, day: r.day, at: r.done_at, by: r.done_by });
@@ -67,10 +69,11 @@ const toChange = (r: { task_id: string; day: string; data: string }): TaskChange
   day: r.day,
 });
 
-const loaded = (tasks: D1Result, rows: D1Result, changes: D1Result): TasksInfo => ({
+const loaded = (tasks: D1Result, rows: D1Result, changes: D1Result, rooms?: D1Result): TasksInfo => ({
   tasks: (tasks.results as unknown as TaskRow[]).map(toTask),
   done: (rows.results as unknown as DoneRow[]).map(toDone),
   changes: (changes.results as unknown as { task_id: string; day: string; data: string }[]).map(toChange),
+  rooms: (rooms?.results ?? []) as unknown as Room[],
 });
 /** Occurrence changes for days from `since` (or moved to one) */
 const changesSince = (env: Env, since: string, where = '1') =>
@@ -82,12 +85,13 @@ const changesSince = (env: Env, since: string, where = '1') =>
 /** Tasks, their completions from about the last year, and occurrence changes over the same time */
 export async function loadTasks(env: Env): Promise<TasksInfo> {
   const since = new Date(Date.now() - HISTORY_DAYS * 864e5).toISOString().slice(0, 10);
-  const [tasks, rows, changes] = await env.DB.batch([
+  const [tasks, rows, changes, rooms] = await env.DB.batch([
     env.DB.prepare('SELECT * FROM tasks ORDER BY created_at'),
     env.DB.prepare('SELECT task_id, day, done_at, done_by FROM task_done WHERE day >= ? ORDER BY done_at').bind(since),
     changesSince(env, since),
+    env.DB.prepare('SELECT id, name, emoji FROM rooms ORDER BY position, created_at'),
   ]);
-  return loaded(tasks, rows, changes);
+  return loaded(tasks, rows, changes, rooms);
 }
 
 /**
@@ -167,7 +171,7 @@ export function fields(v: unknown, partial: boolean): Partial<Task> | null {
     if (typeof b[k] !== 'boolean') return null;
     out[k] = b[k];
   }
-  for (const k of ['listId', 'listItemId'] as const) {
+  for (const k of ['listId', 'listItemId', 'room'] as const) {
     if (!has(k)) continue;
     if (b[k] !== null && !(typeof b[k] === 'string' && ID.test(b[k]))) return null;
     out[k] = b[k] as string | null;
@@ -216,8 +220,8 @@ export async function addTask(req: Request, env: Env): Promise<Response> {
   try {
     await env.DB.batch([
       env.DB.prepare(
-        `INSERT INTO tasks (id, title, emoji, who, repeat, due, slot, time, habit, on_calendar, remind, notify, list_id, list_item_id, created_at, updated_at, position, notes)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO tasks (id, title, emoji, who, repeat, due, slot, time, habit, on_calendar, remind, notify, list_id, list_item_id, created_at, updated_at, position, notes, room)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       ).bind(
         b.id,
         f.title,
@@ -237,6 +241,7 @@ export async function addTask(req: Request, env: Env): Promise<Response> {
         at,
         f.position ?? null,
         f.notes ?? '',
+        f.room ?? null,
       ),
       ...rows.map((r) => insertDone(env, b.id as string, r!)),
     ]);
@@ -263,6 +268,7 @@ const COLUMNS: Record<string, [string, (v: never) => unknown]> = {
   listItemId: ['list_item_id', (v) => v],
   position: ['position', (v) => v],
   notes: ['notes', (v) => v],
+  room: ['room', (v) => v],
 };
 
 /** PATCH /api/tasks/:id (any task fields) */
@@ -342,5 +348,66 @@ export async function markDone(req: Request, env: Env, id: string, day: string):
 /** DELETE /api/tasks/:id/done/:day: not done after all */
 export async function unmarkDone(env: Env, id: string, day: string): Promise<Response> {
   await env.DB.prepare('DELETE FROM task_done WHERE task_id = ? AND day = ?').bind(id, day).run();
+  return done();
+}
+
+const MAX_ROOM_NAME = 60;
+const MAX_ROOMS = 50;
+
+/** POST /api/rooms ({ id, name, emoji }): a new room, last on the House screen */
+export async function addRoom(req: Request, env: Env): Promise<Response> {
+  const b = await readJson<{ id?: unknown; name?: unknown; emoji?: unknown }>(req);
+  if (!b || typeof b.id !== 'string' || !ID.test(b.id) || !str(b.name, MAX_ROOM_NAME) || !b.name.trim())
+    return bad('Expected { id, name, emoji }');
+  if (!str(b.emoji ?? '', MAX_EMOJI)) return bad('Bad emoji');
+  const count = await env.DB.prepare('SELECT COUNT(*) AS n FROM rooms').first<number>('n');
+  if ((count ?? 0) >= MAX_ROOMS) return bad('Too many rooms');
+  try {
+    await env.DB.prepare(
+      'INSERT INTO rooms (id, name, emoji, position, created_at) VALUES (?, ?, ?, (SELECT COALESCE(MAX(position), 0) + 1 FROM rooms), ?)',
+    )
+      .bind(b.id, b.name.trim(), b.emoji ?? '', now())
+      .run();
+  } catch (e) {
+    if (String(e).includes('UNIQUE')) return bad('Already exists', 409);
+    throw e;
+  }
+  return json({ ok: true }, 201);
+}
+
+/** PATCH /api/rooms/:id ({ name?, emoji? }) */
+export async function editRoom(req: Request, env: Env, id: string): Promise<Response> {
+  const b = await readJson<{ name?: unknown; emoji?: unknown }>(req);
+  const name = b?.name,
+    emoji = b?.emoji;
+  if (
+    !b ||
+    (name === undefined && emoji === undefined) ||
+    (name !== undefined && !(str(name, MAX_ROOM_NAME) && name.trim())) ||
+    (emoji !== undefined && !str(emoji, MAX_EMOJI))
+  )
+    return bad('Expected { name?, emoji? }');
+  const sets = [name !== undefined && 'name = ?', emoji !== undefined && 'emoji = ?'].filter(Boolean).join(', ');
+  const values = [...(name !== undefined ? [(name as string).trim()] : []), ...(emoji !== undefined ? [emoji] : [])];
+  const { meta } = await env.DB.prepare(`UPDATE rooms SET ${sets} WHERE id = ?`)
+    .bind(...values, id)
+    .run();
+  return meta.changes ? done() : notFound('No such room');
+}
+
+/** DELETE /api/rooms/:id: its chores stay, as plain tasks */
+export async function deleteRoom(env: Env, id: string): Promise<Response> {
+  const [, gone] = await env.DB.batch([
+    env.DB.prepare('UPDATE tasks SET room = NULL WHERE room = ?').bind(id),
+    env.DB.prepare('DELETE FROM rooms WHERE id = ?').bind(id),
+  ]);
+  return gone.meta.changes ? done() : notFound('No such room');
+}
+
+/** PUT /api/rooms/order ({ ids }) */
+export async function orderRooms(req: Request, env: Env): Promise<Response> {
+  const ids = await readIds(req, MAX_ROOMS);
+  if (!ids) return bad('Expected { ids }');
+  await reorder(env, 'rooms', ids);
   return done();
 }

@@ -161,6 +161,8 @@ export interface Task {
   created: string;
   /** Anything else to know about it (absent or '' for none) */
   notes?: string;
+  /** The room it's a chore in (Room id); absent or null: not a chore */
+  room?: string | null;
   /** Its place in its group, when dragged into one (lower first); null/absent: the usual order */
   position?: number | null;
 }
@@ -412,6 +414,8 @@ export interface Data {
   taskDone: TaskDone[];
   /** Occurrences of repeating tasks changed on their own */
   taskChanges: TaskChange[];
+  /** Rooms chores belong to, in order */
+  rooms: Room[];
   stores: GroceryStore[];
   catOrder: Record<string, string[]>;
   groceries: Grocery[];
@@ -468,6 +472,14 @@ export interface TasksInfo {
   tasks: Task[];
   done: TaskDone[];
   changes: TaskChange[];
+  rooms: Room[];
+}
+
+/** A room or area of the home that chores belong to (the House screen), in the order they show */
+export interface Room {
+  id: string;
+  name: string;
+  emoji: string;
 }
 
 /** GET /api/events */

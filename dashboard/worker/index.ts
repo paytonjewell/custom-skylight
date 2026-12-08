@@ -25,7 +25,20 @@ import {
   orderItems,
   orderLists,
 } from './lists';
-import { addTask, clearChange, deleteTask, editTask, getTasks, markDone, setChange, unmarkDone } from './tasks';
+import {
+  addRoom,
+  addTask,
+  clearChange,
+  deleteRoom,
+  deleteTask,
+  editRoom,
+  editTask,
+  getTasks,
+  markDone,
+  orderRooms,
+  setChange,
+  unmarkDone,
+} from './tasks';
 import {
   addEvent,
   callback,
@@ -183,6 +196,7 @@ async function route(
   if (path.startsWith('/api/christmas') || path.startsWith('/media/gifts/')) return christmasRoute(req, env, path, m);
   if (path.startsWith('/api/groceries')) return groceryRoute(req, env, path, m);
   if (path.startsWith('/api/tasks')) return taskRoute(req, env, path, m);
+  if (path.startsWith('/api/rooms')) return roomRoute(req, env, path, m);
   if (path === '/api/push') {
     if (m === 'GET') return getPush(env, device);
     if (m === 'PUT') return savePush(req, env, device);
@@ -251,6 +265,16 @@ async function taskRoute(req: Request, env: Env, path: string, m: string): Promi
   const [cid, cday] = pathParts(path, '/api/tasks/*/changes/*', (p, i) => (i ? isDay(p) : isId(p))) ?? [];
   if (cday && m === 'PUT') return setChange(req, env, cid, cday);
   if (cday && m === 'DELETE') return clearChange(env, cid, cday);
+  return null;
+}
+
+/** /api/rooms… (worker/tasks.ts): the rooms chores belong to */
+async function roomRoute(req: Request, env: Env, path: string, m: string): Promise<Response | null> {
+  if (path === '/api/rooms' && m === 'POST') return addRoom(req, env);
+  if (path === '/api/rooms/order' && m === 'PUT') return orderRooms(req, env);
+  const [room] = pathParts(path, '/api/rooms/*', isId) ?? [];
+  if (room && m === 'PATCH') return editRoom(req, env, room);
+  if (room && m === 'DELETE') return deleteRoom(env, room);
   return null;
 }
 

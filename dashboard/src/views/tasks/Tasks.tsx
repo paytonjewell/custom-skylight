@@ -11,7 +11,8 @@ import { useHoldReorder } from '../../ui/useHoldReorder';
 import type { Data } from '../../data/types';
 import { useData } from '../../data/store';
 import { useTaskStatus } from '../../data/taskSync';
-import { dueOn, type DueItem } from '../../data/tasks';
+import { changesByTask, doneByTask, dueOn, type DueItem } from '../../data/tasks';
+import { roomStates } from '../../data/chores';
 import { person, laneName } from '../../data/select';
 import { dayOf, shiftDay } from '../../lib/repeat';
 import { dayName, fmtDate } from '../../lib/days';
@@ -29,6 +30,7 @@ import { useBackStep } from '../../app/back';
 import { openTaskSheet } from './TaskSheet';
 import { AllTasks } from './AllTasks';
 import { Habits } from './Habits';
+import { House } from './House';
 import {
   type DoneView,
   doneView,
@@ -47,15 +49,15 @@ import css from './Tasks.module.css';
 // Home (Today's rings) reads the columns' order from here
 
 export function Tasks() {
-  const data = useData('family', 'lists', 'people', 'taskChanges', 'taskDone', 'tasks');
+  const data = useData('family', 'lists', 'people', 'rooms', 'taskChanges', 'taskDone', 'tasks');
   const now = useNow();
   const status = useTaskStatus();
   const people = useStore(peopleFilter.store, (s) => s);
   const sections = useStore(sectionFilter.store, (s) => s);
   const show = useStore(doneView, (s) => s);
   /** The person opened on their own (their column's heading was tapped), or null for the columns */
-  /** One day's tasks, every task, or the habits page */
-  const [mode, setModeNow] = useState<'day' | 'all' | 'habits'>('day');
+  /** One day's tasks, every task, the habits page, or the house (chores by room) */
+  const [mode, setModeNow] = useState<'day' | 'all' | 'habits' | 'house'>('day');
   const [focus, setFocusNow] = useState<string | null>(null);
   // All tasks, Habits and one person's page slide in over the day's columns, and back (ui/slide.ts)
   const setMode = (m: typeof mode) => slide(m === 'day' ? 'back' : 'forward', () => setModeNow(m));
@@ -98,23 +100,30 @@ export function Tasks() {
     openTaskSheet(undefined, focus ? { who: focus } : people?.length === 1 ? { who: people[0] } : undefined);
   const allCount = data.tasks.filter((t) => shownPeople.includes(t.who)).length;
   const habitCount = data.tasks.filter((t) => t.habit && shownPeople.includes(t.who)).length;
+  const worn = mode === 'house' ? houseCount(data, today) : 0;
   const kicker =
-    mode === 'all'
-      ? `${allCount} ${allCount === 1 ? 'task' : 'tasks'}`
-      : mode === 'habits'
-        ? `${habitCount} ${habitCount === 1 ? 'habit' : 'habits'}`
-        : status === 'loading'
-          ? 'Loading tasks…'
-          : status === 'error'
-            ? 'Couldn’t load your tasks'
-            : `${focus ? laneName(data, focus) + ' · ' : ''}${fmtDate(day)} · ${counted.length ? (future ? `${counted.length} due` : left ? `${left} left` : 'all done') : 'nothing due'}`;
+    mode === 'house'
+      ? worn
+        ? `${worn} ${worn === 1 ? 'room needs' : 'rooms need'} attention`
+        : data.rooms.length
+          ? 'All clean'
+          : 'Chores by room'
+      : mode === 'all'
+        ? `${allCount} ${allCount === 1 ? 'task' : 'tasks'}`
+        : mode === 'habits'
+          ? `${habitCount} ${habitCount === 1 ? 'habit' : 'habits'}`
+          : status === 'loading'
+            ? 'Loading tasks…'
+            : status === 'error'
+              ? 'Couldn’t load your tasks'
+              : `${focus ? laneName(data, focus) + ' · ' : ''}${fmtDate(day)} · ${counted.length ? (future ? `${counted.length} due` : left ? `${left} left` : 'all done') : 'nothing due'}`;
 
   return (
     <div className={css.tasks} ref={root}>
       <PageHeader
         className={css.pageHead}
         kicker={kicker}
-        barTitle={mode === 'all' ? 'All tasks' : mode === 'habits' ? 'Habits' : dayName(offset, day)}
+        barTitle={MODE_TITLES[mode] ?? dayName(offset, day)}
         onBack={
           phone && (mode !== 'day' || focus) ? () => (mode !== 'day' ? setMode('day') : setFocus(null)) : undefined
         }
@@ -128,7 +137,7 @@ export function Tasks() {
                   Back
                 </button>
               )}
-              {mode === 'all' ? 'All tasks' : 'Habits'}
+              {MODE_TITLES[mode]}
             </span>
           ) : (
             <span className={css.dayNav}>
@@ -156,6 +165,11 @@ export function Tasks() {
         }
         actions={
           <>
+            {mode !== 'house' && (
+              <button className={'icon-btn ' + css.cog} aria-label="House" onClick={() => setMode('house')}>
+                <Icon name="home" size={26} />
+              </button>
+            )}
             {mode !== 'habits' && (
               <button className={'icon-btn ' + css.cog} aria-label="Habits" onClick={() => setMode('habits')}>
                 <Icon name="flame" size={26} />
@@ -190,6 +204,8 @@ export function Tasks() {
         <AllTasks data={data} people={shownPeople} today={today} />
       ) : mode === 'habits' ? (
         <Habits data={data} people={shownPeople} today={today} />
+      ) : mode === 'house' ? (
+        <House data={data} today={today} />
       ) : focus ? (
         <Detail
           data={data}
@@ -320,4 +336,13 @@ function Lane({
       />
     </section>
   );
+}
+
+const MODE_TITLES: Partial<Record<string, string>> = { all: 'All tasks', habits: 'Habits', house: 'House' };
+
+/** Rooms that need attention (the House screen's kicker) */
+function houseCount(d: Pick<Data, 'rooms' | 'tasks' | 'taskDone' | 'taskChanges'>, today: string): number {
+  return roomStates(d.rooms, d.tasks, doneByTask(d.taskDone), changesByTask(d.taskChanges), today).filter(
+    (s) => s.wear !== 'clean',
+  ).length;
 }

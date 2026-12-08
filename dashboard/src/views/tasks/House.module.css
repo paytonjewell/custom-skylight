@@ -1,0 +1,85 @@
+/* The House screen: room cards that need attention, then the rooms looking good. Wear colours: due
+   is the overdue pink (--alert), building up the reminder amber, clean a fresh green. */
+.house {
+  flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+  display: flex; flex-direction: column; gap: 12px; padding-bottom: 24px;
+  --due: var(--alert); --building: var(--amber); --clean: var(--fresh);
+
+  :global(.phone) & { overflow: visible; }
+}
+.section { margin-top: 6px; font-size: var(--fs-sm); font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--label-3); }
+
+.cards {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 14px;
+
+  :global(.phone) & { grid-template-columns: 1fr; gap: 10px; }
+}
+.card { padding: 16px 18px; border-radius: var(--r); cursor: pointer; transition: transform .2s var(--ease-spring); }
+.card:active { transform: scale(.98); }
+.cardHead { display: flex; align-items: center; gap: 12px; }
+.cardHead b { flex: 1; min-width: 0; font-size: var(--fs-lg); font-weight: 600; }
+.emoji {
+  flex: none; width: 48px; height: 48px; border-radius: var(--r-sm); display: grid; place-items: center;
+  font-size: 26px; background: var(--fill-2); filter: var(--emoji-filter);
+}
+.cardChores { list-style: none; margin: 12px 0 0; padding: 0 0 0 60px; display: flex; flex-direction: column; gap: 6px; }
+:global(.phone) .cardChores { padding-left: 0; }
+.cardChores li { display: flex; align-items: center; gap: 8px; font-size: var(--fs-md); color: var(--label-2); }
+.cardChore { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.more { color: var(--label-3); padding-left: 16px; }
+.dot { flex: none; width: 8px; height: 8px; border-radius: 50%; }
+.dot.due { background: var(--due); }
+.dot.building { background: var(--building); }
+.dot.clean { background: var(--clean); }
+
+/* A room's state: a soft pill in its colour */
+.pill {
+  flex: none; padding: 5px 12px; border-radius: 999px; font-size: var(--fs-sm); font-weight: 600; white-space: nowrap;
+  text-transform: none; letter-spacing: 0;
+}
+.pill.due { color: var(--due); background: color-mix(in srgb, var(--due) 16%, transparent); }
+.pill.building { color: color-mix(in srgb, var(--building) 80%, var(--ink)); background: color-mix(in srgb, var(--building) 18%, transparent); }
+.pill.clean { color: color-mix(in srgb, var(--clean) 80%, var(--ink)); background: color-mix(in srgb, var(--clean) 16%, transparent); }
+
+.good { border-radius: var(--r); padding: 4px 0; }
+.goodRow {
+  width: 100%; display: flex; align-items: center; gap: 12px; padding: 14px 18px; text-align: left;
+  border-bottom: var(--hair) solid var(--separator);
+}
+.goodRow:last-child { border-bottom: 0; }
+.goodRow:active { background: var(--fill-4); }
+.tick { color: var(--clean); }
+.goodName { flex: 1; min-width: 0; font-size: var(--fs-md); font-weight: 500; }
+.goodState { font-size: var(--fs-sm); color: var(--label-3); }
+.addRoom { align-self: flex-start; }
+
+/* First time: pick starter rooms */
+.starters { border-radius: var(--r); padding: 26px 28px; max-width: 760px; display: flex; flex-direction: column; gap: 14px; }
+.starters h2 { margin: 0; font-size: var(--fs-2xl); font-variation-settings: 'opsz' var(--serif-opsz); }
+.starters p { margin: 0; font-size: var(--fs-md); color: var(--label-2); }
+.startActions { display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
+
+/* A room's checklist (a sheet) */
+.sheet { --due: var(--alert); --building: var(--amber); --clean: var(--fresh); }
+.kicker { display: inline-flex; align-items: center; gap: 10px; }
+.list { display: flex; flex-direction: column; margin-top: 8px; }
+.chore { display: flex; align-items: center; gap: 14px; min-height: 68px; border-bottom: var(--hair) solid var(--separator); }
+.chore:last-child { border-bottom: 0; }
+.check {
+  flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center;
+  border: 2.5px solid var(--clean); color: var(--card);
+}
+.check.building { border-color: var(--building); }
+.check.due { border-color: var(--due); }
+.ticked .check { background: var(--clean); border-color: var(--clean); }
+.choreText { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.choreText b { font-size: var(--fs-lg); font-weight: 500; }
+.ticked .choreText b { color: var(--label-3); text-decoration: line-through; }
+.choreEmoji { margin-right: 8px; filter: var(--emoji-filter); }
+.choreText small { font-size: var(--fs-sm); color: var(--label-3); }
+.dueText { color: var(--due); font-weight: 600; }
+.buildingText { color: color-mix(in srgb, var(--building) 80%, var(--ink)); font-weight: 600; }
+.cleanText { color: color-mix(in srgb, var(--clean) 80%, var(--ink)); font-weight: 600; }
+.edit { flex: none; width: 44px; height: 44px; border-radius: 50%; color: var(--label-3); }
+.none { margin: 18px 0 0; font-size: var(--fs-md); color: var(--label-3); }
+.delete { margin-right: auto; color: var(--alert); }

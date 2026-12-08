@@ -58,9 +58,10 @@
   /* iOS's sheet curve: moving from the first frame, then a long gentle settle (a phone sheet sliding up) */
   --ease-sheet: cubic-bezier(.32, .72, 0, 1);
 
-  /* the same in every theme: reminders (amber) and streaks (flame orange) */
+  /* the same in every theme: reminders (amber), streaks (flame orange) and a clean room (fresh green) */
   --amber: #E0A33A;
   --flame: #F08A3C;
+  --fresh: #5FAE84;
 }
 
 /* ---------------------------------------------------------------- Pastel (default) */
