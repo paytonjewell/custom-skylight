@@ -5,7 +5,7 @@ import { Chip } from '../../ui/Chip';
 import { pushSupported, testPush, turnOffPush, turnOnPush, usePush } from '../../data/push';
 import { person, phonePeople, type PeopleData } from '../../data/select';
 import { useStore } from '../../lib/store';
-import { closeSheet, toast } from '../../app/ui';
+import { toast } from '../../app/ui';
 import { Icon } from '../../ui/Icon';
 import { SheetHeader } from '../../ui/headers';
 import { PersonPicker } from '../../ui/PersonPicker';
@@ -56,9 +56,6 @@ export function SettingsSheet({ data }: { data: PeopleData }) {
           }}
         >
           Reset
-        </button>
-        <button className="btn btn--solid" onClick={closeSheet}>
-          Done
         </button>
       </div>
     </div>

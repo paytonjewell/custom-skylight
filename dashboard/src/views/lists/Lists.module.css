@@ -20,15 +20,16 @@
 
   :global(.phone) & { padding: 16px 18px 18px; }
 }
-.cardHead { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+/* The emoji, then the title beside it (cut short with … when it's too wide), then "Pinned" */
+.cardHead { display: flex; align-items: center; gap: 12px; min-width: 0; margin-bottom: 4px; }
 .emoji {
-  font-size: 34px; line-height: 1; filter: var(--emoji-filter);
+  flex: none; font-size: 34px; line-height: 1; filter: var(--emoji-filter);
 
   :global(.phone) & { font-size: 28px; }
 }
-.pin { display: inline-flex; align-items: center; gap: 4px; color: var(--label-3); }
+.pin { flex: none; display: inline-flex; align-items: center; gap: 4px; color: var(--label-3); }
 .title {
-  font-size: var(--fs-2xl); line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  flex: 1; min-width: 0; font-size: var(--fs-2xl); line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 
 /* First few items */

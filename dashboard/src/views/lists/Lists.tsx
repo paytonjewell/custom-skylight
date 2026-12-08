@@ -102,11 +102,11 @@ function Grid({ lists }: { lists: Checklist[] }) {
         <button className={css.card + ' surface'} onClick={() => enter(GROCERY)}>
           <span className={css.cardHead}>
             <span className={css.emoji}>🛒</span>
+            <span className={css.title + ' serif'}>Groceries</span>
             <span className={css.pin + ' label label--sm'}>
               <Icon name="tack" size={16} /> Pinned
             </span>
           </span>
-          <span className={css.title + ' serif'}>Groceries</span>
           <span className="label">
             {groceryStatus === 'loading' ? 'Loading…' : `${toGet.length} ${pluralize(toGet.length, 'item')}`}
           </span>
@@ -151,9 +151,9 @@ function CardBody({ l }: { l: Checklist }) {
   return (
     <>
       <span className={css.cardHead}>
-        <span className={css.emoji}>{l.emoji}</span>
+        {l.emoji && <span className={css.emoji}>{l.emoji}</span>}
+        <span className={css.title + ' serif'}>{l.title || 'Untitled list'}</span>
       </span>
-      <span className={css.title + ' serif'}>{l.title || 'Untitled list'}</span>
       <span className="label">{lines.length ? `${done} of ${lines.length} done` : 'Empty'}</span>
       <ul className={css.preview}>
         {doneLast(l.items)

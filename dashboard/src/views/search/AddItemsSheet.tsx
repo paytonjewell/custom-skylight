@@ -5,7 +5,7 @@ import { PLACES, type Place } from '../../data/kitchen';
 import { placeFor } from '../../data/kitchenActions';
 import { knownGroceries } from '../../data/select';
 import { useData } from '../../data/store';
-import { closeSheet, openSheet } from '../../app/ui';
+import { openSheet } from '../../app/ui';
 import { AddBar } from '../../ui/AddBar';
 import { Chip } from '../../ui/Chip';
 import { SheetHeader } from '../../ui/headers';
@@ -86,9 +86,6 @@ function AddItems({ kind }: { kind: Kind }) {
         </div>
       )}
       <div className="sheet-actions">
-        <button className="btn btn--ghost" onClick={closeSheet}>
-          Done
-        </button>
         <button className="btn btn--solid" disabled={!typed} onClick={() => add(typed)}>
           Add
         </button>

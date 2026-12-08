@@ -8,7 +8,7 @@ import { api } from '../../data/api';
 import { setCalendar } from '../../data/calendarActions';
 import { refreshEvents } from '../../data/calendarSync';
 import { IS_KIOSK } from '../../app/layout';
-import { closeSheet, go, openSheet, toast } from '../../app/ui';
+import { go, openSheet, toast } from '../../app/ui';
 import { SheetHeader } from '../../ui/headers';
 import { Icon } from '../../ui/Icon';
 import { EmojiPicker } from '../../ui/EmojiPicker';
@@ -261,11 +261,6 @@ function CalendarSettings() {
             <Icon name="refresh" size={20} /> Refresh from Google
           </button>
         )}
-      </div>
-      <div className="sheet-actions">
-        <button className="btn btn--solid" onClick={closeSheet}>
-          Done
-        </button>
       </div>
     </div>
   );

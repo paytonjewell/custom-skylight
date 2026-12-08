@@ -11,7 +11,7 @@ import {
   useTimerClock,
   useTimers,
 } from '../../app/timers';
-import { closeSheet, openSheet, toast } from '../../app/ui';
+import { openSheet, toast } from '../../app/ui';
 import {
   PRESETS,
   clockText,
@@ -154,12 +154,6 @@ function TimersSheet({ label: first }: { label: string }) {
         </label>
         <button className="btn btn--solid" disabled={taken || custom <= 0} onClick={() => start(custom)}>
           <Icon name="timer" size={20} /> Start
-        </button>
-      </div>
-
-      <div className="sheet-actions">
-        <button className="btn btn--ghost" onClick={closeSheet}>
-          Done
         </button>
       </div>
     </div>
