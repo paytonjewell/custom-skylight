@@ -1,10 +1,20 @@
 // Search everything, and add anything: opened from the lotus (top of the rail, middle of the phone tab
 // bar), or with Ctrl/Cmd+K. What's typed is searched for in events, tasks, lists and what's on them,
 // groceries, recipes, the kitchen and the news (src/data/search.ts), plus the screens themselves. A
-// result opens its own sheet, or its list at that item. Nothing typed, it's just the field; once
-// something is, the add buttons (with what's typed) and the matching places to go show too.
+// result opens its own sheet, or its list at that item. Nothing typed, it's just the field, in the
+// middle of the screen; once typing pauses, the add buttons (with what's typed) and the results show
+// in a panel below it that grows smoothly to fit them.
 // With a keyboard: arrows move through the results, Enter opens one (from the field, the first).
-import { useDeferredValue, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type KeyboardEvent,
+  type ReactNode,
+  type RefObject,
+} from 'react';
 import {
   closeScore,
   matchScore,
@@ -48,9 +58,31 @@ import css from './SearchSheet.module.css';
 
 /** Results shown of each kind until "Show all" */
 const SHOWN = 5;
+/** How long typing pauses before the results show */
+const SETTLE_MS = 180;
+
+/**
+ * The panel under the field takes the height of what's in it, so its CSS transition can animate it
+ * growing and shrinking (height: auto can't be animated on older WebViews). Its max-height caps it,
+ * and it scrolls past that. Phones leave it alone: the whole sheet scrolls there.
+ */
+function useGrowToFit(outer: RefObject<HTMLDivElement | null>, inner: RefObject<HTMLDivElement | null>): void {
+  useLayoutEffect(() => {
+    const box = outer.current,
+      content = inner.current;
+    if (!box || !content || isPhone()) return;
+    const resize = () => {
+      box.style.height = content.offsetHeight + 'px';
+    };
+    resize();
+    const ro = new ResizeObserver(resize);
+    ro.observe(content);
+    return () => ro.disconnect();
+  }, [outer, inner]);
+}
 
 export function openSearch(): void {
-  openSheet(() => <Search />, { cls: 'sheet--top ' + css.sheet });
+  openSheet(() => <Search />, { cls: css.sheet });
 }
 
 /** Somewhere to go: a screen, or a sheet that isn't about one thing */
@@ -198,14 +230,23 @@ function Search() {
   const [all, setAll] = useState<{ text: string; kinds: string[] }>({ text: '', kinds: [] });
   const root = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
+  const grow = useRef<HTMLDivElement>(null);
+  const growInner = useRef<HTMLDivElement>(null);
+  useGrowToFit(grow, growInner);
 
   const index = searchIndex(data, now);
   const places = placesFor(data);
-  // The field always keeps up with typing; the results follow when there's time (the frame is slow)
-  const shownText = useDeferredValue(text.trim());
+  const typed = text.trim();
+  // The field keeps up with typing; the results (and the add buttons) follow once it pauses, so the
+  // panel grows once rather than jumping with every letter. Cleared, they go at once.
+  const [shownText, setShownText] = useState('');
+  useEffect(() => {
+    if (!typed) return setShownText('');
+    const t = setTimeout(() => setShownText(typed), SETTLE_MS);
+    return () => clearTimeout(t);
+  }, [typed]);
   const { groups, close } = resultsFor(shownText, index, places);
 
-  const typed = text.trim();
   const adds = /^https?:\/\/\S+$/i.test(typed) ? ADD_FROM_LINK : QUICK_ADDS;
 
   /** Arrow keys move through the results; up from the first goes back to the field */
@@ -242,87 +283,92 @@ function Search() {
               if (first) openResult(first);
             }}
           />
-          {text && (
-            <button
-              className={css.clear}
-              aria-label="Clear"
-              // (pressing doesn't take focus from the field, so the keyboard stays up)
-              onPointerDown={(e) => e.preventDefault()}
-              onClick={() => setText('')}
-            >
-              <Icon name="x" size={20} />
-            </button>
-          )}
+          {/* The one X: clears what's typed, then (empty) closes the search. On phones the sheet's
+              own Close has a row above, so this only clears there. */}
+          <button
+            className={css.clear + (text ? '' : ' ' + css.isClose)}
+            aria-label={text ? 'Clear' : 'Close'}
+            // (pressing doesn't take focus from the field, so the keyboard stays up)
+            onPointerDown={(e) => e.preventDefault()}
+            onClick={() => (text ? setText('') : closeSheet())}
+          >
+            <Icon name="x" size={24} />
+          </button>
         </label>
-        {typed && (
-          <>
-            <div className={css.addHead + ' label'}>
-              Add <span className={css.addText}>“{typed}”</span> as
-            </div>
-            <div className={css.adds}>
-              {adds.map((a) => (
-                <button
-                  key={a.label}
-                  className={css.add + ' surface'}
-                  onClick={() => {
-                    closeSheet();
-                    a.run(typed);
-                  }}
-                >
-                  <Icon name={a.icon} size={20} />
-                  {a.label}
-                </button>
-              ))}
-            </div>
-          </>
-        )}
       </header>
 
-      {/* Scrolling the results puts the on-screen keyboard away, to see more of them */}
-      {shownText && (
-        <div className={css.results} onTouchMove={() => input.current?.blur()}>
-          {close && groups.length > 0 && (
-            <p className={css.close}>
-              No exact matches. <b>Did you mean…</b>
-            </p>
-          )}
-          {groups.map(({ kind, found }) => {
-            const shown = all.text === shownText && all.kinds.includes(kind) ? found : found.slice(0, SHOWN);
-            return (
-              <section key={kind}>
-                <div className={css.groupHead + ' label'}>{LABELS[kind]}</div>
-                {shown.map((r) => (
-                  <ResultRow
-                    key={r.kind === 'place' ? r.item.label : r.item.id}
-                    r={r}
-                    data={data}
-                    now={now}
-                    typed={shownText}
-                    onKeyDown={onArrows}
-                  />
-                ))}
-                {found.length > shown.length && (
-                  <button
-                    className={css.all}
-                    data-result
-                    onKeyDown={onArrows}
-                    onClick={() =>
-                      setAll({ text: shownText, kinds: all.text === shownText ? [...all.kinds, kind] : [kind] })
-                    }
-                  >
-                    Show all {found.length}
-                  </button>
+      {/* The add buttons and the results, in a panel that grows (or shrinks) to fit them. Scrolling it
+          puts the on-screen keyboard away, to see more of them. */}
+      <div className={css.grow} ref={grow} onTouchMove={() => input.current?.blur()}>
+        <div ref={growInner}>
+          {shownText && (
+            <>
+              <div className={css.addBox}>
+                <div className={css.addHead + ' label'}>
+                  Add <span className={css.addText}>“{typed}”</span> as
+                </div>
+                <div className={css.adds}>
+                  {adds.map((a) => (
+                    <button
+                      key={a.label}
+                      className={css.add + ' surface'}
+                      onClick={() => {
+                        closeSheet();
+                        a.run(typed);
+                      }}
+                    >
+                      <Icon name={a.icon} size={20} />
+                      {a.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className={css.results}>
+                {close && groups.length > 0 && (
+                  <p className={css.close}>
+                    No exact matches. <b>Did you mean…</b>
+                  </p>
                 )}
-              </section>
-            );
-          })}
-          {!groups.length && (
-            <EmptyNote className={css.empty}>
-              Nothing found. <i>Add it above?</i>
-            </EmptyNote>
+                {groups.map(({ kind, found }) => {
+                  const shown = all.text === shownText && all.kinds.includes(kind) ? found : found.slice(0, SHOWN);
+                  return (
+                    <section key={kind}>
+                      <div className={css.groupHead + ' label'}>{LABELS[kind]}</div>
+                      {shown.map((r) => (
+                        <ResultRow
+                          key={r.kind === 'place' ? r.item.label : r.item.id}
+                          r={r}
+                          data={data}
+                          now={now}
+                          typed={shownText}
+                          onKeyDown={onArrows}
+                        />
+                      ))}
+                      {found.length > shown.length && (
+                        <button
+                          className={css.all}
+                          data-result
+                          onKeyDown={onArrows}
+                          onClick={() =>
+                            setAll({ text: shownText, kinds: all.text === shownText ? [...all.kinds, kind] : [kind] })
+                          }
+                        >
+                          Show all {found.length}
+                        </button>
+                      )}
+                    </section>
+                  );
+                })}
+                {!groups.length && (
+                  <EmptyNote className={css.empty}>
+                    Nothing found. <i>Add it above?</i>
+                  </EmptyNote>
+                )}
+              </div>
+            </>
           )}
         </div>
-      )}
+      </div>
     </div>
   );
 }

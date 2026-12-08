@@ -1,7 +1,7 @@
-/* Search (SearchSheet.tsx): the field and the add buttons stay put, the results scroll under them.
-   Nothing typed, it's only the field.
-   Frame: near the top (.sheet--top). Phone: the shared full-height sheet (it shrinks above the keyboard).
-   .sheet is doubled to win over the shared .sheet. */
+/* Search (SearchSheet.tsx): the field, then a panel with the add buttons and the results that grows
+   to fit them (its height is set from what's in it, and animated). Nothing typed, it's only the field.
+   Frame: in the middle of the screen, so it grows up and down evenly. Phone: the shared full-height
+   sheet (it shrinks above the keyboard). .sheet is doubled to win over the shared .sheet. */
 .sheet.sheet {
   width: 760px;
   display: flex; flex-direction: column; overflow: hidden;
@@ -9,6 +9,8 @@
   /* The sheet itself scrolls, so dragging down closes it only from the top (useDragToClose) */
   :global(.phone) & { width: auto; display: block; overflow: auto; }
 }
+/* Frame: the field's own X closes it (once it's empty), so the sheet's Close would be a second X */
+:global(:root:not(.phone)) .sheet > :global(.sheet-x) { display: none; }
 .search {
   flex: 1; min-height: 0; display: flex; flex-direction: column;
 
@@ -20,32 +22,51 @@
   /* Over the results scrolling under it, below the sheet's grab handle (z-index 3) and Close (4) */
   :global(.phone) & { position: sticky; top: 0; z-index: 2; padding: 12px 16px; background: var(--paper); -webkit-backdrop-filter: var(--frost); backdrop-filter: var(--frost); }
 }
-/* Room on the right for the sheet's Close (on phones it has a row of its own, above) */
 .field {
-  height: 60px; margin-right: 56px; display: flex; align-items: center; gap: 14px; color: var(--label-3);
+  height: 60px; display: flex; align-items: center; gap: 14px; color: var(--label-3);
 
-  :global(.phone) & { height: 44px; margin-right: 0; gap: 10px; }
+  :global(.phone) & { height: 44px; gap: 10px; }
 }
 .field input {
   flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; outline: none; background: none;
   font-size: var(--fs-xl); color: var(--ink);
 }
 .field input::placeholder { color: var(--label-3); }
-.clear { width: 44px; height: 44px; flex: none; border-radius: 50%; display: grid; place-items: center; color: var(--label-2); }
+.clear {
+  width: 48px; height: 48px; margin-right: -8px; flex: none; border-radius: 50%; display: grid; place-items: center; color: var(--label-2);
+
+  :global(.phone) & { width: 44px; height: 44px; margin-right: 0; }
+}
+/* Nothing typed: on phones there's nothing to clear (the sheet's Close is above) */
+:global(.phone) .clear.isClose { display: none; }
 .clear:active { background: var(--fill-2); }
 
+/* ---------------------------------------------------------------- the panel that grows */
+.grow {
+  /* At most this tall (the field's 88px and some room above and below), then it scrolls */
+  max-height: 540px; overflow: hidden auto; overscroll-behavior: contain;
+  transition: height .34s var(--ease-glide);
+
+  :global(.phone) & { height: auto !important; max-height: none; overflow: visible; transition: none; }
+}
+
 /* ---------------------------------------------------------------- adding */
-.addHead { margin: 10px 0; min-width: 0; white-space: nowrap; }
+.addBox {
+  padding: 0 24px 14px;
+
+  :global(.phone) & { padding: 0 16px 12px; }
+}
+.addHead { margin: 0 0 10px; min-width: 0; white-space: nowrap; }
 .addText {
   min-width: 0; overflow: hidden; text-overflow: ellipsis;
   letter-spacing: 0; text-transform: none; color: var(--ink);
 }
-/* One row of pills, to leave room for the results */
+/* The pills wrap onto a second row rather than run past the panel's edge */
 .adds {
-  display: flex; gap: 8px; margin-bottom: 2px;
+  display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 2px;
 
   /* Phone: scrolls sideways, out to the edges of the sheet */
-  :global(.phone) & { margin: 0 -16px; padding: 0 16px; overflow-x: auto; }
+  :global(.phone) & { flex-wrap: nowrap; margin: 0 -16px; padding: 0 16px; overflow-x: auto; }
 }
 .add {
   height: 48px; padding: 0 16px; border-radius: 999px; flex: none;
@@ -59,10 +80,9 @@
 
 /* ---------------------------------------------------------------- results */
 .results {
-  flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 12px 16px;
-  border-top: var(--hair) solid var(--separator);
+  padding: 0 12px 16px; border-top: var(--hair) solid var(--separator);
 
-  :global(.phone) & { overflow: visible; padding: 0 4px 16px; }
+  :global(.phone) & { padding: 0 4px 16px; }
 }
 /* Only near misses were found */
 .close { padding: 18px 12px 0; font-size: var(--fs-sm); color: var(--label-3); }
