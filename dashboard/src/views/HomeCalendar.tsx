@@ -196,7 +196,14 @@ function Week({ start, now, next }: { start: Date; now: Date; next: () => void }
             {fits.map((e) => (
               <button
                 key={e.id}
-                className={css.ev + (e.allDay ? ' ' + css.isAllDay : '') + (e.end <= now ? ' ' + css.isPast : '')}
+                className={
+                  css.ev +
+                  (e.allDay ? ' ' + css.isAllDay : '') +
+                  (e.end <= now ? ' ' + css.isPast : '') +
+                  // One that runs over several days: square, to the day's edge, on the sides it carries on
+                  (e.start < dayStart(d) ? ' ' + css.fromBefore : '') +
+                  (e.end > addDays(dayStart(d), 1) ? ' ' + css.goesOn : '')
+                }
                 style={eventStyle(data, e)}
                 onClick={(ev) => {
                   ev.stopPropagation();
@@ -204,7 +211,8 @@ function Week({ start, now, next }: { start: Date; now: Date; next: () => void }
                 }}
               >
                 <b>{evLabel(e)}</b>
-                <small>{e.allDay ? 'All day' : fmt.range(e.start, e.end)}</small>
+                {/* All-day events are filled in their colour, so they need no "All day" */}
+                {!e.allDay && <small>{fmt.range(e.start, e.end)}</small>}
               </button>
             ))}
             {fits.length < list.length && <span className={css.more}>+{list.length - fits.length} more</span>}

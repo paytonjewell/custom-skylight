@@ -10,6 +10,7 @@ import { dayOf } from '../../lib/repeat';
 import { useNow } from '../../lib/clock';
 import { closeSheet, go, openSheet } from '../../app/ui';
 import { Avatar, toneStyle } from '../../ui/people';
+import { SCREENS } from '../../app/screens';
 import { Icon } from '../../ui/Icon';
 import { openTaskSheet } from './TaskSheet';
 import { PersonList, SHEET_LIST } from './PersonList';
@@ -69,7 +70,7 @@ function PersonTasks({ who }: { who: string }) {
           <small>{summary}</small>
         </span>
         <button
-          className={css.cog + (settings ? ' ' + css.isOn : '')}
+          className={'icon-btn ' + css.cog + (settings ? ' ' + css.isOn : '')}
           aria-label="What shows"
           aria-expanded={settings}
           onClick={() => setSettings(!settings)}
@@ -97,20 +98,21 @@ function PersonTasks({ who }: { who: string }) {
       {dragLayer}
       <div className="sheet-actions">
         <button
-          className="btn btn--ghost"
+          className={'btn btn--ghost ' + css.round}
+          aria-label="Tasks screen"
           onClick={() => {
             closeSheet();
             go('tasks');
           }}
         >
-          Tasks screen
+          <Icon name={SCREENS.tasks.icon} size={26} />
         </button>
-        <button className="btn btn--ghost" onClick={() => openTaskSheet(undefined, { who }, back)}>
-          <Icon name="plus" size={20} />
-          New task
-        </button>
-        <button className="btn btn--solid" onClick={closeSheet}>
-          Done
+        <button
+          className={'btn btn--ghost ' + css.round}
+          aria-label="New task"
+          onClick={() => openTaskSheet(undefined, { who }, back)}
+        >
+          <Icon name="plus" size={26} />
         </button>
       </div>
     </div>

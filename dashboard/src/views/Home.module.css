@@ -136,17 +136,15 @@
 :global(.phone) .main { order: 2; }
 :global(.phone) .shop { order: 3; }
 :global(.phone) .verse { order: 4; }
-/* verse of the day: a card like the others */
-.verse { display: flex; flex-direction: column; gap: 14px; min-height: 0; overflow: hidden; text-align: left; }
-.verse::after {
-  /* Small enough to sit in the label's row, clear of the verse below it */
-  content: '\201C'; position: absolute; right: 18px; top: -6px; pointer-events: none;
-  font-family: var(--serif); font-variation-settings: 'opsz' var(--serif-opsz); font-size: 80px; font-weight: 700; line-height: 1; color: var(--label-3); opacity: .3;
+/* Verse of the day: a card like the others, the verse set in the serif like a printed page, then its
+   reference in the quiet small text the other cards use */
+.verse { display: flex; flex-direction: column; gap: 10px; min-height: 0; overflow: hidden; text-align: left; }
+.verseText, .verseFull {
+  font-family: var(--serif); font-variation-settings: 'opsz' var(--serif-opsz); font-weight: 400;
+  line-height: 1.4; text-wrap: pretty;
 }
 .verseText {
-  /* padding-right: clear of the big quote mark in the corner */
-  padding-right: 34px;
-  position: relative; z-index: 1; margin: auto 0; font-size: var(--fs-xl); font-weight: 500; line-height: 1.35;
+  position: relative; z-index: 1; margin: auto 0; font-size: var(--fs-xl);
   /* Too long for the card: it fades out above the reference (tap for the whole verse) */
   /* (the fade sits over empty padding when the verse fits) */
   min-height: 0; overflow: hidden; padding-bottom: 12px;
@@ -156,10 +154,15 @@
 .verseText.isLong { font-size: var(--fs-lg); }
 .verseText.isVeryLong { font-size: var(--fs-md); }
 .verseText.isLongest { font-size: var(--fs-sm); }
-.verseRef { position: relative; z-index: 1; flex: none; font-size: var(--fs-sm); font-weight: 600; color: var(--label-2); }
+.verseRef { position: relative; z-index: 1; flex: none; font-size: var(--fs-sm); font-weight: 500; color: var(--label-3); }
 .verse:active { filter: brightness(.97); }
-.verseFull { margin: 12px 0 14px; font-size: var(--fs-xl); font-weight: 500; line-height: 1.35; }
-.verseRef span { margin-left: 6px; font-size: var(--fs-2xs); font-weight: 500; letter-spacing: .12em; color: var(--label-3); }
+.verseFull {
+  /* padding-right: clear of the sheet's close button (on phones it has a row of its own) */
+  margin: 12px 0 14px; padding-right: 40px; font-size: var(--fs-xl);
+
+  :global(.phone) & { padding-right: 0; }
+}
+.verseRef span { margin-left: 4px; font-size: var(--fs-2xs); letter-spacing: .08em; }
 .sc { font-variant: small-caps; }
 
 .chores {
@@ -203,7 +206,7 @@
   display: flex; align-items: center; gap: 8px; text-align: left; font-size: var(--fs-md);
 }
 /* "Add item": a soft outline on the card, so it reads as a button rather than another item */
-.addRow { color: var(--action); background: transparent; box-shadow: inset 0 0 0 1.5px var(--separator-opaque); font-weight: 500; }
+.addRow { color: var(--action); background: transparent; box-shadow: inset 0 0 0 1.5px var(--label-4); font-weight: 500; }
 .addRow:active { background: var(--fill-2); }
 .addInput { border: 0; outline: none; color: var(--ink); font: inherit; font-size: var(--fs-md); background: var(--field); box-shadow: inset 0 0 0 1.5px var(--label-2); }
 .item { justify-content: space-between; background: var(--paper); box-shadow: var(--inset); }

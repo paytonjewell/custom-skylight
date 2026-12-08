@@ -10,7 +10,7 @@ import { dayOf } from '../lib/repeat';
 import { dueToday } from '../data/tasks';
 import { fmt } from '../lib/fmt';
 import { useNow } from '../lib/clock';
-import { closeSheet, go, openSheet } from '../app/ui';
+import { go, openSheet } from '../app/ui';
 import { GROCERY, openList } from './lists/Lists';
 import { useLayout } from '../app/layout';
 import { openThemeSheet } from '../app/ThemeSheet';
@@ -272,11 +272,10 @@ function VerseCard({ now }: { now: Date }) {
   );
 }
 
-/** “The verse”, with "LORD" in small capitals as in printed Bibles */
+/** The verse as it's written (no quotation marks of our own), with "LORD" in small capitals as in printed Bibles */
 function VerseText({ text }: { text: string }) {
   return (
     <>
-      “
       {text.split('LORD').map((part, i) => (
         // Pieces of one fixed text, always in the same order
         // biome-ignore lint/suspicious/noArrayIndexKey: see above
@@ -285,7 +284,6 @@ function VerseText({ text }: { text: string }) {
           {part}
         </span>
       ))}
-      ”
     </>
   );
 }
@@ -298,11 +296,6 @@ function VerseSheet({ text, ref_, version }: { text: string; ref_: string; versi
       </p>
       <div className={css.verseRef}>
         {ref_} <span>{version}</span>
-      </div>
-      <div className="sheet-actions">
-        <button className="btn btn--solid" onClick={closeSheet}>
-          Done
-        </button>
       </div>
     </div>
   );

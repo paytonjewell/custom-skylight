@@ -1,4 +1,4 @@
-/* Event sheet: a band in the event's colour, then when / where / who / notes. Also the "+N more" list. */
+/* Event sheet: a band in the event's colour, then when / where / who (a task's notes too). Also the "+N more" list. */
 .sheet { width: 640px; overflow: hidden; }
 .sheet :global(.sheet-x) { color: var(--c-ink); }
 /* Phone: the close button has its own light background there, so it keeps the normal ink colour */
@@ -23,10 +23,12 @@
   :global(.phone) & { padding: 6px 18px 20px; }
 }
 .row {
-  display: flex; align-items: center; gap: 18px; min-height: 76px; border-bottom: var(--hair) solid var(--separator);
+  display: flex; align-items: center; gap: 18px; min-height: 76px;
 
   :global(.phone) & { gap: 14px; min-height: 60px; }
 }
+/* Lines only between rows: the last one sits on the sheet's edge, or on the actions' own line */
+.row + .row { border-top: var(--hair) solid var(--separator); }
 .row > div { display: flex; flex-direction: column; }
 .row b { font-size: var(--fs-lg); font-weight: 500; }
 :global(.phone) .row b { font-size: var(--fs-md); }
@@ -56,6 +58,5 @@
 :global(.phone) .moreRow b { font-size: var(--fs-md); }
 .moreRow span { font-size: var(--fs-md); color: var(--label-3); }
 
-/* Edit / Delete (Google events on a calendar the dashboard can change) */
-.actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 8px; }
+/* Edit / Delete (Google events on a calendar the dashboard can change): the shared .sheet-actions */
 .delete { margin-right: auto; color: var(--alert); }

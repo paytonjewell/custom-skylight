@@ -190,7 +190,6 @@ function EventForm({ event, title: startTitle = '', onAdded, day: startDay }: { 
   const [start, setStart] = useState(first.start);
   const [end, setEnd] = useState(first.end);
   const [loc, setLoc] = useState(event?.loc ?? '');
-  const [notes, setNotes] = useState(event?.notes ?? '');
   /** An occurrence of a repeating event: change just it, or every one */
   const [scope, setScope] = useState<'one' | 'all'>('one');
   // Repeating: a new event or a one-off; a series' repeat is read from Google below
@@ -322,7 +321,8 @@ function EventForm({ event, title: startTitle = '', onAdded, day: startDay }: { 
       start: allDay ? dayOf(startDay) : s.toISOString(),
       end: allDay ? dayOf(addDays(startDay, days)) : e.toISOString(),
       location: loc.trim(),
-      notes: notes.trim(),
+      // Notes aren't edited here; an event's own (Google's description) is kept as it is
+      notes: event?.notes ?? '',
       ...(people.length ? { people } : {}),
       ...(emoji ? { emoji } : {}),
       ...(remind !== null ? { remind } : {}),
@@ -544,14 +544,6 @@ function EventForm({ event, title: startTitle = '', onAdded, day: startDay }: { 
         placeholder="Add a place (optional)"
         value={loc}
         onChange={(e) => setLoc(e.target.value)}
-      />
-      <div className="label">Notes</div>
-      <textarea
-        className={css.field}
-        rows={2}
-        placeholder="Optional"
-        value={notes}
-        onChange={(e) => setNotes(e.target.value)}
       />
 
       <div className="label">List</div>

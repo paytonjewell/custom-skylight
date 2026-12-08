@@ -1,7 +1,8 @@
 // Search everything, and add anything: opened from the lotus (top of the rail, middle of the phone tab
 // bar), or with Ctrl/Cmd+K. What's typed is searched for in events, tasks, lists and what's on them,
 // groceries, recipes, the kitchen and the news (src/data/search.ts), plus the screens themselves. A
-// result opens its own sheet, or its list at that item. The add buttons use what's typed too.
+// result opens its own sheet, or its list at that item. Nothing typed, it's just the field; once
+// something is, the add buttons (with what's typed) and the matching places to go show too.
 // With a keyboard: arrows move through the results, Enter opens one (from the field, the first).
 import { useDeferredValue, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
 import {
@@ -58,8 +59,6 @@ interface Place {
   icon: IconName;
   /** Other words it's found by */
   words?: string;
-  /** A main screen: these have buttons of their own, so they're only listed when searched for */
-  screen?: boolean;
   run: () => void;
 }
 type Result = Found | { kind: 'place'; item: Place };
@@ -83,7 +82,6 @@ function placesFor(data: Pick<Data, 'family' | 'people' | 'weather'>): Place[] {
   return [
     ...NAV_VIEWS.map((v) => ({
       ...SCREENS[v],
-      screen: true,
       run: () => {
         // The lists themselves, not whichever one was left open
         if (v === 'lists') openList(null);
@@ -256,96 +254,75 @@ function Search() {
             </button>
           )}
         </label>
-        <div className={css.addHead + ' label'}>
-          {typed ? (
-            <>
+        {typed && (
+          <>
+            <div className={css.addHead + ' label'}>
               Add <span className={css.addText}>“{typed}”</span> as
-            </>
-          ) : (
-            'Add new'
-          )}
-        </div>
-        <div className={css.adds + (typed ? ' ' + css.isRow : '')}>
-          {adds.map((a) => (
-            <button
-              key={a.label}
-              className={css.add + ' surface'}
-              onClick={() => {
-                closeSheet();
-                a.run(typed);
-              }}
-            >
-              <Icon name={a.icon} size={typed ? 20 : 26} />
-              {a.label}
-            </button>
-          ))}
-        </div>
+            </div>
+            <div className={css.adds}>
+              {adds.map((a) => (
+                <button
+                  key={a.label}
+                  className={css.add + ' surface'}
+                  onClick={() => {
+                    closeSheet();
+                    a.run(typed);
+                  }}
+                >
+                  <Icon name={a.icon} size={20} />
+                  {a.label}
+                </button>
+              ))}
+            </div>
+          </>
+        )}
       </header>
 
       {/* Scrolling the results puts the on-screen keyboard away, to see more of them */}
-      <div className={css.results} onTouchMove={() => input.current?.blur()}>
-        {close && groups.length > 0 && (
-          <p className={css.close}>
-            No exact matches. <b>Did you mean…</b>
-          </p>
-        )}
-        {groups.map(({ kind, found }) => {
-          const shown = all.text === shownText && all.kinds.includes(kind) ? found : found.slice(0, SHOWN);
-          return (
-            <section key={kind}>
-              <div className={css.groupHead + ' label'}>{LABELS[kind]}</div>
-              {shown.map((r) => (
-                <ResultRow
-                  key={r.kind === 'place' ? r.item.label : r.item.id}
-                  r={r}
-                  data={data}
-                  now={now}
-                  typed={shownText}
-                  onKeyDown={onArrows}
-                />
-              ))}
-              {found.length > shown.length && (
-                <button
-                  className={css.all}
-                  data-result
-                  onKeyDown={onArrows}
-                  onClick={() =>
-                    setAll({ text: shownText, kinds: all.text === shownText ? [...all.kinds, kind] : [kind] })
-                  }
-                >
-                  Show all {found.length}
-                </button>
-              )}
-            </section>
-          );
-        })}
-        {shownText && !groups.length && (
-          <EmptyNote className={css.empty}>
-            Nothing found. <i>Add it above?</i>
-          </EmptyNote>
-        )}
-        {!shownText && (
-          <section>
-            <div className={css.groupHead + ' label'}>Go to</div>
-            <div className={'chips ' + css.places}>
-              {places
-                .filter((p) => !p.screen)
-                .map((p) => (
+      {shownText && (
+        <div className={css.results} onTouchMove={() => input.current?.blur()}>
+          {close && groups.length > 0 && (
+            <p className={css.close}>
+              No exact matches. <b>Did you mean…</b>
+            </p>
+          )}
+          {groups.map(({ kind, found }) => {
+            const shown = all.text === shownText && all.kinds.includes(kind) ? found : found.slice(0, SHOWN);
+            return (
+              <section key={kind}>
+                <div className={css.groupHead + ' label'}>{LABELS[kind]}</div>
+                {shown.map((r) => (
+                  <ResultRow
+                    key={r.kind === 'place' ? r.item.label : r.item.id}
+                    r={r}
+                    data={data}
+                    now={now}
+                    typed={shownText}
+                    onKeyDown={onArrows}
+                  />
+                ))}
+                {found.length > shown.length && (
                   <button
-                    key={p.label}
-                    className="chip chip--ghost"
+                    className={css.all}
                     data-result
                     onKeyDown={onArrows}
-                    onClick={() => openResult({ kind: 'place', item: p })}
+                    onClick={() =>
+                      setAll({ text: shownText, kinds: all.text === shownText ? [...all.kinds, kind] : [kind] })
+                    }
                   >
-                    <Icon name={p.icon} size={20} />
-                    {p.label}
+                    Show all {found.length}
                   </button>
-                ))}
-            </div>
-          </section>
-        )}
-      </div>
+                )}
+              </section>
+            );
+          })}
+          {!groups.length && (
+            <EmptyNote className={css.empty}>
+              Nothing found. <i>Add it above?</i>
+            </EmptyNote>
+          )}
+        </div>
+      )}
     </div>
   );
 }

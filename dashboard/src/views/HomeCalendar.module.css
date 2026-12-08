@@ -97,6 +97,10 @@
 .ev.isAllDay small { color: inherit; opacity: .8; }
 .ev.isPast { opacity: .5; }
 .ev:active { filter: brightness(.95); }
+/* An event over several days: its first day rounds only the left, its last only the right, and the
+   days between are square; the square sides run out to the day's edge (past its 8px padding) */
+.ev.fromBefore { margin-left: -8px; border-top-left-radius: 0; border-bottom-left-radius: 0; padding-left: 18px; }
+.ev.goesOn { margin-right: -8px; border-top-right-radius: 0; border-bottom-right-radius: 0; padding-right: 18px; }
 /* A planned dinner, at the bottom of its day: not an event, so no fill, just a hairline above it */
 .meal {
   flex: none; margin-top: auto; min-width: 0; display: flex; align-items: center; gap: 8px;
