@@ -91,3 +91,29 @@ test('reminders follow the occurrence: its own time and people, none when skippe
     { task: expect.anything(), day: '2026-12-07' },
   ]);
 });
+
+test('"Move all to today": a missed Monday moved to today shows today, not overdue', () => {
+  // Missed Monday the 7th; seen on Thursday the 10th it's overdue
+  const [late] = on('2026-12-10', []);
+  expect(late).toMatchObject({ day: '2026-12-07', overdue: true });
+  // Moved to today (moveToToday gives that occurrence moveTo: today)
+  const moved = [change('2026-12-07', { moveTo: '2026-12-10' })];
+  const [x] = on('2026-12-10', moved);
+  expect(x).toMatchObject({ day: '2026-12-07', overdue: false });
+  // Checking it off then counts for that Monday, and it's gone the next day
+  const done = [{ task: 'trash', day: '2026-12-07', at: '2026-12-10T18:00:00Z', by: null }];
+  expect(on('2026-12-11', moved, done, '2026-12-11')).toEqual([]);
+});
+
+test('"Move all to today": one that repeats from when it’s done counts as due today, not overdue', () => {
+  const t: Task = {
+    ...weekly,
+    id: 'filter',
+    repeat: { kind: 'afterDone', every: 1, unit: 'week', start: '2026-11-01' },
+  };
+  const done = [{ task: 'filter', day: '2026-11-25', at: '2026-11-25T12:00:00Z', by: null }];
+  // Due Dec 2, seen Dec 10: overdue, until that due day is moved to today
+  expect(dueOn([t], done, '2026-12-10', '2026-12-10')[0]).toMatchObject({ overdue: true });
+  const moved: TaskChange[] = [{ task: 'filter', day: '2026-12-02', moveTo: '2026-12-10' }];
+  expect(dueOn([t], done, '2026-12-10', '2026-12-10', moved)[0]).toMatchObject({ day: '2026-12-10', overdue: false });
+});

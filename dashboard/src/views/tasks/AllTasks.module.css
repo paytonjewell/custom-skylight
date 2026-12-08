@@ -28,7 +28,6 @@
 .text small :global(svg) { flex: none; }
 .tag { margin-left: 6px; padding: 1px 8px; border-radius: 999px; background: var(--c-tint); color: var(--label-2); font-size: var(--fs-xs); }
 .when { flex: none; max-width: 40%; text-align: right; font-size: var(--fs-sm); color: var(--label-2); }
-.late { color: var(--alert); font-weight: 500; }
 .isDone .row { opacity: .55; }
 .isDone .text b { text-decoration: line-through; }
 

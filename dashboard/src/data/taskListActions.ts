@@ -2,13 +2,13 @@
 import { haptic } from '../app/haptics';
 import { now as clockNow } from '../lib/clock';
 import { insertAt, orderBy, patch } from '../lib/list';
-import { dayOf } from '../lib/repeat';
+import { dayOf, dueAfter } from '../lib/repeat';
 import { api } from './api';
 import { dropTitle, saveList, saveTitleSoon } from './listSync';
 import { dataStore, newId } from './store';
 import { taskMoveEdits, type MoveEdit, type TaskDrop } from './taskMove';
 import { saveTask } from './taskSync';
-import { stepsDone } from './tasks';
+import { stepsDone, type DueItem } from './tasks';
 import type { Checklist, Data, ListItem, Room, Task, TaskChange, TaskDone } from './types';
 
 const set = dataStore.set;
@@ -120,6 +120,43 @@ export function changeOccurrence(taskId: string, day: string, p: OccurrenceChang
   setTaskChange(taskId, day, next);
   return was;
 }
+/**
+ * Move overdue items to today ("Move all to today" on the Overdue section): a one-off is due today;
+ * a repeating task's missed time shows today instead (that occurrence moved, as "just this one"); one
+ * that repeats from when it's done counts as due today rather than overdue. Returns an Undo.
+ */
+export function moveToToday(items: DueItem[], today: string): () => void {
+  const undo: (() => void)[] = [];
+  const d = dataStore.get();
+  for (const x of items) {
+    const t = d.tasks.find((y) => y.id === x.task.id);
+    if (!t) continue;
+    const r = t.repeat;
+    if (!r) {
+      const was = t.due;
+      editTask(t.id, { due: today });
+      undo.push(() => editTask(t.id, { due: was }));
+      continue;
+    }
+    // The day the missed time was for: its due day (one that repeats from when it's done is keyed by
+    // the day it fell due)
+    const day =
+      r.kind === 'afterDone'
+        ? dueAfter(
+            r,
+            d.taskDone
+              .filter((y) => y.task === t.id)
+              .reduce<string | undefined>((a, y) => (!a || y.day > a ? y.day : a), undefined),
+          )
+        : x.day;
+    const was = changeOccurrence(t.id, day, { moveTo: today });
+    undo.push(() => setTaskChange(t.id, day, was));
+  }
+  return () => {
+    for (const u of undo) u();
+  };
+}
+
 /** Check a task off for a due day (`by`: who did it, if known), or un-check it */
 export function setTaskDone(taskId: string, day: string, done: boolean, by: string | null = null): void {
   if (done) haptic('confirm');

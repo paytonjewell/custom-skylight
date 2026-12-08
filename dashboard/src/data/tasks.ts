@@ -151,7 +151,10 @@ export function dueItem(
     const change = changeOn(due);
     const task = withChange(t, change);
     const extra = change ? { change } : {};
-    if (day === today && due <= today) return { task, ...extra, day: today, done: null, overdue: due < today };
+    // Overdue, unless it was moved to today ("Move all to today")
+    const moved = !!change?.moveTo && change.moveTo >= today;
+    if (day === today && due <= today)
+      return { task, ...extra, day: today, done: null, overdue: due < today && !moved };
     return day > today && due === day ? { task, ...extra, day, done: null, overdue: false } : null;
   }
   if (day !== today || !carriesOver(r)) return null;

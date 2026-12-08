@@ -80,7 +80,7 @@ export async function getWidgetTasks(env: Env, url: URL): Promise<Response> {
 function note(x: DueItem, today: string, lists: Map<string, string>): string {
   const t: Task = x.task;
   const sub = x.overdue
-    ? `Overdue · ${shortDay(x.day, today)}`
+    ? `From ${shortDay(x.day, today)}`
     : t.repeat
       ? describeRepeat(t.repeat)
       : t.listId

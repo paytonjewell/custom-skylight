@@ -63,6 +63,10 @@
 }
 .group { display: flex; flex-direction: column; gap: 6px; }
 .groupLabel { margin: 0 0 2px 4px; font-size: var(--fs-sm); font-weight: 600; color: var(--label-3); }
+/* The Overdue section's heading, with its "Move all to today" button at the end */
+.overdueLabel { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0; }
+.moveAll { width: 36px; height: 36px; margin: -6px 0; border-radius: 50%; color: var(--action); }
+.moveAll:active { background: var(--fill-2); }
 .none { padding: 18px 4px; text-align: center; font-family: var(--serif); font-variation-settings: 'opsz' var(--serif-opsz); font-style: italic; font-size: var(--fs-md); color: var(--label-3); }
 .allDone { text-align: center; font-size: var(--fs-lg); padding: 8px 0 4px; color: var(--label-3); }
 
@@ -106,7 +110,6 @@
 .meta .at { white-space: nowrap; }
 /* A task's notes: their first line, cut short */
 .text small.note { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.late { color: var(--alert); font-weight: 500; } /* overdue: the red date line alone, as in iOS Reminders (no outline) */
 
 .doneTick { color: var(--c); margin-right: 4px; stroke-width: 2.6; }
 .isDone .text b { color: var(--label-3); text-decoration: line-through; text-decoration-thickness: 1.5px; }

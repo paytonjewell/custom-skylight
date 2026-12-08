@@ -225,7 +225,6 @@ public class TasksWidget extends AppWidgetProvider {
         }
         r.setTextViewText(R.id.task_note, note);
         r.setViewVisibility(R.id.task_note, note.isEmpty() ? View.GONE : View.VISIBLE);
-        if (t.optBoolean("overdue")) r.setTextColor(R.id.task_note, ContextCompat.getColor(ctx, R.color.hq_alert));
 
         if (emoji.isEmpty()) {
             // No emoji: no box, just the text, and a tick at the end once done (as on the Tasks screen)

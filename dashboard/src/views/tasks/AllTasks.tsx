@@ -102,7 +102,7 @@ export function AllTasks({
                     {t.habit && <span className={css.tag}>Habit</span>}
                   </small>
                 </span>
-                <span className={css.when + (next.overdue ? ' ' + css.late : '')}>{whenText(next, today)}</span>
+                <span className={css.when}>{whenText(next, today)}</span>
               </SwipeRow>
             ))}
           </section>
@@ -112,12 +112,13 @@ export function AllTasks({
   );
 }
 
-/** "Today", "Tomorrow", "Thursday", "Nov 24", "Overdue · Yesterday", "Whenever", "Done" */
+/** "Today", "Tomorrow", "Thursday", "Nov 24", "Was due yesterday", "Whenever", "Done" */
 export function whenText(n: NextDue, today: string): string {
   if (n.done) return 'Done';
   if (!n.day) return 'Whenever';
   const label = dayName(dayDiff(today, n.day), n.day);
-  return n.overdue ? `Overdue · ${label}` : label;
+  // Waiting since then, said plainly (no alarm colour)
+  return n.overdue ? `Was due ${label === 'Yesterday' ? 'yesterday' : label}` : label;
 }
 
 /** "🎄 Xmas list" for a reminder made from a list item (if the list still exists) */

@@ -5,7 +5,8 @@ import { useRef, useState } from 'react';
 import type { Data, Room } from '../../data/types';
 import { useData } from '../../data/store';
 import { SLOTS, doneLate, stepsDone, type DueItem } from '../../data/tasks';
-import { setStepDone } from '../../data/taskListActions';
+import { moveToToday, setStepDone } from '../../data/taskListActions';
+import { toast } from '../../app/ui';
 import { groupChores } from '../../data/chores';
 import { useStore } from '../../lib/store';
 import { person } from '../../data/select';
@@ -50,6 +51,7 @@ export function PersonList({
   useListMotion(box);
   return (
     <div className={className} ref={box}>
+      <OverdueGroup items={items} sections={sections} show={show} rowProps={rowProps} />
       {habits.length > 0 && (
         <div className={css.group} data-drop={who + '|habits'} data-id="habits">
           <div className={css.groupLabel}>Habits</div>
@@ -102,9 +104,50 @@ export function Detail({
   return (
     <div className={css.detail} style={toneStyle(p)} data-lane={who}>
       <div className={css.detailTasks} ref={tasksBox}>
+        <OverdueGroup items={items} sections={sections} show={show} rowProps={rowProps} />
         <SlotGroups who={who} day={day} items={items} sections={sections} show={show} rowProps={rowProps} habits={0} />
       </div>
       {habitPanel}
+    </div>
+  );
+}
+
+/**
+ * Tasks still waiting from an earlier day, at the top of the list, with a button that moves them all to
+ * today (they then show in their part of the day). Only on today's list, where overdue ones show.
+ */
+function OverdueGroup({
+  items,
+  sections,
+  show,
+  rowProps,
+}: Pick<ListProps, 'items' | 'sections' | 'show' | 'rowProps'>) {
+  const late = split(items, sections, show).shownTasks.filter((x) => x.overdue && !x.done);
+  if (!late.length) return null;
+  const today = dayOf(new Date());
+  const moveAll = () => {
+    const undo = moveToToday(late, today);
+    toast(<>Moved {late.length === 1 ? <b>{late[0].task.title}</b> : `${late.length} tasks`} to today</>, {
+      icon: 'later',
+      undo,
+    });
+  };
+  return (
+    <div className={css.group} data-id="overdue">
+      <div className={css.groupLabel + ' ' + css.overdueLabel}>
+        <span>Overdue</span>
+        <button
+          className={'icon-btn ' + css.moveAll}
+          aria-label="Move all to today"
+          title="Move all to today"
+          onClick={moveAll}
+        >
+          <Icon name="later" size={18} />
+        </button>
+      </div>
+      {late.map((x) => (
+        <ItemRow key={x.task.id} x={x} viewing={x.day} rowProps={rowProps} />
+      ))}
     </div>
   );
 }
@@ -121,7 +164,8 @@ function SlotGroups({ who, day, items, sections, show, rowProps, habits }: ListP
   return (
     <>
       {SLOTS.map(([slot, label]) => {
-        const group = shownTasks.filter((x) => x.task.slot === slot);
+        // Overdue ones are in their own section at the top (OverdueGroup)
+        const group = shownTasks.filter((x) => x.task.slot === slot && !x.overdue);
         // While a task is dragged, empty parts of the day show too, as places to drop it
         if (!group.length && !(dragging && showing(sections, slot))) return null;
         return (
@@ -321,8 +365,9 @@ function TaskRow({
   const list = data.lists.find((l) => l.id === t.listId);
   // A chore names its room, unless it's showing under it
   const room = !inRoom && t.room ? data.rooms.find((r) => r.id === t.room) : undefined;
+  // Under the Overdue heading, just when it was from: no alarm colour (it's waiting, not failed)
   const sub = x.overdue ? (
-    <span className={css.late}>Overdue · {shortDay(x.day, today)}</span>
+    <>From {shortDay(x.day, today)}</>
   ) : x.done && doneLate(x) ? (
     viewing === x.day ? (
       <>Done late · on {shortDay(dayOf(new Date(x.done.at)), today)}</>

@@ -1,8 +1,9 @@
 // The House screen (Tasks → 🏠): how each room is doing, from its chores (tasks given that room,
-// src/data/chores.ts). Rooms that need attention come first as cards, with their most worn chores;
-// the rest are listed under "Looking good". Tapping a room opens its checklist, most needed first,
+// src/data/chores.ts). Rooms with chores ready come first as cards ("Up next"), with their most worn
+// chores; the rest are listed under "Looking good". No alarm colours: each chore has a ring that fills
+// as it wears (full when it's ready, however long ago that was), and the order says what's most needed. Tapping a room opens its checklist, most needed first,
 // where any chore can be checked off, even before it's due. The first time, it offers starter rooms.
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 import type { Data, Room, Task } from '../../data/types';
 import { useData } from '../../data/store';
 import { byWear, ROOM_WORDS, roomStates, type ChoreState, type RoomState, type Wear } from '../../data/chores';
@@ -35,7 +36,10 @@ const STARTERS: [string, string][] = [
 ];
 
 /** What a chore's wear says in its room's checklist */
-const CHORE_WORDS: Record<Wear, string> = { clean: 'Clean', building: 'Building up', due: 'Due' };
+const CHORE_WORDS: Record<Wear, string> = { clean: 'Fresh', building: 'Soon', due: 'Ready' };
+
+/** How full a chore's ring is (CSS --p, 0–1): full once it's ready, never more */
+const fill = (c: ChoreState) => ({ '--p': Math.min(1, c.progress) }) as CSSProperties;
 
 export function House({ data, today }: { data: HouseData; today: string }) {
   if (!data.rooms.length) return <Starters />;
@@ -48,7 +52,7 @@ export function House({ data, today }: { data: HouseData; today: string }) {
     <div className={css.house} data-scroll-top>
       {attention.length > 0 && (
         <>
-          <div className={css.section}>Needs attention</div>
+          <div className={css.section}>Up next</div>
           <div className={css.cards}>
             {attention.map((s) => (
               <RoomCard key={s.room.id} s={s} data={data} />
@@ -66,7 +70,7 @@ export function House({ data, today }: { data: HouseData; today: string }) {
                 <span className={css.goodName}>
                   {s.room.emoji} {s.room.name}
                 </span>
-                <span className={css.goodState}>{s.chores.length ? 'Clean' : 'No chores yet'}</span>
+                <span className={css.goodState}>{s.chores.length ? 'Fresh' : 'No chores yet'}</span>
               </button>
             ))}
           </div>
@@ -92,7 +96,7 @@ function RoomCard({ s, data }: { s: RoomState; data: HouseData }) {
       <ul className={css.cardChores}>
         {worn.slice(0, 3).map((c) => (
           <li key={c.task.id}>
-            <i className={css.dot + ' ' + css[c.wear]} />
+            <i className={css.ring} style={fill(c)} />
             <span className={css.cardChore}>{c.task.title}</span>
             {c.task.who !== 'any' && <Avatar p={person(data, c.task.who)} size={22} />}
           </li>
@@ -175,7 +179,8 @@ function RoomSheet({ id }: { id: string }) {
             return (
               <div key={c.task.id} className={css.chore + (ticked ? ' ' + css.ticked : '')}>
                 <button
-                  className={css.check + ' ' + css[c.wear]}
+                  className={css.check}
+                  style={fill(c)}
                   aria-label={(ticked ? 'Not done: ' : 'Done: ') + c.task.title}
                   aria-pressed={ticked}
                   onClick={() => check(c)}
@@ -188,7 +193,7 @@ function RoomSheet({ id }: { id: string }) {
                     {c.task.title}
                   </b>
                   <small>
-                    {!ticked && <span className={css[c.wear + 'Text']}>{CHORE_WORDS[c.wear]}</span>}
+                    {!ticked && <span className={c.wear === 'due' ? css.ready : ''}>{CHORE_WORDS[c.wear]}</span>}
                     {!ticked && ' · '}
                     {lastDone(c, today)}
                   </small>
