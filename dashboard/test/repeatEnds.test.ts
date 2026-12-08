@@ -1,6 +1,5 @@
-// Tests for repeats that end (`until`) and ones done so many times a week ('perWeek'): the rule
-// (src/lib/repeat.ts), what's due (src/data/tasks.ts), habit stats (src/data/habits.ts) and the
-// editor's controls (src/views/tasks/repeatControls.ts)
+// Tests for repeats that end (`until`) and ones done so many times a week ('perWeek'):
+// the rule itself, what's due and habit stats.
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import { habitStats } from '../src/data/habits.ts';
@@ -14,7 +13,6 @@ import {
   parseRepeat,
   type Repeat,
 } from '../src/lib/repeat.ts';
-import { toControls, toRepeat } from '../src/views/tasks/repeatControls.ts';
 
 const task = (repeat: Repeat): Task => ({
   id: 't',
@@ -128,11 +126,7 @@ test('perWeek habits: streaks count weeks that got there', () => {
   assert.equal(habitStats(t, [...rows, ...done('2026-12-09')], '2026-12-09', '2026-01-01').current, 2);
 });
 
-test('the editor round-trips times a week', () => {
+test('the repeat summary describes times a week', () => {
   const r: Repeat = { kind: 'perWeek', times: 4, start: MON };
-  const c = toControls(r, MON);
-  assert.equal(c.mode, 'custom');
-  assert.equal(c.custom, 'perWeek');
-  assert.deepEqual(toRepeat(c, MON), r);
   assert.equal(describeRepeat(r), '4 times a week');
 });

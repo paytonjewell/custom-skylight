@@ -20,7 +20,8 @@ import {
 } from '../../data/taskListActions';
 import { SLOTS, withChange } from '../../data/tasks';
 import { Segmented } from '../../ui/Segmented';
-import { dayOf, describeRepeat, nthOccurrence, shiftDay } from '../../lib/repeat';
+import { dayOf, describeRepeat, shiftDay } from '../../lib/repeat';
+import type { RepeatEnd } from '../../lib/rrule';
 import { now as clockNow } from '../../lib/clock';
 import { fmtDate, fmtDateShort } from '../../lib/days';
 import { peopleWithPhones, usePush } from '../../data/push';
@@ -29,7 +30,8 @@ import { openList } from '../lists/Lists';
 import { PersonPicker } from '../../ui/PersonPicker';
 import { EmojiTitle } from '../../ui/EmojiTitle';
 import { RepeatPicker } from './RepeatPicker';
-import { canCountFromDone, fromDone, toControls, toRepeat } from './repeatControls';
+import { editRepeat, repeatDraft } from './repeatControls';
+import { canEndAfterCount, laterDay, taskRepeat } from './repeatRules';
 import { RepeatEnds, type EndKind } from './RepeatEnds';
 import { StepsEditor } from './StepsEditor';
 import css from './TaskSheet.module.css';
@@ -77,10 +79,9 @@ function TaskSheet({
   const [who, setWho] = useState(task?.who ?? defaults?.who ?? 'any');
   const [due, setDue] = useState<string | null>(task?.due ?? defaults?.due ?? null);
   // A new chore (from a room) counts its repeat from when it's done, as chores wear from then
-  const [often, setOften] = useState(() => {
-    const c = toControls(task?.repeat ?? null, today);
-    return !task && defaults?.room ? { ...c, basis: 'done' as const } : c;
-  });
+  const [often, setOften] = useState(() =>
+    repeatDraft(task?.repeat ?? null, today, !task && defaults?.room ? 'done' : 'due'),
+  );
   const [ends, setEnds] = useState<EndKind>(task?.repeat?.until ? 'until' : 'never');
   const [endCount, setEndCount] = useState(10);
   const [until, setUntil] = useState(task?.repeat?.until ?? shiftDay(today, 30));
@@ -89,7 +90,7 @@ function TaskSheet({
   const [steps, setSteps] = useState<Step[]>(task?.steps ?? []);
   /** A chore wears out from when it was last done, so giving a task a room counts its repeat from then */
   const pickRoom = (id: string | null) => {
-    if (id && !room && canCountFromDone(often)) setOften({ ...often, basis: 'done' });
+    if (id && !room) setOften((draft) => editRepeat(draft, { kind: 'basis', value: 'done' }));
     setRoom(id);
   };
   const [slot, setSlot] = useState<Slot>(task?.slot ?? defaults?.slot ?? 'anytime');
@@ -131,20 +132,13 @@ function TaskSheet({
   /** The list this is a reminder from (if it still exists) */
   const fromList = data.lists.find((l) => l.id === (task?.listId ?? defaults?.listId));
 
-  const rule = toRepeat(often, today);
-  /** A number of times only for repeats that follow the calendar */
-  const canCount = !!rule && !fromDone(often) && rule.kind !== 'perWeek';
+  const repeatStart = task?.repeat?.start ?? today;
+  const canCount = canEndAfterCount(often.choice);
   /** Counting from today, or from its start if that's later */
-  const from = rule && rule.start > today ? rule.start : today;
-  /** The last day it's due, from the Ends choice (null: it goes on) */
-  const endDay = (): string | null => {
-    if (!rule || ends === 'never') return null;
-    if (ends === 'count') return canCount ? nthOccurrence(rule, from, endCount) : null;
-    // Days compare as text ('YYYY-MM-DD'); not before it starts
-    return [until, rule.start].sort()[1];
-  };
-  const lastDay = endDay();
-  const repeat = rule && lastDay ? { ...rule, until: lastDay } : rule;
+  const from = laterDay(today, repeatStart);
+  const repeatEnd: RepeatEnd =
+    ends === 'count' ? { kind: ends, count: endCount } : ends === 'until' ? { kind: ends, day: until } : { kind: ends };
+  const repeat = taskRepeat(often.choice, task?.repeat ?? null, today, repeatEnd);
 
   const save = () => {
     if (task && occ && one) {
@@ -314,7 +308,7 @@ function TaskSheet({
         </>
       )}
 
-      {!one && <RepeatPicker value={often} onChange={setOften} />}
+      {!one && <RepeatPicker choice={often.choice} onEdit={(edit) => setOften((draft) => editRepeat(draft, edit))} />}
       {/* A one-off's due day */}
       {!one && !repeat && (
         <div className="sheet-panel">

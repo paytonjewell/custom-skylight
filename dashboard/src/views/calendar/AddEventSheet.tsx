@@ -7,11 +7,12 @@
 // deleting an occurrence of a repeating event asks: just this one, or all of them; "All of them" can
 // change the repeat too (read back from Google), and a one-off can be made to repeat.
 // It can also send a phone reminder before it starts, and have a list (Lists screen) that goes with it.
-import { dayDiff, dayOf, describeRepeat, nextOccurrence, weekdayOf } from '../../lib/repeat';
-import { fromRRule, toRRule, type RepeatEnd } from '../../lib/rrule';
+import { dayOf, describeRepeat } from '../../lib/repeat';
+import { fromRRule, type RepeatEnd } from '../../lib/rrule';
 import { RepeatPicker } from '../tasks/RepeatPicker';
 import { RepeatEnds } from '../tasks/RepeatEnds';
-import { toControls, toRepeat } from '../tasks/repeatControls';
+import { editRepeat, moveRepeatDay, repeatDraft } from '../tasks/repeatControls';
+import { eventRepeat, type SeriesRepeat } from '../tasks/repeatRules';
 import { Stepper } from '../../ui/Stepper';
 import { Chip, DateChip } from '../../ui/Chip';
 import { useEffect, useState } from 'react';
@@ -65,6 +66,12 @@ interface NewEvent {
   day?: Date;
   onAdded?: (start: Date) => void;
 }
+
+type SeriesRecurrence =
+  | { kind: 'none' }
+  | { kind: 'loading' }
+  | { kind: 'unavailable' }
+  | { kind: 'editable'; original: SeriesRepeat };
 export function openAddEventSheet(start: NewEvent = {}): void {
   openSheet(() => <EventForm {...start} />, { cls: 'sheet--wide' });
 }
@@ -187,30 +194,29 @@ function EventForm({ event, title: startTitle = '', onAdded, day: startDay }: { 
   /** An occurrence of a repeating event: change just it, or every one */
   const [scope, setScope] = useState<'one' | 'all'>('one');
   // Repeating: a new event or a one-off; a series' repeat is read from Google below
-  const [rep, setRep] = useState(() => toControls(null, dayOf(first.day)));
+  const [rep, setRep] = useState(() => repeatDraft(null, dayOf(first.day)));
   const [ends, setEnds] = useState<RepeatEnd['kind']>('never');
   const [count, setCount] = useState(10);
   const [until, setUntil] = useState(() => dayOf(addDays(first.day, 90)));
   const seriesId = record?.series;
-  /** A series' repeat as Google has it: loading, or its rule (null: not one the editor can show) and first day */
-  const [series, setSeries] = useState<
-    'loading' | { orig: ReturnType<typeof fromRRule>; rrule: string | null; firstDay: string } | null
-  >(seriesId ? 'loading' : null);
+  const [series, setSeries] = useState<SeriesRecurrence>({ kind: seriesId ? 'loading' : 'none' });
   // biome-ignore lint/correctness/useExhaustiveDependencies: read once, when the editor opens
   useEffect(() => {
     if (!seriesId || !record) return;
     api.eventRepeat(record.calendar, seriesId).then(
       (r) => {
-        const firstDay = r.start.slice(0, 10);
-        const orig = r.rrule ? fromRRule(r.rrule, firstDay) : null;
-        setSeries({ orig, rrule: r.rrule, firstDay });
-        if (!orig) return;
-        setRep(toControls(orig.repeat, dayOf(first.day)));
-        setEnds(orig.end.kind);
-        if (orig.end.kind === 'count') setCount(orig.end.count);
-        if (orig.end.kind === 'until') setUntil(orig.end.day);
+        const original = r.rrule ? fromRRule(r.rrule, r.start.slice(0, 10)) : null;
+        if (!original) {
+          setSeries({ kind: 'unavailable' });
+          return;
+        }
+        setSeries({ kind: 'editable', original });
+        setRep(repeatDraft(original.repeat, dayOf(first.day)));
+        setEnds(original.end.kind);
+        if (original.end.kind === 'count') setCount(original.end.count);
+        if (original.end.kind === 'until') setUntil(original.end.day);
       },
-      () => setSeries({ orig: null, rrule: null, firstDay: '' }),
+      () => setSeries({ kind: 'unavailable' }),
     );
   }, []);
   const [remind, setRemind] = useState<number | null>(record?.remind ?? null);
@@ -218,16 +224,7 @@ function EventForm({ event, title: startTitle = '', onAdded, day: startDay }: { 
   const [list, setList] = useState<string | null>(record?.list ?? null);
   /** A new day: the repeat's weekday and day of the month follow it, unless they were changed */
   const pickDay = (d: Date) => {
-    const was = dayOf(day),
-      now = dayOf(d);
-    const ow = weekdayOf(was),
-      nw = weekdayOf(now);
-    setRep((c) => ({
-      ...c,
-      days: c.days.length === 1 && c.days[0] === ow ? [nw] : c.days,
-      monthDay: c.monthDay === Number(was.slice(8)) ? Number(now.slice(8)) : c.monthDay,
-      nthDay: c.nthDay === ow ? nw : c.nthDay,
-    }));
+    setRep((draft) => moveRepeatDay(draft, dayOf(day), dayOf(d)));
     setDay(d);
   };
 
@@ -301,33 +298,19 @@ function EventForm({ event, title: startTitle = '', onAdded, day: startDay }: { 
       ? `To ${phoneNames.join(' and ')}’s ${phoneNames.length === 1 ? 'phone' : 'phones'}, if reminders are on.`
       : 'To everyone’s phones that have reminders on.';
   /** The repeat can be set here: a new event, a one-off, or every occurrence of a series it can read */
-  const canRepeat =
-    !record ||
-    (!record.recurring ? true : !!seriesId && scope === 'all' && typeof series === 'object' && !!series?.orig);
+  const canRepeat = !record?.recurring || (scope === 'all' && series.kind === 'editable');
   /** Choosing Once for a series: it stops after this occurrence */
-  const stopping = !!seriesId && rep.mode === 'once';
-  const repeatEnd = (from: string): RepeatEnd =>
-    ends === 'count'
-      ? { kind: 'count', count }
-      : ends === 'until'
-        ? { kind: 'until', day: until < from ? from : until }
-        : { kind: 'never' };
+  const stopping = series.kind === 'editable' && rep.choice.kind === 'once';
+  const repeatEnd: RepeatEnd =
+    ends === 'count' ? { kind: ends, count } : ends === 'until' ? { kind: ends, day: until } : { kind: ends };
 
   const save = () => {
     const name = title.trim() || 'New event';
-    const eventDay = dayOf(day);
-    const loaded = typeof series === 'object' && series?.orig ? series : null;
-    // A series repeats from its first day; anything else, from this event's
-    const ruleStart = loaded ? loaded.firstDay : eventDay;
-    const repeat = canRepeat && rep.mode !== 'once' ? toRepeat({ ...rep, start: ruleStart }, ruleStart) : null;
-    let rrule = repeat ? toRRule(repeat, repeatEnd(ruleStart), allDay) : null;
-    if (loaded && stopping) rrule = toRRule(loaded.orig!.repeat, { kind: 'until', day: eventDay }, allDay);
-    // A series' repeat goes to Google only when it changed
-    if (loaded && rrule === toRRule(loaded.orig!.repeat, loaded.orig!.end, allDay)) rrule = null;
-    // Google counts the first day as the first time even when the repeat doesn't land on it
-    // ("Tuesdays", added on a Friday): start on the first day it does. A series moves by as much.
-    const firstDay = repeat ? nextOccurrence(repeat, ruleStart) : null;
-    const shift = rrule && firstDay ? dayDiff(ruleStart, firstDay) : 0;
+    const recurrence = canRepeat
+      ? eventRepeat(rep.choice, repeatEnd, dayOf(day), allDay, series.kind === 'editable' ? series.original : undefined)
+      : { kind: 'unchanged' as const };
+    const rrule = recurrence.kind === 'unchanged' ? undefined : recurrence.rrule;
+    const shift = recurrence.kind === 'repeating' ? recurrence.shift : 0;
     const startDay = addDays(day, shift);
     const s = at(startDay, start);
     // Ends at or before it starts: the end is the next day
@@ -361,21 +344,21 @@ function EventForm({ event, title: startTitle = '', onAdded, day: startDay }: { 
       f.list = listId;
       const { calendar: to, ...rest } = f;
       if (scope === 'all' && record.series) {
-        editCalSeries(record, rest, rrule ?? undefined);
+        editCalSeries(record, rest, rrule);
         toast(
           <>
             Changed every <b>{name}</b>
-            {stopping && rrule ? `: last one ${fmt.monthShort(day)} ${day.getDate()}` : ''}
+            {recurrence.kind === 'stopping' ? `: last one ${fmt.monthShort(day)} ${day.getDate()}` : ''}
           </>,
           { icon: 'calendar' },
         );
         return;
       }
-      if (rrule && !record.recurring) {
-        repeatCalEvent(record, to !== record.calendar ? { ...rest, calendar: to } : rest, rrule);
+      if (recurrence.kind === 'repeating' && !record.recurring) {
+        repeatCalEvent(record, to !== record.calendar ? { ...rest, calendar: to } : rest, recurrence.rrule);
         toast(
           <>
-            <b>{name}</b> now repeats: {describeRepeat(repeat!).toLowerCase()}
+            <b>{name}</b> now repeats: {describeRepeat(recurrence.repeat).toLowerCase()}
           </>,
           { icon: 'calendar' },
         );
@@ -384,13 +367,13 @@ function EventForm({ event, title: startTitle = '', onAdded, day: startDay }: { 
       editCalEvent(record, to !== record.calendar ? { ...rest, calendar: to } : rest);
       return;
     }
-    addCalEvent(f, rrule ?? undefined);
+    addCalEvent(f, rrule);
     onAdded?.(allDay ? startDay : s);
     toast(
       <>
         Added <b>{name}</b> · {fmt.rel(startDay, clockNow())}
         {allDay ? '' : ' ' + fmt.time(s)}
-        {repeat && rrule ? ', ' + describeRepeat(repeat).toLowerCase() : ''}
+        {recurrence.kind === 'repeating' ? ', ' + describeRepeat(recurrence.repeat).toLowerCase() : ''}
       </>,
       { icon: 'calendar' },
     );
@@ -519,19 +502,19 @@ function EventForm({ event, title: startTitle = '', onAdded, day: startDay }: { 
         </div>
       )}
 
-      {seriesId && scope === 'all' && series === 'loading' && <p className={css.note}>Reading how it repeats…</p>}
-      {seriesId && scope === 'all' && typeof series === 'object' && !series?.orig && (
+      {scope === 'all' && series.kind === 'loading' && <p className={css.note}>Reading how it repeats…</p>}
+      {scope === 'all' && series.kind === 'unavailable' && (
         <p className={css.note}>It repeats in a way only Google Calendar can change.</p>
       )}
       {canRepeat && (
         <>
-          <RepeatPicker value={rep} onChange={setRep} forEvents />
+          <RepeatPicker choice={rep.choice} onEdit={(edit) => setRep((draft) => editRepeat(draft, edit))} forEvents />
           {stopping && (
             <p className={css.note}>
               It stops repeating after this one ({fmt.monthShort(day)} {day.getDate()}).
             </p>
           )}
-          {rep.mode !== 'once' && (
+          {rep.choice.kind !== 'once' && (
             <RepeatEnds
               ends={ends}
               onEnds={setEnds}

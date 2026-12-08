@@ -1,30 +1,31 @@
-// "How often" in the task editor: Once, Daily, Weekdays, Weekly, Monthly or Custom…, with the
-// weekdays, day of the month, every-few steppers and "Repeat from" each one needs. The event editor
-// uses it too (`forEvents`), without what Google Calendar can't repeat: "Repeat from when it's done",
-// moving the day (the day before) and so many times a week on any days. The controls are
-// plain data (repeatControls.ts); TaskSheet keeps them and turns them into the rule with toRepeat.
+// Shared recurrence controls for tasks and Google Calendar events.
 import { Stepper } from '../../ui/Stepper';
 import { Chip } from '../../ui/Chip';
 import type { Weekday } from '../../lib/repeat';
-import { canCountFromDone, fromDone, type Custom, type Often, type RepeatControls } from './repeatControls';
-// Part of the task editor, so it shares the editor's styles (the grey boxes, the steppers)
+import {
+  canChangeRepeatBasis,
+  isCustomRepeat,
+  repeatOption,
+  type RepeatChoice,
+  type RepeatEdit,
+} from './repeatControls';
 import css from './TaskSheet.module.css';
 
-const OFTEN: [Often, string][] = [
+const PRESETS = [
   ['once', 'Once'],
   ['daily', 'Daily'],
   ['weekdays', 'Weekdays'],
   ['weekly', 'Weekly'],
   ['monthly', 'Monthly'],
   ['custom', 'Custom…'],
-];
-const CUSTOM: [Custom, string][] = [
-  ['days', 'Every few days'],
-  ['weeks', 'Every few weeks'],
-  ['months', 'Every few months'],
-  ['nth', 'A weekday of the month'],
+] as const;
+const CUSTOM = [
+  ['day', 'Every few days'],
+  ['week', 'Every few weeks'],
+  ['month', 'Every few months'],
+  ['monthlyNth', 'A weekday of the month'],
   ['perWeek', 'Times a week'],
-];
+] as const;
 const WEEK: [Weekday, string][] = [
   [1, 'Mon'],
   [2, 'Tue'],
@@ -41,145 +42,146 @@ const NTHS: [1 | 2 | 3 | 4 | -1, string][] = [
   [4, '4th'],
   [-1, 'Last'],
 ];
-const OFFSETS: [number, string][] = [
+const OFFSETS = [
   [-1, 'Day before'],
   [0, 'On the day'],
   [1, 'Day after'],
-];
+] as const;
+const LIMIT = { day: 365, week: 52, month: 24 };
 
 export function RepeatPicker({
-  value: c,
-  onChange,
+  choice,
+  onEdit,
   forEvents,
 }: {
-  value: RepeatControls;
-  onChange: (next: RepeatControls) => void;
+  choice: RepeatChoice;
+  onEdit: (edit: RepeatEdit) => void;
   forEvents?: boolean;
 }) {
-  const set = (p: Partial<RepeatControls>) => onChange({ ...c, ...p });
-  const done = fromDone(c);
-  const { mode, custom, every, monthDay } = c;
-  const toggleDay = (d: Weekday) => set({ days: c.days.includes(d) ? c.days.filter((y) => y !== d) : [...c.days, d] });
-  const weekdays = (
-    <div className="chips">
-      {WEEK.map(([d, label]) => (
-        <Chip key={d} on={c.days.includes(d)} onClick={() => toggleDay(d)}>
-          {label}
-        </Chip>
-      ))}
-    </div>
-  );
-  const monthDayStep = (
-    <Stepper
-      unit={() => 'day of the month'}
-      label="day of the month"
-      value={monthDay}
-      onChange={(n) => set({ monthDay: n })}
-      max={31}
-    />
-  );
-  /** "2 weeks" counting from when it's done, "2 weeks, on" (then the weekdays) from the calendar */
-  const unit = (one: string) => (every === 1 ? one : one + 's') + (done ? '' : ', on');
+  const adjust = (next: RepeatChoice) => onEdit({ kind: 'adjust', choice: next });
+  const option = repeatOption(choice);
+  const custom = isCustomRepeat(option);
+  const done = choice.kind === 'afterDone';
+  const dueDateControls =
+    choice.kind === 'weekly' ? (
+      <div className="chips">
+        {WEEK.map(([day, label]) => (
+          <Chip
+            key={day}
+            on={choice.days.includes(day)}
+            onClick={() =>
+              adjust({
+                ...choice,
+                days: choice.days.includes(day) ? choice.days.filter((d) => d !== day) : [...choice.days, day],
+              })
+            }
+          >
+            {label}
+          </Chip>
+        ))}
+      </div>
+    ) : choice.kind === 'monthly' ? (
+      <Stepper
+        unit={() => 'day of the month'}
+        label="day of the month"
+        value={choice.day}
+        onChange={(day) => adjust({ ...choice, day })}
+        max={31}
+      />
+    ) : null;
+  const intervalLabel = (n: number) => option + (n === 1 ? '' : 's') + (dueDateControls ? ', on' : '');
 
   return (
     <>
       <div className="label">How often</div>
       <div className="chips">
-        {OFTEN.map(([id, label]) => (
-          <Chip key={id} on={mode === id} onClick={() => set({ mode: id })}>
+        {PRESETS.map(([id, label]) => (
+          <Chip
+            key={id}
+            on={(custom ? 'custom' : option) === id}
+            onClick={() => onEdit({ kind: 'select', option: id })}
+          >
             {label}
           </Chip>
         ))}
       </div>
-      {!forEvents && canCountFromDone(c) && (
+      {!forEvents && canChangeRepeatBasis(choice) && (
         <div className={css.basis}>
           <span>Repeat from</span>
           <div className="chips">
-            <Chip on={c.basis === 'due'} onClick={() => set({ basis: 'due' })}>
+            <Chip on={!done} onClick={() => onEdit({ kind: 'basis', value: 'due' })}>
               The due date
             </Chip>
-            <Chip on={c.basis === 'done'} onClick={() => set({ basis: 'done' })}>
+            <Chip on={done} onClick={() => onEdit({ kind: 'basis', value: 'done' })}>
               When it’s done
             </Chip>
           </div>
         </div>
       )}
-      {mode === 'weekly' && !done && <div className="sheet-panel">{weekdays}</div>}
-      {mode === 'monthly' && !done && <div className="sheet-panel">{monthDayStep}</div>}
-      {mode === 'custom' && (
+      {!custom && dueDateControls && <div className="sheet-panel">{dueDateControls}</div>}
+      {custom && (
         <div className="sheet-panel">
           <div className="chips">
             {CUSTOM.filter(([id]) => !forEvents || id !== 'perWeek').map(([id, label]) => (
-              <Chip key={id} on={custom === id} className="chip--ghost" onClick={() => set({ custom: id })}>
+              <Chip
+                key={id}
+                on={option === id}
+                className="chip--ghost"
+                onClick={() => onEdit({ kind: 'select', option: id })}
+              >
                 {label}
               </Chip>
             ))}
           </div>
-          {custom === 'days' && (
-            <Stepper
-              unit={() => (every === 1 ? 'day' : 'days')}
-              label="days"
-              value={every}
-              onChange={(n) => set({ every: n })}
-              max={365}
-            />
-          )}
-          {custom === 'weeks' && (
-            <>
+          {canChangeRepeatBasis(choice) &&
+            choice.every !== undefined &&
+            (option === 'day' || option === 'week' || option === 'month') && (
               <Stepper
-                unit={() => unit('week')}
-                label={unit('week')}
-                value={every}
-                onChange={(n) => set({ every: n })}
-                max={52}
+                unit={intervalLabel}
+                label={option === 'day' ? 'days' : intervalLabel(choice.every)}
+                value={choice.every}
+                onChange={(every) => adjust({ ...choice, every })}
+                max={LIMIT[option]}
               />
-              {!done && weekdays}
-            </>
-          )}
-          {custom === 'months' && (
+            )}
+          {dueDateControls}
+          {choice.kind === 'perWeek' && (
             <>
               <Stepper
-                unit={() => unit('month')}
-                label={unit('month')}
-                value={every}
-                onChange={(n) => set({ every: n })}
-                max={24}
-              />
-              {!done && monthDayStep}
-            </>
-          )}
-          {custom === 'perWeek' && (
-            <>
-              <Stepper
-                unit={() => (c.times === 1 ? 'time a week' : 'times a week')}
+                unit={(n) => (n === 1 ? 'time a week' : 'times a week')}
                 label="times a week"
-                value={c.times}
-                onChange={(n) => set({ times: n })}
+                value={choice.times}
+                onChange={(times) => adjust({ ...choice, times })}
                 max={6}
               />
               <p className={css.hint}>Any days of the week, Monday to Sunday. It shows each day until it’s done.</p>
             </>
           )}
-          {custom === 'nth' && (
+          {choice.kind === 'monthlyNth' && (
             <>
               <div className="chips">
-                {NTHS.map(([n, label]) => (
-                  <Chip key={n} on={c.nth === n} onClick={() => set({ nth: n })}>
+                {NTHS.map(([nth, label]) => (
+                  <Chip key={nth} on={choice.nth === nth} onClick={() => adjust({ ...choice, nth })}>
                     {label}
                   </Chip>
                 ))}
               </div>
               <div className="chips">
-                {WEEK.map(([d, label]) => (
-                  <Chip key={d} on={c.nthDay === d} onClick={() => set({ nthDay: d })}>
+                {WEEK.map(([weekday, label]) => (
+                  <Chip key={weekday} on={choice.weekday === weekday} onClick={() => adjust({ ...choice, weekday })}>
                     {label}
                   </Chip>
                 ))}
               </div>
               {!forEvents && (
                 <div className="chips">
-                  {OFFSETS.map(([o, label]) => (
-                    <Chip key={o} on={c.offset === o} className="chip--ghost" onClick={() => set({ offset: o })}>
+                  {OFFSETS.map(([offset, label]) => (
+                    <Chip
+                      key={offset}
+                      on={choice.offset === offset}
+                      className="chip--ghost"
+                      onClick={() => adjust({ ...choice, offset })}
+                    >
                       {label}
                     </Chip>
                   ))}

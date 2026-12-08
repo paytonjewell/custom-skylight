@@ -1,126 +1,175 @@
-// The "How often" controls in the task editor, as plain data: an existing rule → the controls that
-// show it, and the controls → the rule they describe. Kept apart from RepeatPicker so the round trip
-// can be tested.
+// The active choice describes the rule. Remembered controls are only used when switching choices.
 import { weekdayOf, type Repeat, type Unit, type Weekday } from '../../lib/repeat';
 
-export type Often = 'once' | 'daily' | 'weekdays' | 'weekly' | 'monthly' | 'custom';
-export type Custom = 'days' | 'weeks' | 'months' | 'nth' | 'perWeek';
+type RuleFields<K extends Repeat['kind']> = Omit<Extract<Repeat, { kind: K }>, 'start' | 'until' | 'offset'>;
+type IntervalChoice =
+  | RuleFields<'daily'>
+  | RuleFields<'weekly'>
+  | RuleFields<'monthly'>
+  | { kind: 'afterDone'; unit: Unit; every?: number };
+type MonthlyNthChoice = RuleFields<'monthlyNth'> & { offset: number };
+
+export type RepeatChoice =
+  | { kind: 'once' }
+  | { kind: 'weekdays' }
+  | IntervalChoice
+  | MonthlyNthChoice
+  | RuleFields<'perWeek'>;
+
+type Preset = 'once' | 'weekdays' | 'daily' | 'weekly' | 'monthly';
+type Custom = Unit | 'monthlyNth' | 'perWeek';
 type Basis = 'due' | 'done';
+type Option = Preset | Custom;
 
-export interface RepeatControls {
-  mode: Often;
-  /** Which custom repeat (when mode is 'custom') */
-  custom: Custom;
-  /** Count from the due date (the calendar) or from when it was last done */
+interface Remembered {
   basis: Basis;
-  /** Weekly: the weekdays */
-  days: Weekday[];
-  /** Monthly: the day of the month */
-  monthDay: number;
-  /** Custom: every N days, weeks or months */
+  custom: Custom;
   every: number;
-  /** A weekday of the month: the 1st–4th or last (-1)… */
-  nth: 1 | 2 | 3 | 4 | -1;
-  /** …this weekday… */
-  nthDay: Weekday;
-  /** …moved by this many days (-1: the day before) */
-  offset: number;
-  /** Times a week, on any days */
+  days: Weekday[];
+  monthDay: number;
+  nth: MonthlyNthChoice;
   times: number;
-  /** The rule's first day (kept from the rule being edited) */
-  start: string;
 }
 
-/** The controls that show `r` (null: once); ones it doesn't use start from `today` */
-export function toControls(r: Repeat | null, today: string): RepeatControls {
-  const rest = {
-    days: r?.kind === 'weekly' ? r.days : [weekdayOf(today)],
-    monthDay: r?.kind === 'monthly' ? r.day : Number(today.slice(8)),
-    every: r && 'every' in r && r.every && r.every > 1 ? r.every : 2,
-    nth: r?.kind === 'monthlyNth' ? r.nth : 1,
-    nthDay: r?.kind === 'monthlyNth' ? r.weekday : weekdayOf(today),
-    offset: r?.offset ?? 0,
-    times: r?.kind === 'perWeek' ? r.times : 3,
-    start: r?.start ?? today,
-  };
-  const out = (mode: Often, custom: Custom = 'days', basis: Basis = 'due'): RepeatControls => ({
-    mode,
-    custom,
-    basis,
-    ...rest,
-  });
-  if (!r) return out('once');
-  switch (r.kind) {
-    case 'afterDone': {
-      const custom: Custom = r.unit === 'day' ? 'days' : r.unit === 'week' ? 'weeks' : 'months';
-      if (r.every > 1) return out('custom', custom, 'done');
-      return out(r.unit === 'day' ? 'daily' : r.unit === 'week' ? 'weekly' : 'monthly', custom, 'done');
-    }
-    case 'monthlyNth':
-      return out('custom', 'nth');
-    case 'perWeek':
-      return out('custom', 'perWeek');
-    case 'daily':
-      return (r.every ?? 1) > 1 ? out('custom', 'days') : out('daily');
-    case 'monthly':
-      return (r.every ?? 1) > 1 ? out('custom', 'months') : out('monthly');
-    case 'weekly':
-      if ((r.every ?? 1) > 1) return out('custom', 'weeks');
-      return out(
-        r.days.length === 5 && [1, 2, 3, 4, 5].every((d) => r.days.includes(d as Weekday)) ? 'weekdays' : 'weekly',
-      );
-  }
+export interface RepeatDraft {
+  choice: RepeatChoice;
+  remembered: Remembered;
 }
 
-/** Can this choice count from when it's done? (Not weekdays, the Nth weekday of a month, or times a week.) */
-export const canCountFromDone = (c: RepeatControls): boolean =>
-  c.mode === 'daily' ||
-  c.mode === 'weekly' ||
-  c.mode === 'monthly' ||
-  (c.mode === 'custom' && c.custom !== 'nth' && c.custom !== 'perWeek');
+export type RepeatEdit =
+  | { kind: 'select'; option: Option | 'custom' }
+  | { kind: 'basis'; value: Basis }
+  | { kind: 'adjust'; choice: RepeatChoice };
 
-/** It counts from when it's done (the controls for that are showing, and it's picked) */
-export const fromDone = (c: RepeatControls): boolean => canCountFromDone(c) && c.basis === 'done';
+const PRESET = { day: 'daily', week: 'weekly', month: 'monthly' } as const;
+const UNIT = { daily: 'day', weekly: 'week', monthly: 'month' } as const;
+export const WORKDAYS: readonly Weekday[] = [1, 2, 3, 4, 5];
 
-/** The rule the controls describe (null: once). No weekdays ticked means today's. */
-export function toRepeat(c: RepeatControls, today: string): Repeat | null {
-  const { mode, custom, every, monthDay, start } = c;
-  const base = { start };
-  const weekDays = c.days.length ? c.days : [weekdayOf(today)];
-  if (fromDone(c)) {
-    const unit: Unit =
-      mode === 'daily' || custom === 'days' ? 'day' : mode === 'weekly' || custom === 'weeks' ? 'week' : 'month';
-    return { kind: 'afterDone', every: mode === 'custom' ? every : 1, unit, ...base };
-  }
-  switch (mode) {
-    case 'once':
-      return null;
+export function canChangeRepeatBasis(choice: RepeatChoice): choice is IntervalChoice {
+  return (
+    choice.kind === 'daily' || choice.kind === 'weekly' || choice.kind === 'monthly' || choice.kind === 'afterDone'
+  );
+}
+
+export function repeatOption(choice: RepeatChoice): Option {
+  if (!canChangeRepeatBasis(choice)) return choice.kind;
+  const unit = choice.kind === 'afterDone' ? choice.unit : UNIT[choice.kind];
+  return choice.every === undefined ? PRESET[unit] : unit;
+}
+
+export function isCustomRepeat(option: Option): option is Custom {
+  return option === 'day' || option === 'week' || option === 'month' || option === 'monthlyNth' || option === 'perWeek';
+}
+
+function choiceFromRule(rule: Repeat | null): RepeatChoice {
+  if (!rule) return { kind: 'once' };
+  const interval = 'every' in rule ? rule.every : undefined;
+  const every = interval !== undefined && interval > 1 ? { every: interval } : {};
+  switch (rule.kind) {
     case 'daily':
-      return { kind: 'daily', ...base };
-    case 'weekdays':
-      return { kind: 'weekly', days: [1, 2, 3, 4, 5], ...base };
+      return { kind: 'daily', ...every };
     case 'weekly':
-      return { kind: 'weekly', days: weekDays, ...base };
-    case 'monthly':
-      return { kind: 'monthly', day: monthDay, ...base };
-    case 'custom':
-      switch (custom) {
-        case 'days':
-          return { kind: 'daily', every, ...base };
-        case 'weeks':
-          return { kind: 'weekly', days: weekDays, every, ...base };
-        case 'months':
-          return { kind: 'monthly', day: monthDay, every, ...base };
-        case 'nth':
-          return {
-            kind: 'monthlyNth',
-            nth: c.nth,
-            weekday: c.nthDay,
-            ...(c.offset ? { offset: c.offset } : {}),
-            ...base,
-          };
-        case 'perWeek':
-          return { kind: 'perWeek', times: c.times, ...base };
+      if (!every.every && rule.days.length === WORKDAYS.length && WORKDAYS.every((day) => rule.days.includes(day))) {
+        return { kind: 'weekdays' };
       }
+      return { kind: 'weekly', days: rule.days, ...every };
+    case 'monthly':
+      return { kind: 'monthly', day: rule.day, ...every };
+    case 'monthlyNth':
+      return { kind: 'monthlyNth', nth: rule.nth, weekday: rule.weekday, offset: rule.offset ?? 0 };
+    case 'perWeek':
+      return { kind: 'perWeek', times: rule.times };
+    case 'afterDone':
+      return { kind: 'afterDone', unit: rule.unit, ...every };
   }
+}
+
+export function repeatDraft(rule: Repeat | null, day: string, defaultBasis: Basis = 'due'): RepeatDraft {
+  const weekday = weekdayOf(day);
+  const choice = choiceFromRule(rule);
+  return {
+    choice,
+    remembered: {
+      basis: rule?.kind === 'afterDone' ? 'done' : defaultBasis,
+      custom: rule?.kind === 'afterDone' ? rule.unit : 'day',
+      every: 2,
+      days: choice.kind === 'weekdays' ? [...WORKDAYS] : [weekday],
+      monthDay: Number(day.slice(8)),
+      nth: { kind: 'monthlyNth', nth: 1, weekday, offset: 0 },
+      times: 3,
+    },
+  };
+}
+
+function remember({ choice, remembered }: RepeatDraft): Remembered {
+  const option = repeatOption(choice);
+  return {
+    ...remembered,
+    custom: isCustomRepeat(option) ? option : remembered.custom,
+    every: 'every' in choice ? (choice.every ?? remembered.every) : remembered.every,
+    days: choice.kind === 'weekly' ? choice.days : remembered.days,
+    monthDay: choice.kind === 'monthly' ? choice.day : remembered.monthDay,
+    nth: choice.kind === 'monthlyNth' ? choice : remembered.nth,
+    times: choice.kind === 'perWeek' ? choice.times : remembered.times,
+  };
+}
+
+function intervalChoice(unit: Unit, every: number | undefined, remembered: Remembered): IntervalChoice {
+  const interval = every === undefined ? {} : { every };
+  if (remembered.basis === 'done') return { kind: 'afterDone', unit, ...interval };
+  switch (unit) {
+    case 'day':
+      return { kind: 'daily', ...interval };
+    case 'week':
+      return { kind: 'weekly', days: remembered.days, ...interval };
+    case 'month':
+      return { kind: 'monthly', day: remembered.monthDay, ...interval };
+  }
+}
+
+function select(option: Option, remembered: Remembered): RepeatChoice {
+  switch (option) {
+    case 'once':
+    case 'weekdays':
+      return { kind: option };
+    case 'daily':
+    case 'weekly':
+    case 'monthly':
+      return intervalChoice(UNIT[option], undefined, remembered);
+    case 'day':
+    case 'week':
+    case 'month':
+      return intervalChoice(option, remembered.every, remembered);
+    case 'monthlyNth':
+      return remembered.nth;
+    case 'perWeek':
+      return { kind: 'perWeek', times: remembered.times };
+  }
+}
+
+export function editRepeat(draft: RepeatDraft, edit: RepeatEdit): RepeatDraft {
+  switch (edit.kind) {
+    case 'adjust':
+      return { ...draft, choice: edit.choice };
+    case 'select': {
+      const remembered = remember(draft);
+      return { choice: select(edit.option === 'custom' ? remembered.custom : edit.option, remembered), remembered };
+    }
+    case 'basis': {
+      if (!canChangeRepeatBasis(draft.choice)) return draft;
+      const remembered = { ...remember(draft), basis: edit.value };
+      return { choice: select(repeatOption(draft.choice), remembered), remembered };
+    }
+  }
+}
+
+/** Follow a moved event date when a weekday or day of the month still matches the old date. */
+export function moveRepeatDay(draft: RepeatDraft, from: string, to: string): RepeatDraft {
+  const remembered = remember(draft);
+  const oldWeekday = weekdayOf(from);
+  const newWeekday = weekdayOf(to);
+  if (remembered.days.length === 1 && remembered.days[0] === oldWeekday) remembered.days = [newWeekday];
+  if (remembered.monthDay === Number(from.slice(8))) remembered.monthDay = Number(to.slice(8));
+  if (remembered.nth.weekday === oldWeekday) remembered.nth = { ...remembered.nth, weekday: newWeekday };
+  return { choice: select(repeatOption(draft.choice), remembered), remembered };
 }
