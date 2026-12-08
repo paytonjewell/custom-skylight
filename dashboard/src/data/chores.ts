@@ -144,7 +144,7 @@ export function groupChores(items: DueItem[], rooms: Room[]): ListRow[] {
 }
 
 /**
- * What a room's wear says on its card. Gentle on purpose: a chore that's due is ready, not late, and
- * nothing turns red (that just makes it easier to look away)
+ * What a room's wear says on its card. Plain words; it's the colours that stay calm (nothing turns
+ * red, which just makes it easier to look away)
  */
-export const ROOM_WORDS: Record<Wear, string> = { clean: 'Fresh', building: 'Getting there', due: 'Ready for a tidy' };
+export const ROOM_WORDS: Record<Wear, string> = { clean: 'Clean', building: 'Building up', due: 'Needs some work' };

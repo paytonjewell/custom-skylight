@@ -1,7 +1,7 @@
 // The House screen (Tasks → 🏠): how each room is doing, from its chores (tasks given that room,
-// src/data/chores.ts). Rooms with chores ready come first as cards ("Up next"), with their most worn
+// src/data/chores.ts). Rooms with chores due come first as cards ("Needs attention"), with their most worn
 // chores; the rest are listed under "Looking good". No alarm colours: each chore has a ring that fills
-// as it wears (full when it's ready, however long ago that was), and the order says what's most needed. Tapping a room opens its checklist, most needed first,
+// as it wears (full when it's due, however long ago that was), and the order says what's most needed. Tapping a room opens its checklist, most needed first,
 // where any chore can be checked off, even before it's due. The first time, it offers starter rooms.
 import { useState, type CSSProperties } from 'react';
 import type { Data, Room, Task } from '../../data/types';
@@ -36,7 +36,7 @@ const STARTERS: [string, string][] = [
 ];
 
 /** What a chore's wear says in its room's checklist */
-const CHORE_WORDS: Record<Wear, string> = { clean: 'Fresh', building: 'Soon', due: 'Ready' };
+const CHORE_WORDS: Record<Wear, string> = { clean: 'Clean', building: 'Building up', due: 'Due' };
 
 /** How full a chore's ring is (CSS --p, 0–1): full once it's ready, never more */
 const fill = (c: ChoreState) => ({ '--p': Math.min(1, c.progress) }) as CSSProperties;
@@ -52,7 +52,7 @@ export function House({ data, today }: { data: HouseData; today: string }) {
     <div className={css.house} data-scroll-top>
       {attention.length > 0 && (
         <>
-          <div className={css.section}>Up next</div>
+          <div className={css.section}>Needs attention</div>
           <div className={css.cards}>
             {attention.map((s) => (
               <RoomCard key={s.room.id} s={s} data={data} />
@@ -70,7 +70,7 @@ export function House({ data, today }: { data: HouseData; today: string }) {
                 <span className={css.goodName}>
                   {s.room.emoji} {s.room.name}
                 </span>
-                <span className={css.goodState}>{s.chores.length ? 'Fresh' : 'No chores yet'}</span>
+                <span className={css.goodState}>{s.chores.length ? 'Clean' : 'No chores yet'}</span>
               </button>
             ))}
           </div>

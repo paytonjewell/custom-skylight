@@ -104,7 +104,7 @@ export function Tasks() {
   const kicker =
     mode === 'house'
       ? worn
-        ? `${worn} ${worn === 1 ? 'room' : 'rooms'} up next`
+        ? `${worn} ${worn === 1 ? 'room needs' : 'rooms need'} attention`
         : data.rooms.length
           ? 'All clean'
           : 'Chores by room'

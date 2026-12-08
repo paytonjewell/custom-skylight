@@ -1,5 +1,5 @@
-/* The House screen: rooms up next as cards, then the rooms looking good. No alarm colours: a chore's
-   ring fills (--p) in one calm accent as it wears, and green is only for good news (done, fresh). */
+/* The House screen: rooms needing attention as cards, then the rooms looking good. No alarm colours: a chore's
+   ring fills (--p) in one calm accent as it wears, and green is only for good news (done, clean). */
 .house {
   flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
   display: flex; flex-direction: column; gap: 12px; padding-bottom: 24px;
@@ -27,7 +27,7 @@
 .cardChores li { display: flex; align-items: center; gap: 8px; font-size: var(--fs-md); color: var(--label-2); }
 .cardChore { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .more { color: var(--label-3); padding-left: 16px; }
-/* A chore's ring, filling clockwise as it wears (--p: 0 just done, 1 ready). The ring is the masked
+/* A chore's ring, filling clockwise as it wears (--p: 0 just done, 1 due). The ring is the masked
    edge of a conic fill, over a faint track. */
 .ring, .check::before {
   background: conic-gradient(var(--wear) calc(var(--p, 0) * 1turn), var(--fill) 0);
@@ -36,7 +36,7 @@
 }
 .ring { flex: none; width: 14px; height: 14px; border-radius: 50%; --ring-w: 3px; }
 
-/* A room's state: a soft, neutral pill (the accent only when it's ready; green when it's fresh) */
+/* A room's state: a soft, neutral pill (the accent only when it needs work; green when it's clean) */
 .pill {
   flex: none; padding: 5px 12px; border-radius: 999px; font-size: var(--fs-sm); font-weight: 600; white-space: nowrap;
   text-transform: none; letter-spacing: 0; color: var(--label-2); background: var(--fill-2);
