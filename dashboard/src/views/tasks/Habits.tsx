@@ -2,7 +2,7 @@
 // past year (about four months on phones), for the people shown. Done today can be ticked here too.
 import type { Data, Task, TaskDone } from '../../data/types';
 import { setTaskDone } from '../../data/taskListActions';
-import { doneByTask, dueItem } from '../../data/tasks';
+import { doneByTask, doneInWeek, dueItem } from '../../data/tasks';
 import { habitStats, type Cell } from '../../data/habits';
 import { person, laneName } from '../../data/select';
 import { describeRepeat, shiftDay, weekdayOf } from '../../lib/repeat';
@@ -89,6 +89,7 @@ function HabitCard({
           <small>
             <Avatar p={p} size={20} />
             {laneName(data, t.who)} · {t.repeat ? describeRepeat(t.repeat) : ''}
+            {t.repeat?.kind === 'perWeek' && ` · ${doneInWeek(rows, today)} of ${t.repeat.times} this week`}
           </small>
         </div>
         {now && (
@@ -108,7 +109,7 @@ function HabitCard({
         <dl className={css.stats}>
           <div>
             <dt>
-              <Icon name="flame" size={18} /> Streak
+              <Icon name="flame" size={18} /> {s.unit === 'week' ? 'Weeks' : 'Streak'}
             </dt>
             <dd className="num">{s.current}</dd>
           </div>
@@ -138,7 +139,7 @@ function HabitCard({
             className={css.grid}
             style={{ gridTemplateColumns: `repeat(${weeks}, var(--cell))` }}
             role="img"
-            aria-label={`${t.title}: ${s.current} in a row, best ${s.best}`}
+            aria-label={`${t.title}: ${s.current} ${s.unit === 'week' ? 'weeks ' : ''}in a row, best ${s.best}`}
           >
             {days.map((d) => (
               <i key={d} className={d > today ? css.future : css[cellClass(s.cells.get(d))]} title={d} />

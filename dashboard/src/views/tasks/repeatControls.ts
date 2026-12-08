@@ -4,7 +4,7 @@
 import { weekdayOf, type Repeat, type Unit, type Weekday } from '../../lib/repeat';
 
 export type Often = 'once' | 'daily' | 'weekdays' | 'weekly' | 'monthly' | 'custom';
-export type Custom = 'days' | 'weeks' | 'months' | 'nth';
+export type Custom = 'days' | 'weeks' | 'months' | 'nth' | 'perWeek';
 type Basis = 'due' | 'done';
 
 export interface RepeatControls {
@@ -25,6 +25,8 @@ export interface RepeatControls {
   nthDay: Weekday;
   /** …moved by this many days (-1: the day before) */
   offset: number;
+  /** Times a week, on any days */
+  times: number;
   /** The rule's first day (kept from the rule being edited) */
   start: string;
 }
@@ -38,6 +40,7 @@ export function toControls(r: Repeat | null, today: string): RepeatControls {
     nth: r?.kind === 'monthlyNth' ? r.nth : 1,
     nthDay: r?.kind === 'monthlyNth' ? r.weekday : weekdayOf(today),
     offset: r?.offset ?? 0,
+    times: r?.kind === 'perWeek' ? r.times : 3,
     start: r?.start ?? today,
   };
   const out = (mode: Often, custom: Custom = 'days', basis: Basis = 'due'): RepeatControls => ({
@@ -55,6 +58,8 @@ export function toControls(r: Repeat | null, today: string): RepeatControls {
     }
     case 'monthlyNth':
       return out('custom', 'nth');
+    case 'perWeek':
+      return out('custom', 'perWeek');
     case 'daily':
       return (r.every ?? 1) > 1 ? out('custom', 'days') : out('daily');
     case 'monthly':
@@ -67,9 +72,12 @@ export function toControls(r: Repeat | null, today: string): RepeatControls {
   }
 }
 
-/** Can this choice count from when it's done? (Not weekdays, or the Nth weekday of a month.) */
+/** Can this choice count from when it's done? (Not weekdays, the Nth weekday of a month, or times a week.) */
 export const canCountFromDone = (c: RepeatControls): boolean =>
-  c.mode === 'daily' || c.mode === 'weekly' || c.mode === 'monthly' || (c.mode === 'custom' && c.custom !== 'nth');
+  c.mode === 'daily' ||
+  c.mode === 'weekly' ||
+  c.mode === 'monthly' ||
+  (c.mode === 'custom' && c.custom !== 'nth' && c.custom !== 'perWeek');
 
 /** It counts from when it's done (the controls for that are showing, and it's picked) */
 export const fromDone = (c: RepeatControls): boolean => canCountFromDone(c) && c.basis === 'done';
@@ -111,6 +119,8 @@ export function toRepeat(c: RepeatControls, today: string): Repeat | null {
             ...(c.offset ? { offset: c.offset } : {}),
             ...base,
           };
+        case 'perWeek':
+          return { kind: 'perWeek', times: c.times, ...base };
       }
   }
 }

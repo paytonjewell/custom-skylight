@@ -94,6 +94,18 @@
 .text b { font-size: var(--fs-md); font-weight: 500; line-height: 1.2; overflow-wrap: anywhere; }
 .text small { display: flex; align-items: center; gap: 4px; font-size: var(--fs-xs); line-height: 1.25; color: var(--label-3); }
 .text small :global(svg) { flex: none; }
+/* A task's repeat (or note) and reminder time. Each keeps together, and the time goes under the
+   repeat when they don't fit side by side, rather than every word wrapping on its own. Every piece
+   starts with a dot, and the row starts a dot's width left of the edge, clipped: so the dot that would
+   start a line is hidden, and only the one between pieces on the same line shows. */
+.text small.meta { display: block; overflow: hidden; }
+.meta > span { display: flex; flex-wrap: wrap; margin-left: -14px; }
+.meta > span > span { display: flex; align-items: center; gap: 4px; min-width: 0; }
+/* 10px plus the 4px gap: the 14px the row is pulled left by */
+.meta > span > span::before { content: '·'; flex: none; width: 10px; text-align: center; }
+.meta .at { white-space: nowrap; }
+/* A task's notes: their first line, cut short */
+.text small.note { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .late { color: var(--alert); font-weight: 500; } /* overdue: the red date line alone, as in iOS Reminders (no outline) */
 
 .doneTick { color: var(--c); margin-right: 4px; stroke-width: 2.6; }

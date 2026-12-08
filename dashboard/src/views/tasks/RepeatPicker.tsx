@@ -1,7 +1,7 @@
 // "How often" in the task editor: Once, Daily, Weekdays, Weekly, Monthly or Custom…, with the
 // weekdays, day of the month, every-few steppers and "Repeat from" each one needs. The event editor
-// uses it too (`forEvents`), without what Google Calendar can't repeat: "Repeat from when it's done"
-// and moving the day (the day before). The controls are
+// uses it too (`forEvents`), without what Google Calendar can't repeat: "Repeat from when it's done",
+// moving the day (the day before) and so many times a week on any days. The controls are
 // plain data (repeatControls.ts); TaskSheet keeps them and turns them into the rule with toRepeat.
 import { Stepper } from '../../ui/Stepper';
 import { Chip } from '../../ui/Chip';
@@ -23,6 +23,7 @@ const CUSTOM: [Custom, string][] = [
   ['weeks', 'Every few weeks'],
   ['months', 'Every few months'],
   ['nth', 'A weekday of the month'],
+  ['perWeek', 'Times a week'],
 ];
 const WEEK: [Weekday, string][] = [
   [1, 'Mon'],
@@ -108,7 +109,7 @@ export function RepeatPicker({
       {mode === 'custom' && (
         <div className="sheet-panel">
           <div className="chips">
-            {CUSTOM.map(([id, label]) => (
+            {CUSTOM.filter(([id]) => !forEvents || id !== 'perWeek').map(([id, label]) => (
               <Chip key={id} on={custom === id} className="chip--ghost" onClick={() => set({ custom: id })}>
                 {label}
               </Chip>
@@ -145,6 +146,18 @@ export function RepeatPicker({
                 max={24}
               />
               {!done && monthDayStep}
+            </>
+          )}
+          {custom === 'perWeek' && (
+            <>
+              <Stepper
+                unit={() => (c.times === 1 ? 'time a week' : 'times a week')}
+                label="times a week"
+                value={c.times}
+                onChange={(n) => set({ times: n })}
+                max={6}
+              />
+              <p className={css.hint}>Any days of the week, Monday to Sunday. It shows each day until it’s done.</p>
             </>
           )}
           {custom === 'nth' && (

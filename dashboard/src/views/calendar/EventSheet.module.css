@@ -33,6 +33,10 @@
 .row span { font-size: var(--fs-md); color: var(--label-3); }
 :global(.phone) .row span { font-size: var(--fs-sm); }
 .leave { color: var(--ink); }
+/* The list that goes with it: tapping opens it */
+.tap { cursor: pointer; }
+.tap span { color: var(--action); }
+.tap:active { opacity: .6; }
 .leave b { font-weight: 700; }
 .people { flex-direction: row !important; flex-wrap: wrap; gap: 8px; padding: 10px 0; }
 .evs :global(.chip) { background: var(--c-tint); padding-left: 6px; }

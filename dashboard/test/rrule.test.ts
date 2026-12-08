@@ -1,6 +1,7 @@
 // Repeating calendar events (src/lib/rrule.ts): the task editor's rules as Google's RRULEs
 import { describe, expect, test } from 'vitest';
-import { RRULE_RE, toRRule } from '../src/lib/rrule';
+import assert from 'node:assert/strict';
+import { fromRRule, RRULE_RE, toRRule, type RepeatEnd } from '../src/lib/rrule';
 import type { Repeat } from '../src/lib/repeat';
 
 const start = '2026-12-07';
@@ -69,4 +70,52 @@ describe('toRRule', () => {
     for (const bad of ['RRULE:FREQ=SECONDLY', 'EXDATE:20270101', 'RRULE:FREQ=DAILY;COUNT=99999', 'RRULE:FREQ=DAILY\nX'])
       expect(bad).not.toMatch(RRULE_RE);
   });
+});
+
+test('fromRRule reads back every repeat toRRule makes, with its end', () => {
+  // start: a Monday
+  const cases: [Repeat, RepeatEnd][] = [
+    [{ kind: 'daily', start }, { kind: 'never' }],
+    [
+      { kind: 'daily', every: 3, start },
+      { kind: 'count', count: 10 },
+    ],
+    [
+      { kind: 'weekly', days: [1, 3, 5], start },
+      { kind: 'until', day: '2027-03-01' },
+    ],
+    [{ kind: 'weekly', days: [0], every: 2, start }, { kind: 'never' }],
+    [{ kind: 'monthly', day: 15, start }, { kind: 'never' }],
+    [
+      { kind: 'monthly', day: 31, every: 2, start },
+      { kind: 'count', count: 6 },
+    ],
+    [
+      { kind: 'monthlyNth', nth: -1, weekday: 5, start },
+      { kind: 'until', day: '2027-06-30' },
+    ],
+  ];
+  for (const [repeat, end] of cases)
+    for (const allDay of [true, false]) {
+      const rule = toRRule(repeat, end, allDay)!;
+      assert.deepEqual(fromRRule(rule, start), { repeat, end }, rule);
+    }
+});
+
+test('fromRRule fills in what Google leaves out, and refuses what the editor can’t show', () => {
+  // Made in Google Calendar: weekly with no BYDAY repeats on the start's weekday; monthly, on its date
+  assert.deepEqual(fromRRule('RRULE:FREQ=WEEKLY', '2026-12-08')?.repeat, {
+    kind: 'weekly',
+    days: [2],
+    start: '2026-12-08',
+  });
+  assert.deepEqual(fromRRule('RRULE:FREQ=MONTHLY', '2026-12-08')?.repeat, {
+    kind: 'monthly',
+    day: 8,
+    start: '2026-12-08',
+  });
+  assert.equal(fromRRule('RRULE:FREQ=YEARLY', '2026-12-08'), null);
+  assert.equal(fromRRule('RRULE:FREQ=WEEKLY;BYHOUR=9', '2026-12-08'), null);
+  assert.equal(fromRRule('RRULE:FREQ=MONTHLY;INTERVAL=2;BYDAY=1TU', '2026-12-08'), null);
+  assert.equal(fromRRule('EXDATE:20261208', '2026-12-08'), null);
 });

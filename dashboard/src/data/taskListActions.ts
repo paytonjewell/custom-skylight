@@ -147,9 +147,9 @@ const findList = (id: string) => dataStore.get().lists.find((l) => l.id === id);
 const findItem = (listId: string, itemId: string) => findList(listId)?.items.find((item) => item.id === itemId);
 const listIds = () => dataStore.get().lists.map((l) => l.id);
 
-/** A new, empty list (it opens with its title ready to type) */
-export function addList(): Checklist {
-  const list: Checklist = { id: newId(), title: '', emoji: '📝', items: [] };
+/** A new, empty list (from the Lists screen it opens with its title ready to type; an event's starts with the event's name) */
+export function addList(title = '', emoji = '📝'): Checklist {
+  const list: Checklist = { id: newId(), title, emoji, items: [] };
   set((d) => ({ ...d, lists: [...d.lists, list] }));
   saveList(() => api.addList({ id: list.id, title: list.title, emoji: list.emoji }));
   return list;

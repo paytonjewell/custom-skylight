@@ -32,20 +32,21 @@ self.addEventListener('push', (e) => {
       vibrate: [200, 100, 200],
       icon: '/icon-192.png',
       badge: '/icon-192.png',
-      data: { task: m.task, day: m.day, by: m.by ?? null },
+      data: { task: m.task, day: m.day, by: m.by ?? null, view: m.view },
       actions: m.task ? [{ action: 'done', title: 'Done' }] : [],
     }),
   );
 });
 
 self.addEventListener('notificationclick', (e) => {
-  const { task, day, by } = e.notification.data || {};
+  const { task, day, by, view } = e.notification.data || {};
   e.notification.close();
   if (e.action === 'done' && task && day) {
     e.waitUntil(markDone(task, day, by));
     return;
   }
-  e.waitUntil(openTasks());
+  // An event's reminder opens the calendar; a task's, Tasks
+  e.waitUntil(openView(view === 'calendar' ? 'calendar' : 'tasks'));
 });
 
 async function markDone(task, day, by) {
@@ -60,19 +61,19 @@ async function markDone(task, day, by) {
     for (const c of await self.clients.matchAll({ type: 'window' })) c.postMessage({ type: 'tasks-changed' });
   } catch {
     // Couldn't save (offline, signed out): open the app so it can be ticked there
-    await openTasks();
+    await openView('tasks');
   }
 }
 
-async function openTasks() {
+async function openView(view) {
   const all = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
   const open = all.find((c) => new URL(c.url).origin === location.origin);
   if (open) {
     await open.focus();
-    open.postMessage({ type: 'open', view: 'tasks' });
+    open.postMessage({ type: 'open', view });
     return;
   }
-  await self.clients.openWindow('/#tasks');
+  await self.clients.openWindow('/#' + view);
 }
 
 self.addEventListener('fetch', (e) => {

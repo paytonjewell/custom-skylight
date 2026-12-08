@@ -62,6 +62,10 @@ export interface CalEvent {
   recurring?: boolean;
   /** A task shown on the calendar ("Show on calendar"): tapping it checks it off */
   task?: { id: string; day: string; done: boolean };
+  /** Its phone reminder, in minutes before it starts (EventRecord.remind) */
+  remind?: number;
+  /** The list that goes with it (EventRecord.list) */
+  list?: string;
 }
 
 /** A Google account connected to the dashboard */
@@ -114,6 +118,14 @@ export interface EventRecord {
   guest?: boolean;
   /** Emoji chosen for it on the dashboard */
   emoji?: string;
+  /**
+   * A phone reminder this many minutes before it starts (to its people's phones; everyone's for a
+   * family event or one that's no one's). All day: before midnight that day, so -480 is 8 AM on the
+   * day and 360 is 6 PM the day before. null on an edit takes it off.
+   */
+  remind?: number | null;
+  /** The checklist (Lists screen) that goes with it, by id; null on an edit takes it off */
+  list?: string | null;
 }
 
 /** Part of the day a task belongs to (its group on the Tasks screen) */
@@ -147,6 +159,8 @@ export interface Task {
   listItemId: string | null;
   /** ISO time it was made */
   created: string;
+  /** Anything else to know about it (absent or '' for none) */
+  notes?: string;
   /** Its place in its group, when dragged into one (lower first); null/absent: the usual order */
   position?: number | null;
 }
@@ -495,8 +509,19 @@ export interface CalendarInfo {
 }
 /** Changes to an event; times change together. `calendar` moves it. */
 export type EventChange = Partial<
-  Pick<EventRecord, 'title' | 'start' | 'end' | 'allDay' | 'location' | 'notes' | 'calendar' | 'people'>
+  Pick<
+    EventRecord,
+    'title' | 'start' | 'end' | 'allDay' | 'location' | 'notes' | 'calendar' | 'people' | 'emoji' | 'remind' | 'list'
+  >
 >;
+/** How a repeating event repeats (GET /api/events/:calendar/:series/repeat) */
+export interface EventRepeat {
+  /** Its RRULE line, or null when it has none */
+  rrule: string | null;
+  /** When the series starts: 'YYYY-MM-DD' (all day) or an RFC 3339 time */
+  start: string;
+}
+
 /** Calendar settings (worker/google.ts editCalendar) */
 export type CalendarChange = Partial<Pick<Calendar, 'person' | 'byName' | 'color' | 'isDefault' | 'emoji' | 'shown'>>;
 

@@ -38,3 +38,9 @@
 }
 .from span { color: var(--label-3); }
 .from b { flex: 1; min-width: 0; font-weight: 500; }
+
+/* Notes, under everything else */
+.notes {
+  width: 100%; padding: 14px 16px; border: 0; border-radius: var(--r-sm); background: var(--fill-2);
+  font: inherit; font-size: var(--fs-md); color: var(--ink); resize: vertical;
+}

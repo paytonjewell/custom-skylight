@@ -9,6 +9,7 @@ import type {
   Checklist,
   EventChange,
   EventRecord,
+  EventRepeat,
   EventsInfo,
   GroceriesInfo,
   Grocery,
@@ -198,11 +199,23 @@ export const api = {
   events: async (): Promise<EventRecord[]> => ((await (await call('/api/events')).json()) as EventsInfo).events,
   /** `recurrence`: an RRULE (src/lib/rrule.ts) to make it repeat */
   addEvent: (e: EventRecord, recurrence?: string) => send('POST', '/api/events', recurrence ? { ...e, recurrence } : e),
-  editEvent: (calendar: string, id: string, p: EventChange) =>
-    send('PATCH', `/api/events/${calendar}/${encodeURIComponent(id)}`, p),
-  /** Every occurrence of a repeating event (`from`: the start of the occurrence it was changed from) */
-  editSeries: (calendar: string, series: string, p: EventChange, from: string) =>
-    send('PATCH', `/api/events/${calendar}/${encodeURIComponent(series)}`, { ...p, scope: 'all', from }),
+  /** `recurrence`: an RRULE that makes a one-off repeat */
+  editEvent: (calendar: string, id: string, p: EventChange, recurrence?: string) =>
+    send('PATCH', `/api/events/${calendar}/${encodeURIComponent(id)}`, recurrence ? { ...p, recurrence } : p),
+  /**
+   * Every occurrence of a repeating event (`from`: the start of the occurrence it was changed from;
+   * `recurrence`: a new RRULE for the series)
+   */
+  editSeries: (calendar: string, series: string, p: EventChange, from: string, recurrence?: string) =>
+    send('PATCH', `/api/events/${calendar}/${encodeURIComponent(series)}`, {
+      ...p,
+      scope: 'all',
+      from,
+      ...(recurrence ? { recurrence } : {}),
+    }),
+  /** How a repeating event repeats */
+  eventRepeat: async (calendar: string, series: string): Promise<EventRepeat> =>
+    (await call(`/api/events/${calendar}/${encodeURIComponent(series)}/repeat`)).json(),
   deleteEvent: (calendar: string, id: string) => send('DELETE', `/api/events/${calendar}/${encodeURIComponent(id)}`),
   /** The restored event (its id is `newId` if Google wouldn't bring the old one back), or null */
   restoreEvent: async (e: EventRecord, newId: string): Promise<EventRecord | null> => {

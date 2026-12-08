@@ -42,10 +42,19 @@ export function editCalEvent(r: EventRecord, p: EventChange): void {
   saveEvent(() => api.editEvent(r.calendar, idNow(r), p));
 }
 /**
- * Change every occurrence of a repeating event, from one of them (`r`). Times move the whole series
- * by as much as `r` moved; the events are loaded again afterwards, since every occurrence changes.
+ * Make a one-off event repeat (`recurrence`: an RRULE), with any other changes. The events are loaded
+ * again afterwards, with the occurrences Google made.
  */
-export function editCalSeries(r: EventRecord, p: EventChange): void {
+export function repeatCalEvent(r: EventRecord, p: EventChange, recurrence: string): void {
+  setRecords((list) => list.map((x) => (same(r)(x) ? { ...x, ...p, recurring: true } : x)));
+  saveEvent(() => api.editEvent(r.calendar, idNow(r), p, recurrence), { refreshAfter: true });
+}
+/**
+ * Change every occurrence of a repeating event, from one of them (`r`). Times move the whole series
+ * by as much as `r` moved; `recurrence` (an RRULE) changes how it repeats. The events are loaded
+ * again afterwards, since every occurrence changes.
+ */
+export function editCalSeries(r: EventRecord, p: EventChange, recurrence?: string): void {
   const series = r.series;
   if (!series) {
     editCalEvent(r, p);
@@ -54,7 +63,7 @@ export function editCalSeries(r: EventRecord, p: EventChange): void {
   const { start, end, allDay, ...rest } = p;
   // At once: everything but the times (each occurrence moves by the same amount; they come back with the reload)
   setRecords((list) => list.map((x) => (x.calendar === r.calendar && x.series === series ? { ...x, ...rest } : x)));
-  saveEvent(() => api.editSeries(r.calendar, series, p, r.start), { refreshAfter: true });
+  saveEvent(() => api.editSeries(r.calendar, series, p, r.start, recurrence), { refreshAfter: true });
 }
 /** Delete every occurrence of a repeating event */
 export function deleteCalSeries(r: EventRecord): void {

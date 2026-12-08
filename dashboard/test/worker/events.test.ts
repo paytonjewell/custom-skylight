@@ -308,3 +308,98 @@ test('deleting a whole series takes its occurrences out of the copy', async () =
   const left = await env.DB.prepare("SELECT id FROM events WHERE calendar_id = 'calrept3'").all<{ id: string }>();
   expect(left.results.map((r) => r.id)).toEqual(['other']);
 });
+
+test('a reminder and a list are kept on the Google event, and come back with it', async () => {
+  await account();
+  await calendar('calextra', 0);
+  const sent: { method: string; body?: Record<string, unknown> }[] = [];
+  vi.stubGlobal('fetch', async (_input: string, init: RequestInit = {}) => {
+    const body = init.body ? JSON.parse(String(init.body)) : undefined;
+    sent.push({ method: init.method ?? 'GET', body });
+    return Response.json({
+      id: 'evdeadb1',
+      status: 'confirmed',
+      summary: 'Trip',
+      start: { date: '2026-12-20' },
+      end: { date: '2026-12-22' },
+      organizer: { self: true },
+      extendedProperties: body?.extendedProperties,
+    });
+  });
+  const res = await api('POST', '/api/events', {
+    id: 'evdeadb1',
+    calendar: 'calextra',
+    title: 'Trip',
+    start: '2026-12-20',
+    end: '2026-12-22',
+    allDay: true,
+    remind: 360,
+    list: 'list0001',
+  });
+  expect(res.status).toBe(201);
+  expect(sent[0].body?.extendedProperties).toEqual({ private: { hqRemind: '360', hqList: 'list0001' } });
+  expect(await res.json()).toMatchObject({ remind: 360, list: 'list0001' });
+  // Taken off: blank on Google, gone from the copy
+  const off = await api('PATCH', '/api/events/calextra/evdeadb1', { remind: null, list: null });
+  expect(sent[1].body?.extendedProperties).toEqual({ private: { hqRemind: '', hqList: '' } });
+  const back = (await off.json()) as Record<string, unknown>;
+  expect(back.remind).toBeUndefined();
+  expect(back.list).toBeUndefined();
+  // Out of range
+  expect((await api('PATCH', '/api/events/calextra/evdeadb1', { remind: 99999 })).status).toBe(400);
+  expect((await api('PATCH', '/api/events/calextra/evdeadb1', { list: '../x' })).status).toBe(400);
+});
+
+test('a series’ repeat: read, changed (keeping its other lines), and a one-off made to repeat', async () => {
+  await account();
+  await calendar('calrept4', 0);
+  const sent: { method: string; url: string; body?: Record<string, unknown> }[] = [];
+  vi.stubGlobal('fetch', async (input: string, init: RequestInit = {}) => {
+    const body = init.body ? JSON.parse(String(init.body)) : undefined;
+    sent.push({ method: init.method ?? 'GET', url: input, body });
+    if (input.includes('/events/series04')) {
+      return Response.json({
+        id: 'series04',
+        status: 'confirmed',
+        start: { date: '2026-12-08' },
+        end: { date: '2026-12-09' },
+        recurrence: ['EXDATE;VALUE=DATE:20261215', 'RRULE:FREQ=WEEKLY;BYDAY=TU'],
+      });
+    }
+    if (input.includes('/events/oneoff01')) return Response.json({ id: 'oneoff01', status: 'confirmed' });
+    return Response.json({ items: [] });
+  });
+  const got = await api('GET', '/api/events/calrept4/series04/repeat');
+  expect(await got.json()).toEqual({ rrule: 'RRULE:FREQ=WEEKLY;BYDAY=TU', start: '2026-12-08' });
+
+  const changed = await api('PATCH', '/api/events/calrept4/series04', {
+    scope: 'all',
+    from: '2026-12-08',
+    recurrence: 'RRULE:FREQ=WEEKLY;WKST=MO;BYDAY=TU,TH;COUNT=10',
+  });
+  expect(changed.status).toBe(204);
+  expect(sent.find((s) => s.method === 'PATCH')?.body?.recurrence).toEqual([
+    'EXDATE;VALUE=DATE:20261215',
+    'RRULE:FREQ=WEEKLY;WKST=MO;BYDAY=TU,TH;COUNT=10',
+  ]);
+  // Only the shapes the dashboard makes
+  const odd = await api('PATCH', '/api/events/calrept4/series04', { scope: 'all', recurrence: 'RRULE:FREQ=HOURLY' });
+  expect(odd.status).toBe(400);
+
+  sent.length = 0;
+  const made = await api('PATCH', '/api/events/calrept4/oneoff01', {
+    title: 'Piano',
+    start: '2026-12-09T22:00:00Z',
+    end: '2026-12-09T23:00:00Z',
+    allDay: false,
+    recurrence: 'RRULE:FREQ=WEEKLY;WKST=MO;BYDAY=WE',
+  });
+  expect(made.status).toBe(204);
+  const patch = sent.find((s) => s.method === 'PATCH')!;
+  expect(patch.body).toMatchObject({
+    recurrence: ['RRULE:FREQ=WEEKLY;WKST=MO;BYDAY=WE'],
+    start: { dateTime: '2026-12-09T22:00:00.000Z', timeZone: expect.any(String) },
+  });
+  // The calendar was copied again, for the occurrences
+  expect(sent.some((s) => s.url.includes('singleEvents=true'))).toBe(true);
+});

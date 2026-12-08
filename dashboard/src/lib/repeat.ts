@@ -4,7 +4,7 @@
 //
 // Every rule has a `start` day (nothing is due before it) and an optional `offset` in days, applied
 // after the rule: recycling is "1st Thursday of the month, offset -1", the Wednesday before, even
-// when that Wednesday falls in the previous month.
+// when that Wednesday falls in the previous month. An optional `until` day ends it (included).
 
 export type Weekday = 0 | 1 | 2 | 3 | 4 | 5 | 6; // 0 = Sunday, as in Date.getDay()
 export type Unit = 'day' | 'week' | 'month';
@@ -24,9 +24,16 @@ export type Repeat =
      * `start` if it never has been, and stays due (overdue) until it's done.
      */
     | { kind: 'afterDone'; every: number; unit: Unit }
+    /**
+     * So many times a week (Monday to Sunday), on any days: due each day until it's been done that
+     * many times that week (src/data/tasks.ts dueItem works that out from when it was done)
+     */
+    | { kind: 'perWeek'; times: number }
   ) & {
     /** First day it can be due */
     start: string;
+    /** Last day it can be due (included); none: it goes on */
+    until?: string;
     /** Days to move each due day by, e.g. -1 = the day before */
     offset?: number;
   };
@@ -52,6 +59,9 @@ function shiftMonths(day: string, n: number): string {
   return toDay(Date.UTC(y, m, Math.min(d.getUTCDate(), last)));
 }
 
+/** The Monday of the week `day` is in (weeks run Monday to Sunday) */
+export const mondayOf = (day: string): string => shiftDay(day, -((weekdayOf(day) + 6) % 7));
+
 /** When an 'afterDone' task is next due, given the day it was last done */
 export function dueAfter(r: Extract<Repeat, { kind: 'afterDone' }>, lastDone?: string): string {
   if (!lastDone) return r.start;
@@ -71,8 +81,7 @@ function base(r: Repeat, day: string): boolean {
     case 'weekly': {
       if (!r.days.includes(d.getUTCDay() as Weekday)) return false;
       // Weeks counted Monday to Sunday from the week `start` is in
-      const monday = (x: string) => shiftDay(x, -((weekdayOf(x) + 6) % 7));
-      const weeks = Math.round(dayDiff(monday(r.start), monday(day)) / 7);
+      const weeks = Math.round(dayDiff(mondayOf(r.start), mondayOf(day)) / 7);
       return weeks % (r.every ?? 1) === 0;
     }
     case 'monthly': {
@@ -93,16 +102,21 @@ function base(r: Repeat, day: string): boolean {
     }
     case 'afterDone':
       return false; // handled in occursOn (it doesn't follow the calendar)
+    case 'perWeek':
+      return true; // any day can be one of the week's; dueItem counts how many are done
   }
 }
 
+/** Has the repeat ended by this day (past its `until`)? */
+export const endedBy = (r: Repeat, day: string): boolean => !!r.until && day > r.until;
+
 /**
  * Is the task due on this day? `lastDone` is only used by 'afterDone' rules (the day it was last
- * completed).
+ * completed). For 'perWeek' it's whether the day can be one of the week's.
  */
 export function occursOn(r: Repeat, day: string, lastDone?: string): boolean {
   const offset = r.offset ?? 0;
-  if (dayDiff(r.start, day) < 0) return false;
+  if (dayDiff(r.start, day) < 0 || endedBy(r, day)) return false;
   if (r.kind === 'afterDone') return day === dueAfter(r, lastDone);
   // Due on `day` when the rule lands on the day `offset` days earlier
   return base(r, shiftDay(day, -offset));
@@ -114,20 +128,32 @@ const SCAN = 3660; // ten years: far enough for any rule
 export function nextOccurrence(r: Repeat, from: string, lastDone?: string): string | null {
   if (r.kind === 'afterDone') {
     const due = dueAfter(r, lastDone);
-    return dayDiff(from, due) >= 0 ? due : from; // overdue: due now
+    const next = dayDiff(from, due) >= 0 ? due : from; // overdue: due now
+    return endedBy(r, due) ? null : next;
   }
   for (let i = 0; i < SCAN; i++) {
     const day = shiftDay(from, i);
+    if (endedBy(r, day)) return null;
     if (occursOn(r, day)) return day;
   }
   return null;
+}
+
+/**
+ * The day of the nth time it's due, counting from `from` (included): "after 10 times" becomes an
+ * `until` day. Only for rules that follow the calendar (not 'afterDone' or 'perWeek').
+ */
+export function nthOccurrence(r: Repeat, from: string, n: number): string | null {
+  let day: string | null = shiftDay(from, -1);
+  for (let i = 0; i < n && day; i++) day = nextOccurrence({ ...r, until: undefined }, shiftDay(day, 1));
+  return day;
 }
 
 /** The last due day on or before `to`, or null if there hasn't been one yet */
 export function prevOccurrence(r: Repeat, to: string, lastDone?: string): string | null {
   if (r.kind === 'afterDone') {
     const due = dueAfter(r, lastDone);
-    return dayDiff(due, to) >= 0 ? due : null;
+    return dayDiff(due, to) >= 0 && !endedBy(r, due) ? due : null;
   }
   for (let i = 0; i < SCAN; i++) {
     const day = shiftDay(to, -i);
@@ -148,7 +174,12 @@ export function parseRepeat(v: unknown): Repeat | null {
   const r = v as Record<string, unknown> | null;
   if (!r || typeof r !== 'object' || !isDay(r.start)) return null;
   if (r.offset !== undefined && !int(r.offset, -31, 31)) return null;
-  const common = { start: r.start, ...(r.offset ? { offset: r.offset as number } : {}) };
+  if (r.until !== undefined && !(isDay(r.until) && r.until >= r.start)) return null;
+  const common = {
+    start: r.start,
+    ...(r.offset ? { offset: r.offset as number } : {}),
+    ...(r.until ? { until: r.until as string } : {}),
+  };
   const every = r.every === undefined || r.every === 1 ? {} : int(r.every, 2, 365) ? { every: r.every } : null;
   if (!every) return null;
   switch (r.kind) {
@@ -171,6 +202,8 @@ export function parseRepeat(v: unknown): Repeat | null {
         ? { kind: 'afterDone', every: n, unit: r.unit, ...common }
         : null;
     }
+    case 'perWeek':
+      return int(r.times, 1, 6) ? { kind: 'perWeek', times: r.times, ...common } : null;
   }
   return null;
 }
@@ -186,6 +219,8 @@ export function carriesOver(r: Repeat): boolean {
       return (r.every ?? 1) >= 7;
     case 'weekly':
       return r.days.length <= 1 || (r.every ?? 1) > 1; // once a week, or rarer
+    case 'perWeek':
+      return false; // a day it wasn't done is just one of the week's other days
     default:
       return true;
   }
@@ -197,8 +232,20 @@ const NTH = ['', '1st', '2nd', '3rd', '4th'];
 const ordinal = (n: number) =>
   n + (n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th');
 
-/** A repeat rule in words: "Weekdays", "Every 2 weeks on Tue", "Day before the 1st Thursday" */
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+/** "Dec 20" */
+const shortDate = (day: string) => `${MONTHS[Number(day.slice(5, 7)) - 1]} ${Number(day.slice(8, 10))}`;
+
+/**
+ * A repeat rule in words: "Weekdays", "Every 2 weeks on Tue", "Day before the 1st Thursday",
+ * "Daily until Dec 20"
+ */
 export function describeRepeat(r: Repeat): string {
+  const s = describeRule(r);
+  return r.until ? `${s} until ${shortDate(r.until)}` : s;
+}
+
+function describeRule(r: Repeat): string {
   let s: string;
   switch (r.kind) {
     case 'daily':
@@ -228,6 +275,8 @@ export function describeRepeat(r: Repeat): string {
       break;
     case 'afterDone':
       return r.every === 1 ? `1 ${r.unit} after it’s done` : `${r.every} ${r.unit}s after it’s done`;
+    case 'perWeek':
+      return r.times === 1 ? 'Once a week' : r.times === 2 ? 'Twice a week' : `${r.times} times a week`;
   }
   const off = r.offset ?? 0;
   if (!off) return s;

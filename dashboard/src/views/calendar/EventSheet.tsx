@@ -3,9 +3,11 @@ import { dataStore, useData } from '../../data/store';
 import { evLabel, isFamily, leaveBy, person } from '../../data/select';
 import { fmt } from '../../lib/fmt';
 import { useNow } from '../../lib/clock';
-import { closeSheet, openSheet, toast } from '../../app/ui';
+import { closeSheet, go, openSheet, toast } from '../../app/ui';
+import { tappable } from '../../ui/tappable';
+import { openList } from '../lists/Lists';
 import { setTaskDone } from '../../data/taskListActions';
-import { openEditEventSheet, removeEvent } from './AddEventSheet';
+import { openEditEventSheet, remindLabel, removeEvent } from './AddEventSheet';
 import { Icon } from '../../ui/Icon';
 import { Avatar, eventStyle, toneStyle } from '../../ui/people';
 import { SheetHeader } from '../../ui/headers';
@@ -31,11 +33,13 @@ export function openEventSheet(e: CalEvent): void {
 }
 
 function EventSheet({ e }: { e: CalEvent }) {
-  const data = useData('ALL', 'calendars', 'family', 'people');
+  const data = useData('ALL', 'calendars', 'family', 'lists', 'people');
   const now = useNow();
   const fam = isFamily(data, e);
   const who = fam ? data.people : e.people.map((id) => person(data, id));
   const cal = data.calendars.find((c) => c.id === e.calendar);
+  const list = e.list ? data.lists.find((l) => l.id === e.list) : undefined;
+  const items = list?.items.filter((i) => !i.heading) ?? [];
   return (
     <div className={css.evs} style={eventStyle(data, e)}>
       <div className={css.band}>
@@ -74,6 +78,37 @@ function EventSheet({ e }: { e: CalEvent }) {
                   {p.name}
                 </span>
               ))}
+            </div>
+          </div>
+        )}
+        {e.remind != null && (
+          <div className={css.row}>
+            <Icon name="bell" size={28} />
+            <div>
+              <b>{remindLabel(e.remind, !!e.allDay)}</b>
+              <span>Reminder on phones</span>
+            </div>
+          </div>
+        )}
+        {list && (
+          <div
+            className={css.row + ' ' + css.tap}
+            role="button"
+            tabIndex={0}
+            {...tappable(() => {
+              closeSheet();
+              openList(list.id);
+              go('lists');
+            })}
+          >
+            <Icon name="list" size={28} />
+            <div>
+              <b>
+                {list.emoji} {list.title || 'Untitled list'}
+              </b>
+              <span>
+                {items.length ? `${items.filter((i) => i.done).length} of ${items.length} done` : 'Empty list'} · Open
+              </span>
             </div>
           </div>
         )}

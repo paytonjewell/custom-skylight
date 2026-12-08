@@ -39,6 +39,7 @@ import {
   refreshCalendarLists,
   refreshCalendars,
   restoreEvent,
+  getRepeat,
   syncCalendars,
 } from './google';
 import { deletePush, getPush, prunePushSent, savePush, sendReminders, testPush } from './push';
@@ -276,6 +277,8 @@ async function calendarRoute(
   const [evCal, gid] = pathParts(path, '/api/events/*/*', any) ?? [];
   if (gid && m === 'PATCH') return editEvent(req, env, evCal, gid);
   if (gid && m === 'DELETE') return deleteEvent(env, evCal, gid);
+  const [pCal, pGid] = pathParts(path, '/api/events/*/*/repeat', any) ?? [];
+  if (pGid && m === 'GET') return getRepeat(env, pCal, pGid);
   const [rCal, rGid] = pathParts(path, '/api/events/*/*/restore', any) ?? [];
   if (rGid && m === 'POST') return restoreEvent(req, env, rCal, rGid);
   return null;

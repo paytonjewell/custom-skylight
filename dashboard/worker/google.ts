@@ -5,13 +5,15 @@
 // the dashboard writes to Google first, then updates the copy.
 //
 // Whose an event is comes from its calendar (src/data/calendar.ts), unless the dashboard chose people
-// for it. Those, and an emoji chosen for it, are kept on the Google event as private extended
-// properties (WHO, EMOJI), hidden in Google; the title stays as typed.
+// for it. Those, an emoji chosen for it, its phone reminder and the list that goes with it are kept on
+// the Google event as private extended properties (WHO, EMOJI, REMIND, LIST), hidden in Google; the
+// title stays as typed.
 //
 // Repeating events come as their single occurrences (singleEvents), so changing one changes just that
 // occurrence, as in Google Calendar's "This event". The dashboard can make one too: it sends Google the
-// repeat (an RRULE, src/lib/rrule.ts) and fetches the occurrences straight back.
-import type { CalendarInfo, EventRecord } from '../src/data/types';
+// repeat (an RRULE, src/lib/rrule.ts) and fetches the occurrences straight back, and change the repeat
+// of a series (or make a one-off repeat) the same way.
+import type { CalendarInfo, EventRecord, EventRepeat } from '../src/data/types';
 import { dayDiff, isDay, shiftDay } from '../src/lib/repeat';
 import { RRULE_RE } from '../src/lib/rrule';
 import { bad, done, json, jsonText, notFound, readJson } from './http';
@@ -45,6 +47,11 @@ const COLOR = /^#[0-9a-fA-F]{6}$/;
 /** The private extended property holding the people chosen on the dashboard ("jacob,john", "family") */
 const WHO = 'hqWho';
 const EMOJI = 'hqEmoji';
+const REMIND = 'hqRemind';
+const LIST = 'hqList';
+/** Reminders from a day after it starts (all day: 11:59 PM on the day) to a week before */
+const REMIND_MIN = -1439;
+const REMIND_MAX = 7 * 1440;
 
 class GoogleError extends Error {
   readonly status: number;
@@ -272,6 +279,8 @@ interface GEvent {
   start?: GTime;
   end?: GTime;
   recurringEventId?: string;
+  /** A series' repeat: RRULE (and EXDATE/RDATE) lines */
+  recurrence?: string[];
   extendedProperties?: { private?: Record<string, string> };
   /** self: this calendar is the event's organizer (not just a guest's copy) */
   organizer?: { self?: boolean };
@@ -371,7 +380,9 @@ export function toRecord(e: GEvent, calendar: string): EventRecord | null {
   const start = e.start.date ?? e.start.dateTime,
     end = e.end.date ?? e.end.dateTime;
   if (!start || !end) return null;
-  const who = e.extendedProperties?.private?.[WHO]?.split(',').filter((p) => PERSON.test(p));
+  const own = e.extendedProperties?.private ?? {};
+  const who = own[WHO]?.split(',').filter((p) => PERSON.test(p));
+  const remind = own[REMIND] ? Number(own[REMIND]) : Number.NaN;
   return {
     id: e.id,
     calendar,
@@ -384,7 +395,9 @@ export function toRecord(e: GEvent, calendar: string): EventRecord | null {
     recurring: !!e.recurringEventId,
     ...(e.recurringEventId ? { series: e.recurringEventId } : {}),
     ...(who?.length ? { people: who } : {}),
-    ...(e.extendedProperties?.private?.[EMOJI] ? { emoji: e.extendedProperties.private[EMOJI].slice(0, 32) } : {}),
+    ...(own[EMOJI] ? { emoji: own[EMOJI].slice(0, 32) } : {}),
+    ...(Number.isInteger(remind) && remind >= REMIND_MIN && remind <= REMIND_MAX ? { remind } : {}),
+    ...(own[LIST] && ID.test(own[LIST]) ? { list: own[LIST] } : {}),
     ...(e.organizer && !e.organizer.self ? { guest: true } : {}),
   };
 }
@@ -653,6 +666,19 @@ export function eventFields(v: unknown, partial: boolean): Partial<EventRecord> 
       out.people = b.people as string[];
     else return null;
   }
+  // A phone reminder, in minutes before it starts; null takes it off
+  if (b.remind !== undefined) {
+    if (b.remind === null) out.remind = null;
+    else if (Number.isInteger(b.remind) && (b.remind as number) >= REMIND_MIN && (b.remind as number) <= REMIND_MAX)
+      out.remind = b.remind as number;
+    else return null;
+  }
+  // The list that goes with it; null takes it off
+  if (b.list !== undefined) {
+    if (b.list === null) out.list = null;
+    else if (typeof b.list === 'string' && ID.test(b.list)) out.list = b.list;
+    else return null;
+  }
   if (!partial && !out.title) return null;
   const times = ['start', 'end', 'allDay'].filter((k) => b[k] !== undefined);
   // Times change together, so they can be checked against each other
@@ -677,12 +703,13 @@ function toGoogle(f: Partial<EventRecord>, clear: boolean): Record<string, unkno
   if (f.title !== undefined) g.summary = f.title;
   if (f.location !== undefined) g.location = f.location;
   if (f.notes !== undefined) g.description = f.notes;
-  if (f.people !== undefined || f.emoji !== undefined) {
-    const own: Record<string, string> = {};
-    if (f.people !== undefined) own[WHO] = f.people.join(',');
-    if (f.emoji !== undefined) own[EMOJI] = f.emoji;
-    g.extendedProperties = { private: own };
-  }
+  // Blank takes one off (toRecord skips blank ones)
+  const own: Record<string, string> = {};
+  if (f.people !== undefined) own[WHO] = f.people.join(',');
+  if (f.emoji !== undefined) own[EMOJI] = f.emoji;
+  if (f.remind !== undefined) own[REMIND] = f.remind === null ? '' : String(f.remind);
+  if (f.list !== undefined) own[LIST] = f.list ?? '';
+  if (Object.keys(own).length) g.extendedProperties = { private: own };
   if (f.start !== undefined) {
     const t = (v: string) =>
       f.allDay ? { date: v, ...(clear ? { dateTime: null } : {}) } : { dateTime: v, ...(clear ? { date: null } : {}) };
@@ -775,8 +802,13 @@ export async function editEvent(req: Request, env: Env, calId: string, gid: stri
   if (!b || !f) return bad('Expected event fields');
   let at = await calendarFor(env, calId);
   if (!at?.c.writable) return bad('Can’t change that calendar', 403);
+  // A new repeat: for the whole series, or to make a one-off repeat
+  const rrule = b.recurrence;
+  if (rrule !== undefined && (typeof rrule !== 'string' || rrule.length > 200 || !RRULE_RE.test(rrule)))
+    return bad('That repeat isn’t one the dashboard makes');
   // The whole series (`gid` is its id), from one occurrence's form
-  if (b.scope === 'all') return editSeries(env, at, gid, f, b.from);
+  if (b.scope === 'all') return editSeries(env, at, gid, f, b.from, rrule);
+  if (rrule) return makeRepeat(env, at, gid, f, rrule);
   try {
     // Moving to another calendar (same Google account only; Google can't move between accounts)
     if (typeof b.calendar === 'string' && b.calendar !== calId) {
@@ -817,13 +849,17 @@ async function editSeries(
   sid: string,
   f: Partial<EventRecord>,
   from: unknown,
+  rrule?: string,
 ): Promise<Response> {
   const { start, end, allDay, ...rest } = f;
   const path = `/calendars/${enc(at.c.google_id)}/events/${enc(sid)}`;
   try {
     const g = toGoogle(rest, false);
-    if (start !== undefined && end !== undefined) {
-      const master = await gapi<GEvent>(env, at.a, path);
+    const times = start !== undefined && end !== undefined;
+    const master = times || rrule ? await gapi<GEvent>(env, at.a, path) : null;
+    // A new repeat replaces the RRULE; any EXDATE/RDATE lines Google keeps stay as they are
+    if (rrule) g.recurrence = [...(master?.recurrence ?? []).filter((l) => !l.startsWith('RRULE:')), rrule];
+    if (master && times) {
       if (!master.start || !master.end) return bad('Couldn’t read that repeating event', 502);
       if (allDay !== !!master.start.date) return bad('Switch between all day and a time one event at a time');
       if (typeof from !== 'string' || (allDay ? !isDay(from) : Number.isNaN(Date.parse(from))))
@@ -842,6 +878,56 @@ async function editSeries(
     await gapi(env, at.a, path, { method: 'PATCH', body: JSON.stringify(g) });
     await syncCalendar(env, at.c, at.a);
     return done();
+  } catch (e) {
+    return failed(e) ?? Promise.reject(e);
+  }
+}
+
+/**
+ * PATCH /api/events/:calendar/:id { ...fields with the times, recurrence }: make a one-off event
+ * repeat. Google needs the time zone to repeat a timed event (the household's, as for a new one); the
+ * calendar is copied again to bring back the occurrences, which replace the one-off.
+ */
+async function makeRepeat(
+  env: Env,
+  at: { c: CalendarRow; a: AccountRow },
+  gid: string,
+  f: Partial<EventRecord>,
+  rrule: string,
+): Promise<Response> {
+  if (f.start === undefined || f.end === undefined) return bad('Expected the event’s times');
+  try {
+    const g = toGoogle(f, true);
+    g.recurrence = [rrule];
+    if (!f.allDay) {
+      const timeZone = validTz(env.HOME_TZ) ? env.HOME_TZ : 'UTC';
+      g.start = { dateTime: f.start, date: null, timeZone };
+      g.end = { dateTime: f.end, date: null, timeZone };
+    }
+    await gapi(env, at.a, `/calendars/${enc(at.c.google_id)}/events/${enc(gid)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(g),
+    });
+    await syncCalendar(env, at.c, at.a);
+    return done();
+  } catch (e) {
+    return failed(e) ?? Promise.reject(e);
+  }
+}
+
+/**
+ * GET /api/events/:calendar/:series/repeat: how a repeating event repeats (its RRULE, or null when
+ * it has none) and when the series starts, for the editor to show and change
+ */
+export async function getRepeat(env: Env, calId: string, sid: string): Promise<Response> {
+  if (!GID.test(sid)) return bad('Bad event');
+  const at = await calendarFor(env, calId);
+  if (!at) return notFound('No such calendar');
+  try {
+    const e = await gapi<GEvent>(env, at.a, `/calendars/${enc(at.c.google_id)}/events/${enc(sid)}`);
+    const start = e.start?.date ?? e.start?.dateTime;
+    if (!start) return bad('Couldn’t read that repeating event', 502);
+    return json<EventRepeat>({ rrule: e.recurrence?.find((l) => l.startsWith('RRULE:')) ?? null, start });
   } catch (e) {
     return failed(e) ?? Promise.reject(e);
   }

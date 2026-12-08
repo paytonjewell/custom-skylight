@@ -8,6 +8,7 @@ import { ID, PERSON } from './validate';
 
 const MAX_TITLE = 200;
 const MAX_EMOJI = 16;
+const MAX_NOTES = 2000;
 const MAX_DONE = 5000;
 /** How far back completions are sent to the app (habit heatmaps show a year) */
 const HISTORY_DAYS = 400;
@@ -31,6 +32,7 @@ interface TaskRow {
   list_item_id: string | null;
   created_at: string;
   position: number | null;
+  notes: string;
 }
 interface DoneRow {
   task_id: string;
@@ -55,6 +57,7 @@ const toTask = (r: TaskRow): Task => ({
   listId: r.list_id,
   listItemId: r.list_item_id,
   created: r.created_at,
+  ...(r.notes ? { notes: r.notes } : {}),
   ...(r.position != null ? { position: r.position } : {}),
 });
 const toDone = (r: DoneRow): TaskDone => ({ task: r.task_id, day: r.day, at: r.done_at, by: r.done_by });
@@ -133,6 +136,10 @@ export function fields(v: unknown, partial: boolean): Partial<Task> | null {
     if (typeof b.emoji !== 'string' || b.emoji.length > MAX_EMOJI) return null;
     out.emoji = b.emoji;
   }
+  if (has('notes')) {
+    if (typeof b.notes !== 'string' || b.notes.length > MAX_NOTES) return null;
+    out.notes = b.notes.trim();
+  }
   if (has('who')) {
     if (typeof b.who !== 'string' || !PERSON.test(b.who)) return null;
     out.who = b.who;
@@ -209,8 +216,8 @@ export async function addTask(req: Request, env: Env): Promise<Response> {
   try {
     await env.DB.batch([
       env.DB.prepare(
-        `INSERT INTO tasks (id, title, emoji, who, repeat, due, slot, time, habit, on_calendar, remind, notify, list_id, list_item_id, created_at, updated_at, position)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO tasks (id, title, emoji, who, repeat, due, slot, time, habit, on_calendar, remind, notify, list_id, list_item_id, created_at, updated_at, position, notes)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       ).bind(
         b.id,
         f.title,
@@ -229,6 +236,7 @@ export async function addTask(req: Request, env: Env): Promise<Response> {
         typeof b.created === 'string' && !Number.isNaN(Date.parse(b.created)) ? new Date(b.created).toISOString() : at,
         at,
         f.position ?? null,
+        f.notes ?? '',
       ),
       ...rows.map((r) => insertDone(env, b.id as string, r!)),
     ]);
@@ -254,6 +262,7 @@ const COLUMNS: Record<string, [string, (v: never) => unknown]> = {
   listId: ['list_id', (v) => v],
   listItemId: ['list_item_id', (v) => v],
   position: ['position', (v) => v],
+  notes: ['notes', (v) => v],
 };
 
 /** PATCH /api/tasks/:id (any task fields) */

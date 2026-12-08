@@ -46,13 +46,16 @@ describe('tasks', () => {
       { ...task, title: 'Take out recycling', notify: ['john', 'mary'], created: '2026-11-01T12:00:00.000Z' },
     ]);
 
-    expect((await api('PATCH', '/api/tasks/task0001', { title: 'Recycling', position: 2 })).status).toBe(204);
+    expect(
+      (await api('PATCH', '/api/tasks/task0001', { title: 'Recycling', position: 2, notes: ' Blue bin ' })).status,
+    ).toBe(204);
     expect((await api('PATCH', '/api/tasks/task0001', { slot: 'teatime' })).status).toBe(400);
+    expect((await api('PATCH', '/api/tasks/task0001', { notes: 'x'.repeat(2001) })).status).toBe(400);
     expect(
       (await api('PUT', '/api/tasks/task0001/done/2026-11-16', { at: '2026-11-16T20:00:00Z', by: 'john' })).status,
     ).toBe(204);
     got = await get<Tasks>('/api/tasks');
-    expect(got.tasks[0]).toMatchObject({ title: 'Recycling', position: 2 });
+    expect(got.tasks[0]).toMatchObject({ title: 'Recycling', position: 2, notes: 'Blue bin' });
     expect(got.done).toEqual([{ task: 'task0001', day: '2026-11-16', at: '2026-11-16T20:00:00.000Z', by: 'john' }]);
 
     expect((await api('DELETE', '/api/tasks/task0001/done/2026-11-16')).status).toBe(204);

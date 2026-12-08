@@ -61,6 +61,8 @@ export function toCalEvent(r: EventRecord, c: Calendar, people: Person[]): CalEv
     ...(r.location ? { loc: r.location } : {}),
     ...(r.notes ? { notes: r.notes } : {}),
     recurring: r.recurring,
+    ...(r.remind != null ? { remind: r.remind } : {}),
+    ...(r.list ? { list: r.list } : {}),
     // No one's: placed like a family event, in the calendar's colour
     people: who.length ? who : people.map((p) => p.id),
     ...(c.person === 'none' ? { color: c.color } : {}),

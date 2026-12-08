@@ -172,6 +172,7 @@ function TaskRow({ x, viewing, checking, streak: _streak, ...swipe }: { x: DueIt
     <>
       <Icon name="refresh" size={13} />
       {describeRepeat(t.repeat)}
+      {x.week && ` · ${x.week.done} of ${x.week.times} this week`}
     </>
   ) : list ? (
     <>
@@ -207,12 +208,15 @@ function TaskRow({ x, viewing, checking, streak: _streak, ...swipe }: { x: DueIt
       <span className={css.text}>
         <b>{t.title}</b>
         {(sub || at) && (
-          <small>
-            {sub}
-            {sub && at && ' · '}
-            {at}
+          // Each in one piece; the time goes under when they don't fit side by side (Tasks.module.css .meta)
+          <small className={css.meta}>
+            <span>
+              {sub && <span>{sub}</span>}
+              {at && <span className={css.at}>{at}</span>}
+            </span>
           </small>
         )}
+        {t.notes && <small className={css.note}>{t.notes}</small>}
       </span>
       {/* No emoji box to turn into a check: a tick at the end says it's done */}
       {!t.emoji && done && <Icon name="check" size={20} className={css.doneTick} />}
@@ -237,7 +241,10 @@ function HabitRow({ x, checking, streak, ...swipe }: { x: DueItem } & RowProps) 
           <span className="num">{streak}</span>
         </span>
       )}
-      <span className={css.count + ' num'}>{done ? 1 : 0}/1</span>
+      {/* So many times a week: how many this week, of how many */}
+      <span className={css.count + ' num'}>
+        {x.week ? `${x.week.done + (checking && !x.done ? 1 : 0)}/${x.week.times}` : `${done ? 1 : 0}/1`}
+      </span>
     </SwipeRow>
   );
 }

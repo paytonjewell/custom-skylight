@@ -27,14 +27,17 @@ final class Reminders {
         if (Build.VERSION.SDK_INT < 26) return;
         NotificationManager nm = ctx.getSystemService(NotificationManager.class);
         if (nm.getNotificationChannel(CHANNEL) != null) return;
-        NotificationChannel ch = new NotificationChannel(CHANNEL, "Task reminders", NotificationManager.IMPORTANCE_HIGH);
-        ch.setDescription("Reminders for tasks, at the time set on each task");
+        NotificationChannel ch = new NotificationChannel(CHANNEL, "Reminders", NotificationManager.IMPORTANCE_HIGH);
+        ch.setDescription("Reminders for tasks and events");
         ch.enableVibration(true);
         ch.setVibrationPattern(new long[] { 0, 200, 100, 200 });
         nm.createNotificationChannel(ch);
     }
 
-    /** The data the server sends: title, body, tag, and task, day and by when it's a task's reminder */
+    /**
+     * The data the server sends: title, body, tag, and task, day and by when it's a task's reminder;
+     * view: what tapping it opens ("calendar" for an event's, else Tasks)
+     */
     static void show(Context ctx, Map<String, String> data) {
         ensureChannel(ctx);
         String tag = orDefault(data.get("tag"), "reminder");
@@ -42,7 +45,7 @@ final class Reminders {
         String day = data.get("day");
 
         Intent open = new Intent(ctx, MainActivity.class)
-            .putExtra(EXTRA_OPEN, "tasks")
+            .putExtra(EXTRA_OPEN, "calendar".equals(data.get("view")) ? "calendar" : "tasks")
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         NotificationCompat.Builder b = new NotificationCompat.Builder(ctx, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_reminder)

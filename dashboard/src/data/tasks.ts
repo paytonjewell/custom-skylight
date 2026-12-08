@@ -2,7 +2,17 @@
 // (src/lib/repeat.ts), when they were done, and occurrences changed on their own (TaskChange:
 // skipped, moved to another day, or someone else's, another part of the day, time or reminder).
 // Pure functions, shared with the Worker (reminders, the phone widget).
-import { carriesOver, dayOf, dueAfter, nextOccurrence, occursOn, prevOccurrence, shiftDay } from '../lib/repeat';
+import {
+  carriesOver,
+  dayOf,
+  dueAfter,
+  endedBy,
+  mondayOf,
+  nextOccurrence,
+  occursOn,
+  prevOccurrence,
+  shiftDay,
+} from '../lib/repeat';
 import type { Slot, Task, TaskChange, TaskDone } from './types';
 
 /** A task as it shows on a day: the due day it's for, and whether that's been done */
@@ -16,6 +26,8 @@ export interface DueItem {
   done: TaskDone | null;
   /** A missed due day still waiting (weekly-or-rarer repeats, dated one-offs) */
   overdue: boolean;
+  /** "So many times a week": how many times it's been done that week (this day's included), of how many */
+  week?: { done: number; times: number };
 }
 
 /** Parts of the day, in the order they show (Anytime first) */
@@ -59,6 +71,12 @@ const lastDay = (rows: TaskDone[]) =>
 /** The day a completion was checked off (local time) */
 const checkedOn = (r: TaskDone) => dayOf(new Date(r.at));
 
+/** Times it was done in `day`'s week (Monday to Sunday), up to `day`; `before`: not counting `day` itself */
+export function doneInWeek(rows: TaskDone[], day: string, before = false): number {
+  const monday = mondayOf(day);
+  return rows.filter((x) => x.day >= monday && (before ? x.day < day : x.day <= day)).length;
+}
+
 /**
  * One task on `day` (seen from `today`), or null if it doesn't show. Past days show what was due
  * and what was done; future days show what's coming. Overdue carry-overs only show on today.
@@ -84,6 +102,23 @@ export function dueItem(
       overdue,
     };
   };
+  if (r?.kind === 'perWeek') {
+    // Due each day of the week until it's been done that many times. A day it was done shows (ticked)
+    // even past that; days it wasn't done just aren't due once the week's count is reached.
+    if (!occursOn(r, day) || changeOn(day)?.skip) return null;
+    const done = rows.find((x) => x.day === day) ?? null;
+    const before = doneInWeek(rows, day, true);
+    if (!done && before >= r.times) return null;
+    const change = changeOn(day);
+    return {
+      task: withChange(t, change),
+      ...(change ? { change } : {}),
+      day,
+      done,
+      overdue: false,
+      week: { done: before + (done ? 1 : 0), times: r.times },
+    };
+  }
   if (r && r.kind !== 'afterDone') {
     // A repeating task due this very day is that day's: done only if this day was checked off. (A
     // check-off made this day for another day, like catching up on yesterday, mustn't stand in for
@@ -112,6 +147,7 @@ export function dueItem(
   if (r.kind === 'afterDone') {
     // Its changes are for the day it's due (it has only the one occurrence at a time)
     const due = dueAfter(r, lastDay(rows));
+    if (endedBy(r, due)) return null;
     const change = changeOn(due);
     const task = withChange(t, change);
     const extra = change ? { change } : {};
@@ -175,9 +211,19 @@ export function nextDue(t: Task, rows: TaskDone[], today: string, changes: TaskC
     if (rows.length) return { day: null, overdue: false, done: true };
     return { day: t.due, overdue: !!t.due && t.due < today, done: false };
   }
+  // Past its last day: finished, like a one-off that's done
+  if (endedBy(t.repeat, today)) return { day: null, overdue: false, done: true };
   // Due (or overdue) today and not done yet
   const now = dueItem(t, rows, today, today, changes);
   if (now && !now.done) return { day: now.day, overdue: now.overdue, done: false };
+  // So many times a week: the next day it would show (next week's, once this week's are done)
+  if (t.repeat.kind === 'perWeek') {
+    for (let i = 1; i <= 14; i++) {
+      const day = shiftDay(today, i);
+      if (dueItem(t, rows, day, today, changes)) return { day, overdue: false, done: false };
+    }
+    return { day: null, overdue: false, done: endedBy(t.repeat, shiftDay(today, 14)) };
+  }
   // The next occurrence that isn't skipped (one moved shows on the day it moved to)
   let from = shiftDay(today, 1);
   for (let i = 0; i < 100; i++) {

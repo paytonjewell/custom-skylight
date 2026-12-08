@@ -1,4 +1,5 @@
-// Add or edit a task: what, who, how often, when in the day, and whether it's a habit. The common
+// Add or edit a task: what, who, how often (and until when), when in the day, whether it's a habit,
+// and notes. The common
 // repeats are one tap (Once, Daily, Weekdays, Weekly, Monthly); the rest (every few days, weeks or
 // months; the 1st Thursday, or the day before it) are under Custom. Repeats can count from the due
 // date (the calendar) or from when it was last done ("1 week after it's done"). Opened from one day's
@@ -19,7 +20,7 @@ import {
 } from '../../data/taskListActions';
 import { SLOTS, withChange } from '../../data/tasks';
 import { Segmented } from '../../ui/Segmented';
-import { dayOf, describeRepeat, shiftDay } from '../../lib/repeat';
+import { dayOf, describeRepeat, nthOccurrence, shiftDay } from '../../lib/repeat';
 import { now as clockNow } from '../../lib/clock';
 import { fmtDate, fmtDateShort } from '../../lib/days';
 import { peopleWithPhones, usePush } from '../../data/push';
@@ -28,7 +29,8 @@ import { openList } from '../lists/Lists';
 import { PersonPicker } from '../../ui/PersonPicker';
 import { EmojiTitle } from '../../ui/EmojiTitle';
 import { RepeatPicker } from './RepeatPicker';
-import { toControls, toRepeat } from './repeatControls';
+import { fromDone, toControls, toRepeat } from './repeatControls';
+import { RepeatEnds, type EndKind } from './RepeatEnds';
 import css from './TaskSheet.module.css';
 import { phonePeople } from '../../data/select';
 import { taskPickerPeople } from './settings';
@@ -74,6 +76,10 @@ function TaskSheet({
   const [who, setWho] = useState(task?.who ?? defaults?.who ?? 'any');
   const [due, setDue] = useState<string | null>(task?.due ?? defaults?.due ?? null);
   const [often, setOften] = useState(() => toControls(task?.repeat ?? null, today));
+  const [ends, setEnds] = useState<EndKind>(task?.repeat?.until ? 'until' : 'never');
+  const [endCount, setEndCount] = useState(10);
+  const [until, setUntil] = useState(task?.repeat?.until ?? shiftDay(today, 30));
+  const [notes, setNotes] = useState(task?.notes ?? '');
   const [slot, setSlot] = useState<Slot>(task?.slot ?? defaults?.slot ?? 'anytime');
   const [habit, setHabit] = useState(task?.habit ?? defaults?.habit ?? false);
   const [emoji, setEmoji] = useState(task?.emoji ?? defaults?.emoji ?? '');
@@ -113,7 +119,20 @@ function TaskSheet({
   /** The list this is a reminder from (if it still exists) */
   const fromList = data.lists.find((l) => l.id === (task?.listId ?? defaults?.listId));
 
-  const repeat = toRepeat(often, today);
+  const rule = toRepeat(often, today);
+  /** A number of times only for repeats that follow the calendar */
+  const canCount = !!rule && !fromDone(often) && rule.kind !== 'perWeek';
+  /** Counting from today, or from its start if that's later */
+  const from = rule && rule.start > today ? rule.start : today;
+  /** The last day it's due, from the Ends choice (null: it goes on) */
+  const endDay = (): string | null => {
+    if (!rule || ends === 'never') return null;
+    if (ends === 'count') return canCount ? nthOccurrence(rule, from, endCount) : null;
+    // Days compare as text ('YYYY-MM-DD'); not before it starts
+    return [until, rule.start].sort()[1];
+  };
+  const lastDay = endDay();
+  const repeat = rule && lastDay ? { ...rule, until: lastDay } : rule;
 
   const save = () => {
     if (task && occ && one) {
@@ -150,6 +169,7 @@ function TaskSheet({
       notify: remind ? notify : [],
       listId: task?.listId ?? defaults?.listId ?? null,
       listItemId: task?.listItemId ?? defaults?.listItemId ?? null,
+      notes: notes.trim(),
     };
     closeSheet();
     if (task) {
@@ -288,6 +308,18 @@ function TaskSheet({
           </div>
         </div>
       )}
+      {!one && repeat && (
+        <RepeatEnds
+          ends={ends === 'count' && !canCount ? 'never' : ends}
+          onEnds={setEnds}
+          count={endCount}
+          onCount={setEndCount}
+          until={until}
+          onUntil={setUntil}
+          min={from}
+          allowCount={canCount}
+        />
+      )}
       {!one && repeat && <p className={css.summary}>{describeRepeat(repeat)}</p>}
 
       <div className="label">When</div>
@@ -358,6 +390,20 @@ function TaskSheet({
             <small>Keep a streak, and show it in the habits panel</small>
           </span>
         </label>
+      )}
+
+      {!one && (
+        <>
+          <div className="label">Notes</div>
+          <textarea
+            className={css.notes}
+            rows={2}
+            maxLength={2000}
+            placeholder="Optional"
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+          />
+        </>
       )}
 
       <div className="sheet-actions">

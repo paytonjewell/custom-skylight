@@ -2,16 +2,19 @@
 // the day, all day or the times, and where. New events go on the default calendar (Calendar settings).
 // Who it's for starts as whose the calendar says (names in the title, on one that goes by names) and
 // can be changed; a change is kept on the event. The title is saved exactly as typed.
-// A new event can repeat, as tasks do (the same "How often", less what Google can't repeat), with an
+// An event can repeat, as tasks do (the same "How often", less what Google can't repeat), with an
 // end: never, after so many times, or on a day. Google keeps the repeat (src/lib/rrule.ts). Editing or
-// deleting an occurrence of a repeating event asks: just this one, or all of them.
-import { dayOf, describeRepeat, nextOccurrence, weekdayOf } from '../../lib/repeat';
-import { toRRule, type RepeatEnd } from '../../lib/rrule';
+// deleting an occurrence of a repeating event asks: just this one, or all of them; "All of them" can
+// change the repeat too (read back from Google), and a one-off can be made to repeat.
+// It can also send a phone reminder before it starts, and have a list (Lists screen) that goes with it.
+import { dayDiff, dayOf, describeRepeat, nextOccurrence, weekdayOf } from '../../lib/repeat';
+import { fromRRule, toRRule, type RepeatEnd } from '../../lib/rrule';
 import { RepeatPicker } from '../tasks/RepeatPicker';
+import { RepeatEnds } from '../tasks/RepeatEnds';
 import { toControls, toRepeat } from '../tasks/repeatControls';
 import { Stepper } from '../../ui/Stepper';
 import { Chip, DateChip } from '../../ui/Chip';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { CalEvent, Calendar, EventRecord } from '../../data/types';
 import { dataStore, useData } from '../../data/store';
 import {
@@ -20,19 +23,23 @@ import {
   deleteCalSeries,
   editCalEvent,
   editCalSeries,
+  repeatCalEvent,
   restoreCalEvent,
   type EventFields,
 } from '../../data/calendarActions';
 import { Segmented } from '../../ui/Segmented';
 import { SheetHeader } from '../../ui/headers';
 import { recordOf, whoFor } from '../../data/calendar';
-import { calendarPeople, person } from '../../data/select';
+import { calendarPeople, person, phonePeople } from '../../data/select';
 import { addDays, dayStart, sameDay, pad2 } from '../../lib/dates';
 import { fmt } from '../../lib/fmt';
 import { now as clockNow } from '../../lib/clock';
 import { closeSheet, openSheet, toast } from '../../app/ui';
+import { api } from '../../data/api';
+import { addList } from '../../data/taskListActions';
 import { EmojiTitle } from '../../ui/EmojiTitle';
 import { Avatar } from '../../ui/people';
+import { Icon } from '../../ui/Icon';
 import { PersonPicker } from '../../ui/PersonPicker';
 import { openCalendarSettings } from './CalendarSettings';
 import css from './AddEventSheet.module.css';
@@ -129,7 +136,7 @@ const at = (day: Date, t: string) => new Date(day.getFullYear(), day.getMonth(),
 const timeLabel = (t: string) => fmt.time(at(new Date(2000, 0, 1), t));
 
 function EventForm({ event, title: startTitle = '', onAdded, day: startDay }: { event?: CalEvent } & NewEvent) {
-  const data = useData('calendars', 'eventRecords', 'family', 'googleAccounts', 'people');
+  const data = useData('calendars', 'eventRecords', 'family', 'googleAccounts', 'lists', 'people');
   const [today] = useState(() => dayStart(clockNow()));
   const record = event ? recordOf(data, event) : undefined;
   /** Calendars it can go on: shown and writable (moving an existing one: same Google account only) */
@@ -179,11 +186,36 @@ function EventForm({ event, title: startTitle = '', onAdded, day: startDay }: { 
   const [notes, setNotes] = useState(event?.notes ?? '');
   /** An occurrence of a repeating event: change just it, or every one */
   const [scope, setScope] = useState<'one' | 'all'>('one');
-  // Repeating (new events only)
+  // Repeating: a new event or a one-off; a series' repeat is read from Google below
   const [rep, setRep] = useState(() => toControls(null, dayOf(first.day)));
   const [ends, setEnds] = useState<RepeatEnd['kind']>('never');
   const [count, setCount] = useState(10);
   const [until, setUntil] = useState(() => dayOf(addDays(first.day, 90)));
+  const seriesId = record?.series;
+  /** A series' repeat as Google has it: loading, or its rule (null: not one the editor can show) and first day */
+  const [series, setSeries] = useState<
+    'loading' | { orig: ReturnType<typeof fromRRule>; rrule: string | null; firstDay: string } | null
+  >(seriesId ? 'loading' : null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: read once, when the editor opens
+  useEffect(() => {
+    if (!seriesId || !record) return;
+    api.eventRepeat(record.calendar, seriesId).then(
+      (r) => {
+        const firstDay = r.start.slice(0, 10);
+        const orig = r.rrule ? fromRRule(r.rrule, firstDay) : null;
+        setSeries({ orig, rrule: r.rrule, firstDay });
+        if (!orig) return;
+        setRep(toControls(orig.repeat, dayOf(first.day)));
+        setEnds(orig.end.kind);
+        if (orig.end.kind === 'count') setCount(orig.end.count);
+        if (orig.end.kind === 'until') setUntil(orig.end.day);
+      },
+      () => setSeries({ orig: null, rrule: null, firstDay: '' }),
+    );
+  }, []);
+  const [remind, setRemind] = useState<number | null>(record?.remind ?? null);
+  /** The list that goes with it: a list's id, 'new' (one made on saving, named after the event), or null */
+  const [list, setList] = useState<string | null>(record?.list ?? null);
   /** A new day: the repeat's weekday and day of the month follow it, unless they were changed */
   const pickDay = (d: Date) => {
     const was = dayOf(day),
@@ -254,23 +286,49 @@ function EventForm({ event, title: startTitle = '', onAdded, day: startDay }: { 
     setEnd(fromMinutes(minutesOf(t) + length)); // keep the length
   };
 
+  const remindChoices = remindOptions(allDay, record?.remind);
+  /** All day ↔ a time: a reminder there's no such choice for becomes the usual one for the other */
+  const pickAllDay = (v: boolean) => {
+    setAllDay(v);
+    if (remind !== null && !remindOptions(v).some(([m]) => m === remind)) setRemind(v ? -480 : 30);
+  };
+  /** Whose phones a reminder goes to: its people's, or everyone's */
+  const phoneNames = phonePeople(data.people)
+    .filter((p) => who.includes(p.id))
+    .map((p) => p.name);
+  const remindTo =
+    phoneNames.length && phoneNames.length < phonePeople(data.people).length
+      ? `To ${phoneNames.join(' and ')}’s ${phoneNames.length === 1 ? 'phone' : 'phones'}, if reminders are on.`
+      : 'To everyone’s phones that have reminders on.';
+  /** The repeat can be set here: a new event, a one-off, or every occurrence of a series it can read */
+  const canRepeat =
+    !record ||
+    (!record.recurring ? true : !!seriesId && scope === 'all' && typeof series === 'object' && !!series?.orig);
+  /** Choosing Once for a series: it stops after this occurrence */
+  const stopping = !!seriesId && rep.mode === 'once';
+  const repeatEnd = (from: string): RepeatEnd =>
+    ends === 'count'
+      ? { kind: 'count', count }
+      : ends === 'until'
+        ? { kind: 'until', day: until < from ? from : until }
+        : { kind: 'never' };
+
   const save = () => {
     const name = title.trim() || 'New event';
     const eventDay = dayOf(day);
-    const repeat = !record && rep.mode !== 'once' ? toRepeat({ ...rep, start: eventDay }, eventDay) : null;
-    let endDay = until;
-    if (endDay < eventDay) endDay = eventDay;
-    const end: RepeatEnd =
-      ends === 'count'
-        ? { kind: 'count', count }
-        : ends === 'until'
-          ? { kind: 'until', day: endDay }
-          : { kind: 'never' };
-    const rrule = repeat ? toRRule(repeat, end, allDay) : null;
-    // Google counts the event's own day as the first time even when the repeat doesn't land on it
-    // ("Tuesdays", added on a Friday): start on the first day it does
-    const firstDay = repeat ? nextOccurrence(repeat, eventDay) : null;
-    const startDay = firstDay ? new Date(firstDay + 'T00:00:00') : day;
+    const loaded = typeof series === 'object' && series?.orig ? series : null;
+    // A series repeats from its first day; anything else, from this event's
+    const ruleStart = loaded ? loaded.firstDay : eventDay;
+    const repeat = canRepeat && rep.mode !== 'once' ? toRepeat({ ...rep, start: ruleStart }, ruleStart) : null;
+    let rrule = repeat ? toRRule(repeat, repeatEnd(ruleStart), allDay) : null;
+    if (loaded && stopping) rrule = toRRule(loaded.orig!.repeat, { kind: 'until', day: eventDay }, allDay);
+    // A series' repeat goes to Google only when it changed
+    if (loaded && rrule === toRRule(loaded.orig!.repeat, loaded.orig!.end, allDay)) rrule = null;
+    // Google counts the first day as the first time even when the repeat doesn't land on it
+    // ("Tuesdays", added on a Friday): start on the first day it does. A series moves by as much.
+    const firstDay = repeat ? nextOccurrence(repeat, ruleStart) : null;
+    const shift = rrule && firstDay ? dayDiff(ruleStart, firstDay) : 0;
+    const startDay = addDays(day, shift);
     const s = at(startDay, start);
     // Ends at or before it starts: the end is the next day
     const e = new Date(s.getTime() + length * 60000);
@@ -284,6 +342,7 @@ function EventForm({ event, title: startTitle = '', onAdded, day: startDay }: { 
       notes: notes.trim(),
       ...(people.length ? { people } : {}),
       ...(emoji ? { emoji } : {}),
+      ...(remind !== null ? { remind } : {}),
     };
     // Switching all day ↔ a time is one occurrence at a time: the form stays open to change it back
     if (record?.series && scope === 'all' && allDay !== record.allDay) {
@@ -291,16 +350,32 @@ function EventForm({ event, title: startTitle = '', onAdded, day: startDay }: { 
       return;
     }
     closeSheet();
+    // A new list for it, named after it
+    const listId = list === 'new' ? addList(name, emoji || '📝').id : list;
+    if (listId) f.list = listId;
     if (record) {
-      // Always sent on an edit, so clearing either one reaches Google
+      // Always sent on an edit, so clearing any of them reaches Google
       f.people = people;
       f.emoji = emoji;
+      f.remind = remind;
+      f.list = listId;
       const { calendar: to, ...rest } = f;
       if (scope === 'all' && record.series) {
-        editCalSeries(record, rest);
+        editCalSeries(record, rest, rrule ?? undefined);
         toast(
           <>
             Changed every <b>{name}</b>
+            {stopping && rrule ? `: last one ${fmt.monthShort(day)} ${day.getDate()}` : ''}
+          </>,
+          { icon: 'calendar' },
+        );
+        return;
+      }
+      if (rrule && !record.recurring) {
+        repeatCalEvent(record, to !== record.calendar ? { ...rest, calendar: to } : rest, rrule);
+        toast(
+          <>
+            <b>{name}</b> now repeats: {describeRepeat(repeat!).toLowerCase()}
           </>,
           { icon: 'calendar' },
         );
@@ -395,10 +470,10 @@ function EventForm({ event, title: startTitle = '', onAdded, day: startDay }: { 
 
       <div className="label">Time</div>
       <div className="chips">
-        <Chip on={allDay} onClick={() => setAllDay(true)}>
+        <Chip on={allDay} onClick={() => pickAllDay(true)}>
           All day
         </Chip>
-        <Chip on={!allDay} onClick={() => setAllDay(false)}>
+        <Chip on={!allDay} onClick={() => pickAllDay(false)}>
           At a time
         </Chip>
       </div>
@@ -444,49 +519,41 @@ function EventForm({ event, title: startTitle = '', onAdded, day: startDay }: { 
         </div>
       )}
 
-      {!record && (
+      {seriesId && scope === 'all' && series === 'loading' && <p className={css.note}>Reading how it repeats…</p>}
+      {seriesId && scope === 'all' && typeof series === 'object' && !series?.orig && (
+        <p className={css.note}>It repeats in a way only Google Calendar can change.</p>
+      )}
+      {canRepeat && (
         <>
           <RepeatPicker value={rep} onChange={setRep} forEvents />
+          {stopping && (
+            <p className={css.note}>
+              It stops repeating after this one ({fmt.monthShort(day)} {day.getDate()}).
+            </p>
+          )}
           {rep.mode !== 'once' && (
-            <>
-              <div className="label">Ends</div>
-              <div className="chips">
-                <Chip on={ends === 'never'} onClick={() => setEnds('never')}>
-                  Never
-                </Chip>
-                <Chip on={ends === 'count'} onClick={() => setEnds('count')}>
-                  After a number of times
-                </Chip>
-                <DateChip
-                  on={ends === 'until'}
-                  value={until}
-                  min={dayOf(day)}
-                  onChange={(v) => {
-                    if (v) setUntil(v);
-                    setEnds('until');
-                  }}
-                >
-                  {ends === 'until'
-                    ? 'Until ' + fmt.monthShort(new Date(until + 'T00:00:00')) + ' ' + Number(until.slice(8))
-                    : 'On a day'}
-                </DateChip>
-              </div>
-              {ends === 'count' && (
-                <div className="sheet-panel">
-                  <Stepper
-                    value={count}
-                    onChange={setCount}
-                    min={2}
-                    max={365}
-                    label="times"
-                    unit={(n) => (n === 1 ? 'time' : 'times')}
-                  />
-                </div>
-              )}
-            </>
+            <RepeatEnds
+              ends={ends}
+              onEnds={setEnds}
+              count={count}
+              onCount={setCount}
+              until={until}
+              onUntil={setUntil}
+              min={dayOf(day)}
+            />
           )}
         </>
       )}
+
+      <div className="label">Remind on phones</div>
+      <div className="chips">
+        {remindChoices.map(([m, label]) => (
+          <Chip key={String(m)} on={remind === m} onClick={() => setRemind(m)}>
+            {label}
+          </Chip>
+        ))}
+      </div>
+      {remind !== null && <p className={css.note}>{remindTo}</p>}
 
       <div className="label">Where</div>
       <input
@@ -503,6 +570,28 @@ function EventForm({ event, title: startTitle = '', onAdded, day: startDay }: { 
         value={notes}
         onChange={(e) => setNotes(e.target.value)}
       />
+
+      <div className="label">List</div>
+      <div className="chips">
+        <Chip on={!list} onClick={() => setList(null)}>
+          None
+        </Chip>
+        {data.lists.map((l) => (
+          <Chip key={l.id} on={list === l.id} onClick={() => setList(l.id)}>
+            {l.emoji} {l.title || 'Untitled list'}
+          </Chip>
+        ))}
+        {/* A list of its own, made when it's saved */}
+        <Chip on={list === 'new'} onClick={() => setList('new')}>
+          <Icon name="plus" size={18} /> New list
+        </Chip>
+      </div>
+      {list === 'new' && (
+        <p className={css.note}>A list called “{title.trim() || 'New event'}”, on the Lists screen.</p>
+      )}
+      {list && list !== 'new' && !data.lists.some((l) => l.id === list) && (
+        <p className={css.note}>Its list was deleted.</p>
+      )}
 
       <div className="sheet-actions">
         {event && (
@@ -528,6 +617,46 @@ function EventForm({ event, title: startTitle = '', onAdded, day: startDay }: { 
 }
 
 const calOf = (list: Calendar[], id: string) => list.find((c) => c.id === id);
+
+/**
+ * Reminder choices, in minutes before it starts (all day: before midnight that day). One it already
+ * has that isn't among them (set some other way) is kept as a choice too.
+ */
+function remindOptions(allDay: boolean, has?: number | null): [number | null, string][] {
+  const opts: [number | null, string][] = allDay
+    ? [
+        [null, 'None'],
+        [-480, '8 AM that day'],
+        [360, '6 PM the day before'],
+        [1800, '2 days before'],
+      ]
+    : [
+        [null, 'None'],
+        [0, 'When it starts'],
+        [10, '10 min before'],
+        [30, '30 min before'],
+        [60, '1 hour before'],
+        [120, '2 hours before'],
+        [1440, '1 day before'],
+      ];
+  if (has != null && !opts.some(([m]) => m === has)) opts.push([has, remindLabel(has, allDay)]);
+  return opts;
+}
+
+/** A reminder in words: "30 min before", "8 AM that day" */
+export function remindLabel(m: number, allDay: boolean): string {
+  if (allDay) {
+    const at = (mins: number) => fmt.time(new Date(2000, 0, 1, 0, mins));
+    if (m <= 0) return at(-m) + ' that day';
+    const daysBefore = Math.ceil(m / 1440);
+    return `${at(daysBefore * 1440 - m)} ${daysBefore === 1 ? 'the day before' : `${daysBefore} days before`}`;
+  }
+  if (m === 0) return 'When it starts';
+  if (m < 0) return `${-m} min after it starts`;
+  if (m % 1440 === 0) return m === 1440 ? '1 day before' : `${m / 1440} days before`;
+  if (m % 60 === 0) return m === 60 ? '1 hour before' : `${m / 60} hours before`;
+  return `${m} min before`;
+}
 
 /** A calendar's colour dot and whose it is */
 function CalendarMark({ c }: { c: Calendar }) {
