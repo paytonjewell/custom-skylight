@@ -32,6 +32,18 @@ export const setDoneView = (v: DoneView) => {
 };
 export const showing = (ids: string[] | null, id: string) => !ids || ids.includes(id);
 
+/** Chores in the day's list: one row per room (opens to its chores), or each on its own row. Saved on this device. */
+export type ChoreView = 'rooms' | 'each';
+export const CHORE_VIEWS: [ChoreView, string][] = [
+  ['rooms', 'By room'],
+  ['each', 'One by one'],
+];
+export const choreView = createStore<ChoreView>(stored('tasks.choreView', 'rooms') === 'each' ? 'each' : 'rooms');
+export const setChoreView = (v: ChoreView) => {
+  choreView.set(v);
+  store('tasks.choreView', v);
+};
+
 /** A saved list's toggle: all (or none) ticked means "all" */
 export function toggleIn(f: SavedIds, cur: string[] | null, all: string[], id: string) {
   const on = cur ?? all;

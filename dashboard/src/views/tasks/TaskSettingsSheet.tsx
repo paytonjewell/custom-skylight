@@ -10,12 +10,15 @@ import { Icon } from '../../ui/Icon';
 import { SheetHeader } from '../../ui/headers';
 import { PersonPicker } from '../../ui/PersonPicker';
 import {
+  CHORE_VIEWS,
+  choreView,
   DONE_VIEWS,
   SECTIONS,
   doneView,
   lanesOf,
   peopleFilter,
   sectionFilter,
+  setChoreView,
   setDoneView,
   showing,
   taskPickerPeople,
@@ -66,6 +69,7 @@ export function SettingsSheet({ data }: { data: PeopleData }) {
 export function ShowSettings({ labelClass = css.sheetLabel }: { labelClass?: string }) {
   const sections = useStore(sectionFilter.store, (s) => s);
   const show = useStore(doneView, (s) => s);
+  const chores = useStore(choreView, (s) => s);
   return (
     <>
       <div className={'label ' + labelClass}>Sections</div>
@@ -92,6 +96,14 @@ export function ShowSettings({ labelClass = css.sheetLabel }: { labelClass?: str
       <div className="chips">
         {DONE_VIEWS.map(([v, label]) => (
           <Chip key={v} on={show === v} onClick={() => setDoneView(v)}>
+            {label}
+          </Chip>
+        ))}
+      </div>
+      <div className={'label ' + labelClass}>Chores</div>
+      <div className="chips">
+        {CHORE_VIEWS.map(([v, label]) => (
+          <Chip key={v} on={chores === v} onClick={() => setChoreView(v)}>
             {label}
           </Chip>
         ))}

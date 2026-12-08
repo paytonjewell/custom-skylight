@@ -111,6 +111,16 @@
 .doneTick { color: var(--c); margin-right: 4px; stroke-width: 2.6; }
 .isDone .text b { color: var(--label-3); text-decoration: line-through; text-decoration-thickness: 1.5px; }
 
+/* ---------------------------------------------------------------- a room's chores together */
+.room { display: flex; flex-direction: column; gap: 6px; }
+.roomHead { width: 100%; }
+.roomChevron { flex: none; color: var(--label-3); }
+/* Its chores, opened: indented under it, with a line down the side */
+.roomItems {
+  display: flex; flex-direction: column; gap: 6px; margin-left: 22px; padding-left: 10px;
+  border-left: 2px solid var(--c-tint);
+}
+
 /* ---------------------------------------------------------------- one habit */
 .habit {
   display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 6px 12px 6px 6px;

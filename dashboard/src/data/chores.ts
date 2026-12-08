@@ -9,7 +9,7 @@
 // - one-offs: due once their day comes (or straight away, undated), clean once done
 // A chore never done is due.
 import { dayDiff, dayOf, dueAfter, endedBy, mondayOf, nextOccurrence, prevOccurrence, shiftDay } from '../lib/repeat';
-import { doneInWeek, dueItem } from './tasks';
+import { doneInWeek, dueItem, type DueItem } from './tasks';
 import type { Room, Task, TaskChange, TaskDone } from './types';
 
 export type Wear = 'clean' | 'building' | 'due';
@@ -118,6 +118,30 @@ export const byWear = (states: RoomState[]): RoomState[] =>
     .map((s, i) => ({ s, i }))
     .sort((a, b) => RANK[b.s.wear] - RANK[a.s.wear] || a.i - b.i)
     .map(({ s }) => s);
+
+/** A row in the day's list: a task, or a room's chores together */
+export type ListRow = { item: DueItem } | { room: Room; items: DueItem[] };
+
+/**
+ * The day's rows with chores grouped by room: a room with two or more chores in the list becomes one
+ * row, where its first chore would be; a room with just one keeps it on its own row
+ */
+export function groupChores(items: DueItem[], rooms: Room[]): ListRow[] {
+  const byRoom = new Map<string, DueItem[]>();
+  for (const x of items) {
+    const id = x.task.room;
+    if (id && rooms.some((r) => r.id === id)) byRoom.set(id, [...(byRoom.get(id) ?? []), x]);
+  }
+  const placed = new Set<string>();
+  return items.flatMap((x): ListRow[] => {
+    const id = x.task.room;
+    const together = id ? byRoom.get(id) : undefined;
+    if (!id || !together || together.length < 2) return [{ item: x }];
+    if (placed.has(id)) return [];
+    placed.add(id);
+    return [{ room: rooms.find((r) => r.id === id)!, items: together }];
+  });
+}
 
 /** What a room's wear says on its card */
 export const ROOM_WORDS: Record<Wear, string> = { clean: 'Clean', building: 'Building up', due: 'Needs cleaning' };

@@ -1,7 +1,7 @@
 // Tests for src/data/chores.ts: how worn each chore is, and each room
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
-import { byWear, choreState, roomStates } from '../src/data/chores.ts';
+import { byWear, choreState, groupChores, roomStates } from '../src/data/chores.ts';
 import type { Room, Task, TaskDone } from '../src/data/types.ts';
 import type { Repeat } from '../src/lib/repeat.ts';
 
@@ -110,4 +110,27 @@ test('rooms take their most worn chore, and the most worn rooms come first', () 
     byWear(states).map((s) => s.room.id),
     ['living', 'bath', 'kitchen'],
   );
+});
+
+test('the day’s list groups a room’s chores where its first one was, when it has two or more', () => {
+  const rooms: Room[] = [
+    { id: 'living', name: 'Living room', emoji: '🛋️' },
+    { id: 'kitchen', name: 'Kitchen', emoji: '🍳' },
+  ];
+  const item = (id: string, room?: string) => ({
+    task: chore(id, null, { room: room ?? null }),
+    day: TODAY,
+    done: null,
+    overdue: false,
+  });
+  const rows = groupChores(
+    [item('call'), item('vacuum', 'living'), item('counters', 'kitchen'), item('table', 'living'), item('email')],
+    rooms,
+  );
+  assert.deepEqual(
+    rows.map((r) => ('room' in r ? `${r.room.id}:${r.items.map((x) => x.task.id).join('+')}` : r.item.task.id)),
+    ['call', 'living:vacuum+table', 'counters', 'email'],
+  );
+  // A room that's been deleted: its chores are just tasks
+  assert.equal(groupChores([item('a', 'gone'), item('b', 'gone')], rooms).length, 2);
 });

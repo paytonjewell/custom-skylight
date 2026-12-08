@@ -1,9 +1,11 @@
 // One person's tasks for a day, as rows: a column on the Tasks screen, the person on their own
 // (Detail), and their sheet from Today. Rows get what they do from useTaskRows.
-import { useRef } from 'react';
-import type { Data } from '../../data/types';
+import { useRef, useState } from 'react';
+import type { Data, Room } from '../../data/types';
 import { useData } from '../../data/store';
 import { SLOTS, doneLate, type DueItem } from '../../data/tasks';
+import { groupChores } from '../../data/chores';
+import { useStore } from '../../lib/store';
 import { person } from '../../data/select';
 import { dayOf, describeRepeat } from '../../lib/repeat';
 import { fmtTime, shortDay } from '../../lib/days';
@@ -11,7 +13,7 @@ import { Icon } from '../../ui/Icon';
 import { toneStyle } from '../../ui/people';
 import { SwipeRow, deleteAction, editAction, laterAction } from '../../ui/SwipeRow';
 import { useListMotion } from '../../ui/useListMotion';
-import { type DoneView, showing, split } from './settings';
+import { choreView, type DoneView, showing, split } from './settings';
 import { type RowProps, useTaskDragging } from './useTaskRows';
 import css from './Tasks.module.css';
 
@@ -112,6 +114,8 @@ export function Detail({
 function SlotGroups({ who, day, items, sections, show, rowProps, habits }: ListProps & { habits: number }) {
   const { tasks, all, shownTasks } = split(items, sections, show);
   const dragging = useTaskDragging();
+  const rooms = useData('rooms').rooms;
+  const byRoom = useStore(choreView, (v) => v) === 'rooms';
   return (
     <>
       {SLOTS.map(([slot, label]) => {
@@ -121,9 +125,13 @@ function SlotGroups({ who, day, items, sections, show, rowProps, habits }: ListP
         return (
           <div key={slot} className={css.group} data-drop={who + '|' + slot} data-id={'slot:' + slot}>
             <div className={css.groupLabel}>{label}</div>
-            {group.map((x) => (
-              <TaskRow key={x.task.id} x={x} viewing={day} {...rowProps(x)} />
-            ))}
+            {(byRoom ? groupChores(group, rooms) : group.map((item) => ({ item }))).map((r) =>
+              'room' in r ? (
+                <RoomRow key={'room:' + r.room.id} room={r.room} items={r.items} viewing={day} rowProps={rowProps} />
+              ) : (
+                <TaskRow key={r.item.task.id} x={r.item} viewing={day} {...rowProps(r.item)} />
+              ),
+            )}
             {!group.length && <div className={css.dropHere}>Drop here</div>}
           </div>
         );
@@ -154,12 +162,75 @@ function swipeRowProps(id: string, title: string, r: Omit<RowProps, 'checking' |
   };
 }
 
-function TaskRow({ x, viewing, checking, streak: _streak, ...swipe }: { x: DueItem; viewing: string } & RowProps) {
+/**
+ * A room's chores in the day's list, together ("By room" in the settings): the room, what's left to
+ * do in it and how many are done. Tapping it opens its chores here, as ordinary rows.
+ */
+function RoomRow({
+  room,
+  items,
+  viewing,
+  rowProps,
+}: {
+  room: Room;
+  items: DueItem[];
+  viewing: string;
+  rowProps: (x: DueItem) => RowProps;
+}) {
+  const [open, setOpen] = useState(false);
+  const done = items.filter((x) => x.done).length;
+  const left = items.filter((x) => !x.done).map((x) => x.task.title);
+  return (
+    <div className={css.room + (open ? ' ' + css.roomOpen : '')} data-id={'room:' + room.id}>
+      <button
+        className={css.task + ' ' + css.roomHead + (left.length ? '' : ' ' + css.isDone)}
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+      >
+        <span className={css.mark}>
+          {room.emoji || '🏠'}
+          <span className={css.check}>
+            <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+              <path d="M5 12.5l4.5 4.5L19 7" />
+            </svg>
+          </span>
+        </span>
+        <span className={css.text}>
+          <b>{room.name}</b>
+          <small className={css.note}>{left.length ? left.join(', ') : 'All done'}</small>
+        </span>
+        <span className={css.count + ' num'}>
+          {done}/{items.length}
+        </span>
+        <Icon name={open ? 'up' : 'down'} size={18} className={css.roomChevron} />
+      </button>
+      {open && (
+        <div className={css.roomItems}>
+          {items.map((x) => (
+            <TaskRow key={x.task.id} x={x} viewing={viewing} inRoom {...rowProps(x)} />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function TaskRow({
+  x,
+  viewing,
+  inRoom,
+  checking,
+  streak: _streak,
+  ...swipe
+}: { x: DueItem; viewing: string; inRoom?: boolean } & RowProps) {
   const t = x.task;
   const done = !!x.done || checking;
   const today = dayOf(new Date());
   // A reminder from a list item names the list
-  const list = useData('lists').lists.find((l) => l.id === t.listId);
+  const data = useData('lists', 'rooms');
+  const list = data.lists.find((l) => l.id === t.listId);
+  // A chore names its room, unless it's showing under it
+  const room = !inRoom && t.room ? data.rooms.find((r) => r.id === t.room) : undefined;
   const sub = x.overdue ? (
     <span className={css.late}>Overdue · {shortDay(x.day, today)}</span>
   ) : x.done && doneLate(x) ? (
@@ -207,10 +278,15 @@ function TaskRow({ x, viewing, checking, streak: _streak, ...swipe }: { x: DueIt
       )}
       <span className={css.text}>
         <b>{t.title}</b>
-        {(sub || at) && (
+        {(room || sub || at) && (
           // Each in one piece; the time goes under when they don't fit side by side (Tasks.module.css .meta)
           <small className={css.meta}>
             <span>
+              {room && (
+                <span>
+                  {room.emoji} {room.name}
+                </span>
+              )}
               {sub && <span>{sub}</span>}
               {at && <span className={css.at}>{at}</span>}
             </span>
