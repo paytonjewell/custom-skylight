@@ -1,9 +1,11 @@
 // One person's tasks for a day, as rows: a column on the Tasks screen, the person on their own
-// (Detail), and their sheet from Today. Rows get what they do from useTaskRows.
+// (Detail), and their sheet from Today. Rows get what they do from useTaskRows. A task with steps, and a
+// room's chores ("By room"), open in place to rows indented under them.
 import { useRef, useState } from 'react';
 import type { Data, Room } from '../../data/types';
 import { useData } from '../../data/store';
-import { SLOTS, doneLate, type DueItem } from '../../data/tasks';
+import { SLOTS, doneLate, stepsDone, type DueItem } from '../../data/tasks';
+import { setStepDone } from '../../data/taskListActions';
 import { groupChores } from '../../data/chores';
 import { useStore } from '../../lib/store';
 import { person } from '../../data/select';
@@ -129,7 +131,7 @@ function SlotGroups({ who, day, items, sections, show, rowProps, habits }: ListP
               'room' in r ? (
                 <RoomRow key={'room:' + r.room.id} room={r.room} items={r.items} viewing={day} rowProps={rowProps} />
               ) : (
-                <TaskRow key={r.item.task.id} x={r.item} viewing={day} {...rowProps(r.item)} />
+                <ItemRow key={r.item.task.id} x={r.item} viewing={day} rowProps={rowProps} />
               ),
             )}
             {!group.length && <div className={css.dropHere}>Drop here</div>}
@@ -207,8 +209,96 @@ function RoomRow({
       {open && (
         <div className={css.roomItems}>
           {items.map((x) => (
-            <TaskRow key={x.task.id} x={x} viewing={viewing} inRoom {...rowProps(x)} />
+            <ItemRow key={x.task.id} x={x} viewing={viewing} inRoom rowProps={rowProps} />
           ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** A task's row: one with steps opens to them; any other checks off when tapped */
+function ItemRow({
+  x,
+  viewing,
+  inRoom,
+  rowProps,
+}: {
+  x: DueItem;
+  viewing: string;
+  inRoom?: boolean;
+  rowProps: (x: DueItem) => RowProps;
+}) {
+  return x.task.steps?.length ? (
+    <StepsRow x={x} viewing={viewing} inRoom={inRoom} {...rowProps(x)} />
+  ) : (
+    <TaskRow x={x} viewing={viewing} inRoom={inRoom} {...rowProps(x)} />
+  );
+}
+
+/**
+ * A task with steps: tapping it opens its steps under it (swiping still edits, deletes or moves it).
+ * Checking off the last step completes it; the count says how many are done.
+ */
+function StepsRow({
+  x,
+  viewing: _viewing,
+  inRoom,
+  checking: _checking,
+  streak: _streak,
+  ...swipe
+}: { x: DueItem; viewing: string; inRoom?: boolean } & RowProps) {
+  const [open, setOpen] = useState(false);
+  const data = useData('rooms', 'stepDone');
+  const t = x.task;
+  const steps = t.steps ?? [];
+  const done = stepsDone(t, x.day, !!x.done, data.stepDone);
+  const left = steps.filter((s) => !done.has(s.id)).map((s) => s.title);
+  const room = !inRoom && t.room ? data.rooms.find((r) => r.id === t.room) : undefined;
+  const by = t.who === 'any' ? null : t.who;
+  return (
+    <div className={css.room} data-id={t.id}>
+      <SwipeRow
+        {...swipeRowProps(t.id, t.title, { ...swipe, onTap: () => setOpen(!open) })}
+        className={(x.done ? css.isDone : '') + (swipe.lifted ? ' ' + css.lifted : '')}
+        slideClass={css.task}
+      >
+        <span className={css.mark}>
+          {t.emoji || <Icon name="list" size={22} />}
+          <span className={css.check}>
+            <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+              <path d="M5 12.5l4.5 4.5L19 7" />
+            </svg>
+          </span>
+        </span>
+        <span className={css.text}>
+          <b>{t.title}</b>
+          <small className={css.note}>
+            {room ? `${room.emoji} ${room.name} · ` : ''}
+            {left.length ? left.join(', ') : 'All done'}
+          </small>
+        </span>
+        <span className={css.count + ' num'}>
+          {done.size}/{steps.length}
+        </span>
+        <Icon name={open ? 'up' : 'down'} size={18} className={css.roomChevron} />
+      </SwipeRow>
+      {open && (
+        <div className={css.roomItems}>
+          {steps.map((s) => {
+            const on = done.has(s.id);
+            return (
+              <button
+                key={s.id}
+                className={css.step + (on ? ' ' + css.stepDone : '')}
+                aria-pressed={on}
+                onClick={() => setStepDone(t, s.id, x.day, !on, by)}
+              >
+                <span className={css.stepCheck}>{on && <Icon name="check" size={16} />}</span>
+                <span className={css.stepTitle}>{s.title}</span>
+              </button>
+            );
+          })}
         </div>
       )}
     </div>

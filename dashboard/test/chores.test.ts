@@ -2,6 +2,7 @@
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import { byWear, choreState, groupChores, roomStates } from '../src/data/chores.ts';
+import { stepsDone } from '../src/data/tasks.ts';
 import type { Room, Task, TaskDone } from '../src/data/types.ts';
 import type { Repeat } from '../src/lib/repeat.ts';
 
@@ -133,4 +134,21 @@ test('the day’s list groups a room’s chores where its first one was, when it
   );
   // A room that's been deleted: its chores are just tasks
   assert.equal(groupChores([item('a', 'gone'), item('b', 'gone')], rooms).length, 2);
+});
+
+test('steps: all done once the task is, otherwise the ones checked off for that day', () => {
+  const t = chore('bedtime', null, {
+    steps: [
+      { id: 'bath', title: 'Bath' },
+      { id: 'teeth', title: 'Teeth' },
+    ],
+  });
+  const rows = [
+    { task: 'bedtime', step: 'bath', day: TODAY },
+    { task: 'bedtime', step: 'teeth', day: '2026-12-08' }, // another day's
+    { task: 'bedtime', step: 'gone', day: TODAY }, // a step since deleted
+    { task: 'other', step: 'teeth', day: TODAY },
+  ];
+  assert.deepEqual([...stepsDone(t, TODAY, false, rows)], ['bath']);
+  assert.deepEqual([...stepsDone(t, TODAY, true, rows)].sort(), ['bath', 'teeth']);
 });

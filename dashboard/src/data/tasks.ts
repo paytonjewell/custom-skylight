@@ -13,7 +13,7 @@ import {
   prevOccurrence,
   shiftDay,
 } from '../lib/repeat';
-import type { Slot, Task, TaskChange, TaskDone } from './types';
+import type { Slot, StepDone, Task, TaskChange, TaskDone } from './types';
 
 /** A task as it shows on a day: the due day it's for, and whether that's been done */
 export interface DueItem {
@@ -162,6 +162,17 @@ export function dueItem(
   const c = changeOn(prev);
   if (c?.skip || (c?.moveTo && c.moveTo >= today)) return null;
   return occurrence(prev, true);
+}
+
+/**
+ * Which of a task's steps are done for one due day: all of them once the task is done; otherwise
+ * the ones checked off for that day
+ */
+export function stepsDone(t: Task, day: string, taskDone: boolean, stepDone: StepDone[]): Set<string> {
+  const steps = t.steps ?? [];
+  if (taskDone) return new Set(steps.map((s) => s.id));
+  const ids = new Set(steps.map((s) => s.id));
+  return new Set(stepDone.filter((x) => x.task === t.id && x.day === day && ids.has(x.step)).map((x) => x.step));
 }
 
 /**

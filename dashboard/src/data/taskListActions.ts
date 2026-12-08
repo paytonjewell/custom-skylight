@@ -8,6 +8,7 @@ import { dropTitle, saveList, saveTitleSoon } from './listSync';
 import { dataStore, newId } from './store';
 import { taskMoveEdits, type MoveEdit, type TaskDrop } from './taskMove';
 import { saveTask } from './taskSync';
+import { stepsDone } from './tasks';
 import type { Checklist, Data, ListItem, Room, Task, TaskChange, TaskDone } from './types';
 
 const set = dataStore.set;
@@ -134,9 +135,47 @@ function writeTaskDone(taskId: string, day: string, done: boolean, by: string | 
     set((d) => ({ ...d, taskDone: [...others(d), row] }));
     saveTask(() => api.markDone(taskId, day, { at: row.at, by }));
   } else {
-    set((d) => ({ ...d, taskDone: others(d) }));
+    // Its steps for that day go too (the Worker clears them as well)
+    set((d) => ({
+      ...d,
+      taskDone: others(d),
+      stepDone: d.stepDone.filter((x) => !(x.task === taskId && x.day === day)),
+    }));
     saveTask(() => api.unmarkDone(taskId, day));
   }
+}
+
+/**
+ * Check a step off for a task's due day, or un-check it. Checking off the last one completes the task;
+ * un-checking one of a done task un-completes it and keeps the others checked.
+ */
+export function setStepDone(t: Task, stepId: string, day: string, done: boolean, by: string | null = null): void {
+  const d = dataStore.get();
+  const steps = t.steps ?? [];
+  const taskDone = d.taskDone.some((x) => x.task === t.id && x.day === day);
+  const had = stepsDone(t, day, taskDone, d.stepDone);
+  if (done === had.has(stepId)) return;
+  const write = (id: string, on: boolean) => {
+    set((x) => ({
+      ...x,
+      stepDone: on
+        ? [...x.stepDone, { task: t.id, step: id, day }]
+        : x.stepDone.filter((s) => !(s.task === t.id && s.step === id && s.day === day)),
+    }));
+    saveTask(() => (on ? api.markStep(t.id, id, day) : api.unmarkStep(t.id, id, day)));
+  };
+  if (!done) {
+    if (taskDone) {
+      // Not done after all: the task comes undone, and its other steps stay checked
+      setTaskDone(t.id, day, false, by);
+      for (const s of steps) if (s.id !== stepId) write(s.id, true);
+    } else write(stepId, false);
+    return;
+  }
+  const last = steps.every((s) => s.id === stepId || had.has(s.id));
+  if (!last) haptic('tick');
+  write(stepId, true);
+  if (last) setTaskDone(t.id, day, true, by);
 }
 
 // Rooms chores belong to (the House screen). Saved with the tasks (src/data/taskSync.ts). They show

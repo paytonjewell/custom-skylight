@@ -6,8 +6,15 @@ import { createSync } from './sync';
 
 const sync = createSync({
   load: api.tasks,
-  apply: ({ tasks, done, changes, rooms }) =>
-    dataStore.set((d) => ({ ...d, tasks, taskDone: done, taskChanges: changes ?? [], rooms: rooms ?? [] })),
+  apply: ({ tasks, done, changes, rooms, stepDone }) =>
+    dataStore.set((d) => ({
+      ...d,
+      tasks,
+      taskDone: done,
+      taskChanges: changes ?? [],
+      rooms: rooms ?? [],
+      stepDone: stepDone ?? [],
+    })),
   failMessage: 'Couldn’t save a change to your tasks',
   keep: 'tasks.last',
 });

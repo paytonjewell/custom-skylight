@@ -121,6 +121,19 @@
   border-left: 2px solid var(--c-tint);
 }
 
+/* A task's steps, opened under it */
+.step {
+  display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 6px 12px;
+  border-radius: var(--r-sm); background: var(--row-on-tint); text-align: left;
+}
+.stepCheck {
+  flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center;
+  border: 2px solid var(--c); color: var(--c-ink); transition: background-color .15s;
+}
+.stepDone .stepCheck { background: var(--c); }
+.stepTitle { flex: 1; min-width: 0; font-size: var(--fs-md); overflow-wrap: anywhere; }
+.stepDone .stepTitle { color: var(--label-3); text-decoration: line-through; text-decoration-thickness: 1.5px; }
+
 /* ---------------------------------------------------------------- one habit */
 .habit {
   display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 6px 12px 6px 6px;

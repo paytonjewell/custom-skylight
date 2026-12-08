@@ -35,9 +35,11 @@ import {
   editTask,
   getTasks,
   markDone,
+  markStep,
   orderRooms,
   setChange,
   unmarkDone,
+  unmarkStep,
 } from './tasks';
 import {
   addEvent,
@@ -265,6 +267,11 @@ async function taskRoute(req: Request, env: Env, path: string, m: string): Promi
   const [cid, cday] = pathParts(path, '/api/tasks/*/changes/*', (p, i) => (i ? isDay(p) : isId(p))) ?? [];
   if (cday && m === 'PUT') return setChange(req, env, cid, cday);
   if (cday && m === 'DELETE') return clearChange(env, cid, cday);
+  // A step checked off (or not) for a due day
+  const [sid, step, sday] =
+    pathParts(path, '/api/tasks/*/steps/*/done/*', (p, i) => (i === 2 ? isDay(p) : isId(p))) ?? [];
+  if (sday && m === 'PUT') return markStep(env, sid, step, sday);
+  if (sday && m === 'DELETE') return unmarkStep(env, sid, step, sday);
   return null;
 }
 

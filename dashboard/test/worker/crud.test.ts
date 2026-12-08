@@ -113,6 +113,49 @@ describe('rooms', () => {
   });
 });
 
+describe('steps', () => {
+  type Info = { tasks: { id: string; steps?: unknown }[]; done: { task: string }[]; stepDone: unknown[] };
+  test('saved with the task, checked off per day, and cleared when the task comes undone', async () => {
+    const steps = [
+      { id: 'step0001', title: ' Bath ' },
+      { id: 'step0002', title: 'Teeth' },
+    ];
+    const res = await api('POST', '/api/tasks', {
+      id: 'steptask',
+      title: 'Bedtime',
+      emoji: '🌙',
+      who: 'any',
+      repeat: null,
+      due: null,
+      slot: 'evening',
+      steps,
+    });
+    expect(res.status).toBe(201);
+    // Bad steps: a blank title, the same id twice
+    expect((await api('PATCH', '/api/tasks/steptask', { steps: [{ id: 'step0003', title: ' ' }] })).status).toBe(400);
+    expect((await api('PATCH', '/api/tasks/steptask', { steps: [steps[0], steps[0]] })).status).toBe(400);
+
+    expect((await api('PUT', '/api/tasks/steptask/steps/step0001/done/2026-12-09')).status).toBe(204);
+    expect((await api('PUT', '/api/tasks/nosuchtask/steps/step0001/done/2026-12-09')).status).toBe(404);
+    let got = await get<Info>('/api/tasks');
+    expect(got.tasks.find((t) => t.id === 'steptask')?.steps).toEqual([
+      { id: 'step0001', title: 'Bath' },
+      { id: 'step0002', title: 'Teeth' },
+    ]);
+    expect(got.stepDone).toContainEqual({ task: 'steptask', step: 'step0001', day: '2026-12-09' });
+
+    // Done, then not: its steps for the day go too
+    await api('PUT', '/api/tasks/steptask/done/2026-12-09', { at: '2026-12-09T20:00:00Z' });
+    expect((await api('DELETE', '/api/tasks/steptask/done/2026-12-09')).status).toBe(204);
+    got = await get<Info>('/api/tasks');
+    expect(got.stepDone).not.toContainEqual(expect.objectContaining({ task: 'steptask' }));
+
+    await api('PUT', '/api/tasks/steptask/steps/step0002/done/2026-12-09');
+    expect((await api('DELETE', '/api/tasks/steptask')).status).toBe(204);
+    expect((await get<Info>('/api/tasks')).stepDone).not.toContainEqual(expect.objectContaining({ task: 'steptask' }));
+  });
+});
+
 describe('lists', () => {
   type Lists = { id: string; title: string; emoji: string; items: { id: string; text: string; done: boolean }[] }[];
 

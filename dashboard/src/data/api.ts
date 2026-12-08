@@ -182,6 +182,8 @@ export const api = {
   markDone: (id: string, day: string, p: { at: string; by: string | null }) =>
     send('PUT', `/api/tasks/${id}/done/${day}`, p),
   unmarkDone: (id: string, day: string) => send('DELETE', `/api/tasks/${id}/done/${day}`),
+  markStep: (id: string, step: string, day: string) => send('PUT', `/api/tasks/${id}/steps/${step}/done/${day}`),
+  unmarkStep: (id: string, step: string, day: string) => send('DELETE', `/api/tasks/${id}/steps/${step}/done/${day}`),
   /** One occurrence of a repeating task, changed on its own (replaces its earlier change) */
   setTaskChange: (id: string, day: string, c: Omit<TaskChange, 'task' | 'day'>) =>
     send('PUT', `/api/tasks/${id}/changes/${day}`, c),

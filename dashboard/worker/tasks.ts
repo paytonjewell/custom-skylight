@@ -1,7 +1,8 @@
-// Tasks API: tasks, when they were done, occurrences of repeating ones changed on their own, and the
-// rooms chores belong to (D1: tasks, task_done, task_changes, rooms). Ids are made by the app, so changes show at once there and are
+// Tasks API: tasks, when they were done, occurrences of repeating ones changed on their own, steps
+// checked off, and the rooms chores belong to (D1: tasks, task_done, task_changes, task_step_done,
+// rooms). Ids are made by the app, so changes show at once there and are
 // saved here in the background, one at a time.
-import type { Room, Slot, Task, TaskChange, TaskDone, TasksInfo } from '../src/data/types';
+import type { Room, Slot, Step, Task, TaskChange, TaskDone, TasksInfo } from '../src/data/types';
 import { isDay, parseRepeat } from '../src/lib/repeat';
 import { bad, done, json, notFound, now, readJson } from './http';
 import { ID, PERSON, readIds, reorder, str } from './validate';
@@ -9,6 +10,7 @@ import { ID, PERSON, readIds, reorder, str } from './validate';
 const MAX_TITLE = 200;
 const MAX_EMOJI = 16;
 const MAX_NOTES = 2000;
+const MAX_STEPS = 30;
 const MAX_DONE = 5000;
 /** How far back completions are sent to the app (habit heatmaps show a year) */
 const HISTORY_DAYS = 400;
@@ -34,6 +36,7 @@ interface TaskRow {
   position: number | null;
   notes: string;
   room: string | null;
+  steps: string;
 }
 interface DoneRow {
   task_id: string;
@@ -60,6 +63,7 @@ const toTask = (r: TaskRow): Task => ({
   created: r.created_at,
   ...(r.notes ? { notes: r.notes } : {}),
   ...(r.room ? { room: r.room } : {}),
+  ...(r.steps && r.steps !== '[]' ? { steps: JSON.parse(r.steps) as Step[] } : {}),
   ...(r.position != null ? { position: r.position } : {}),
 });
 const toDone = (r: DoneRow): TaskDone => ({ task: r.task_id, day: r.day, at: r.done_at, by: r.done_by });
@@ -69,11 +73,16 @@ const toChange = (r: { task_id: string; day: string; data: string }): TaskChange
   day: r.day,
 });
 
-const loaded = (tasks: D1Result, rows: D1Result, changes: D1Result, rooms?: D1Result): TasksInfo => ({
+const loaded = (tasks: D1Result, rows: D1Result, changes: D1Result, rooms?: D1Result, steps?: D1Result): TasksInfo => ({
   tasks: (tasks.results as unknown as TaskRow[]).map(toTask),
   done: (rows.results as unknown as DoneRow[]).map(toDone),
   changes: (changes.results as unknown as { task_id: string; day: string; data: string }[]).map(toChange),
   rooms: (rooms?.results ?? []) as unknown as Room[],
+  stepDone: ((steps?.results ?? []) as unknown as { task_id: string; step_id: string; day: string }[]).map((r) => ({
+    task: r.task_id,
+    step: r.step_id,
+    day: r.day,
+  })),
 });
 /** Occurrence changes for days from `since` (or moved to one) */
 const changesSince = (env: Env, since: string, where = '1') =>
@@ -85,13 +94,14 @@ const changesSince = (env: Env, since: string, where = '1') =>
 /** Tasks, their completions from about the last year, and occurrence changes over the same time */
 export async function loadTasks(env: Env): Promise<TasksInfo> {
   const since = new Date(Date.now() - HISTORY_DAYS * 864e5).toISOString().slice(0, 10);
-  const [tasks, rows, changes, rooms] = await env.DB.batch([
+  const [tasks, rows, changes, rooms, steps] = await env.DB.batch([
     env.DB.prepare('SELECT * FROM tasks ORDER BY created_at'),
     env.DB.prepare('SELECT task_id, day, done_at, done_by FROM task_done WHERE day >= ? ORDER BY done_at').bind(since),
     changesSince(env, since),
     env.DB.prepare('SELECT id, name, emoji FROM rooms ORDER BY position, created_at'),
+    env.DB.prepare('SELECT task_id, step_id, day FROM task_step_done WHERE day >= ?').bind(since),
   ]);
-  return loaded(tasks, rows, changes, rooms);
+  return loaded(tasks, rows, changes, rooms, steps);
 }
 
 /**
@@ -176,6 +186,25 @@ export function fields(v: unknown, partial: boolean): Partial<Task> | null {
     if (b[k] !== null && !(typeof b[k] === 'string' && ID.test(b[k]))) return null;
     out[k] = b[k] as string | null;
   }
+  if (has('steps')) {
+    const st = b.steps;
+    if (
+      !Array.isArray(st) ||
+      st.length > MAX_STEPS ||
+      !st.every(
+        (x) =>
+          x &&
+          typeof x.id === 'string' &&
+          ID.test(x.id) &&
+          typeof x.title === 'string' &&
+          x.title.trim() &&
+          x.title.length <= MAX_TITLE,
+      ) ||
+      new Set(st.map((x) => x.id)).size !== st.length
+    )
+      return null;
+    out.steps = st.map((x) => ({ id: x.id, title: x.title.trim() }));
+  }
   if (has('position')) {
     if (b.position !== null && !(typeof b.position === 'number' && Number.isFinite(b.position))) return null;
     out.position = b.position as number | null;
@@ -220,8 +249,8 @@ export async function addTask(req: Request, env: Env): Promise<Response> {
   try {
     await env.DB.batch([
       env.DB.prepare(
-        `INSERT INTO tasks (id, title, emoji, who, repeat, due, slot, time, habit, on_calendar, remind, notify, list_id, list_item_id, created_at, updated_at, position, notes, room)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO tasks (id, title, emoji, who, repeat, due, slot, time, habit, on_calendar, remind, notify, list_id, list_item_id, created_at, updated_at, position, notes, room, steps)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       ).bind(
         b.id,
         f.title,
@@ -242,6 +271,7 @@ export async function addTask(req: Request, env: Env): Promise<Response> {
         f.position ?? null,
         f.notes ?? '',
         f.room ?? null,
+        JSON.stringify(f.steps ?? []),
       ),
       ...rows.map((r) => insertDone(env, b.id as string, r!)),
     ]);
@@ -269,6 +299,7 @@ const COLUMNS: Record<string, [string, (v: never) => unknown]> = {
   position: ['position', (v) => v],
   notes: ['notes', (v) => v],
   room: ['room', (v) => v],
+  steps: ['steps', (v) => JSON.stringify(v ?? [])],
 };
 
 /** PATCH /api/tasks/:id (any task fields) */
@@ -286,9 +317,10 @@ export async function editTask(req: Request, env: Env, id: string): Promise<Resp
 
 /** DELETE /api/tasks/:id (and its history and occurrence changes) */
 export async function deleteTask(env: Env, id: string): Promise<Response> {
-  const [, , gone] = await env.DB.batch([
+  const [, , , gone] = await env.DB.batch([
     env.DB.prepare('DELETE FROM task_done WHERE task_id = ?').bind(id),
     env.DB.prepare('DELETE FROM task_changes WHERE task_id = ?').bind(id),
+    env.DB.prepare('DELETE FROM task_step_done WHERE task_id = ?').bind(id),
     env.DB.prepare('DELETE FROM tasks WHERE id = ?').bind(id),
   ]);
   return gone.meta.changes ? done() : notFound('No such task');
@@ -345,9 +377,33 @@ export async function markDone(req: Request, env: Env, id: string, day: string):
   return done();
 }
 
-/** DELETE /api/tasks/:id/done/:day: not done after all */
+/** DELETE /api/tasks/:id/done/:day: not done after all (its steps for that day too) */
 export async function unmarkDone(env: Env, id: string, day: string): Promise<Response> {
-  await env.DB.prepare('DELETE FROM task_done WHERE task_id = ? AND day = ?').bind(id, day).run();
+  await env.DB.batch([
+    env.DB.prepare('DELETE FROM task_done WHERE task_id = ? AND day = ?').bind(id, day),
+    env.DB.prepare('DELETE FROM task_step_done WHERE task_id = ? AND day = ?').bind(id, day),
+  ]);
+  return done();
+}
+
+/** PUT /api/tasks/:id/steps/:step/done/:day: a step checked off for that due day */
+export async function markStep(env: Env, id: string, step: string, day: string): Promise<Response> {
+  const { meta } = await env.DB.prepare(
+    'INSERT OR IGNORE INTO task_step_done (task_id, step_id, day) SELECT ?1, ?2, ?3 FROM tasks WHERE id = ?1',
+  )
+    .bind(id, step, day)
+    .run();
+  if (meta.changes) return done();
+  return (await env.DB.prepare('SELECT 1 FROM tasks WHERE id = ?').bind(id).first())
+    ? done()
+    : notFound('No such task');
+}
+
+/** DELETE /api/tasks/:id/steps/:step/done/:day */
+export async function unmarkStep(env: Env, id: string, step: string, day: string): Promise<Response> {
+  await env.DB.prepare('DELETE FROM task_step_done WHERE task_id = ? AND step_id = ? AND day = ?')
+    .bind(id, step, day)
+    .run();
   return done();
 }
 

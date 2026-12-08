@@ -1,5 +1,5 @@
 // Add or edit a task: what, who, which room it's a chore in, how often (and until when), when in the
-// day, whether it's a habit, and notes. The common
+// day, whether it's a habit, its steps, and notes. The common
 // repeats are one tap (Once, Daily, Weekdays, Weekly, Monthly); the rest (every few days, weeks or
 // months; the 1st Thursday, or the day before it) are under Custom. Repeats can count from the due
 // date (the calendar) or from when it was last done ("1 week after it's done"). Opened from one day's
@@ -7,7 +7,7 @@
 // skipped) or every time. Its title and emoji are always the task's, every time.
 import { Chip, DateChip } from '../../ui/Chip';
 import { useState } from 'react';
-import type { Slot, Task } from '../../data/types';
+import type { Slot, Step, Task } from '../../data/types';
 import { useData } from '../../data/store';
 import {
   addTask,
@@ -31,6 +31,7 @@ import { EmojiTitle } from '../../ui/EmojiTitle';
 import { RepeatPicker } from './RepeatPicker';
 import { canCountFromDone, fromDone, toControls, toRepeat } from './repeatControls';
 import { RepeatEnds, type EndKind } from './RepeatEnds';
+import { StepsEditor } from './StepsEditor';
 import css from './TaskSheet.module.css';
 import { phonePeople } from '../../data/select';
 import { taskPickerPeople } from './settings';
@@ -85,6 +86,7 @@ function TaskSheet({
   const [until, setUntil] = useState(task?.repeat?.until ?? shiftDay(today, 30));
   const [notes, setNotes] = useState(task?.notes ?? '');
   const [room, setRoom] = useState<string | null>(task?.room ?? defaults?.room ?? null);
+  const [steps, setSteps] = useState<Step[]>(task?.steps ?? []);
   /** A chore wears out from when it was last done, so giving a task a room counts its repeat from then */
   const pickRoom = (id: string | null) => {
     if (id && !room && canCountFromDone(often)) setOften({ ...often, basis: 'done' });
@@ -181,6 +183,8 @@ function TaskSheet({
       listItemId: task?.listItemId ?? defaults?.listItemId ?? null,
       notes: notes.trim(),
       room: room && data.rooms.some((r) => r.id === room) ? room : null,
+      // Habit rows don't show steps
+      steps: repeat && habit ? (task?.steps ?? []) : steps,
     };
     closeSheet();
     if (task) {
@@ -417,6 +421,14 @@ function TaskSheet({
             <small>Keep a streak, and show it in the habits panel</small>
           </span>
         </label>
+      )}
+
+      {!one && !(repeat && habit) && (
+        <>
+          <div className="label">Steps</div>
+          <StepsEditor steps={steps} onChange={setSteps} />
+          {steps.length > 0 && <p className={css.hint}>Checking off the last step completes the task.</p>}
+        </>
       )}
 
       {!one && (

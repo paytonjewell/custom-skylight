@@ -163,6 +163,8 @@ export interface Task {
   notes?: string;
   /** The room it's a chore in (Room id); absent or null: not a chore */
   room?: string | null;
+  /** Steps, in order: they share its schedule, and checking off the last one completes it */
+  steps?: Step[];
   /** Its place in its group, when dragged into one (lower first); null/absent: the usual order */
   position?: number | null;
 }
@@ -416,6 +418,8 @@ export interface Data {
   taskChanges: TaskChange[];
   /** Rooms chores belong to, in order */
   rooms: Room[];
+  /** Steps checked off on tasks not finished yet */
+  stepDone: StepDone[];
   stores: GroceryStore[];
   catOrder: Record<string, string[]>;
   groceries: Grocery[];
@@ -473,6 +477,20 @@ export interface TasksInfo {
   done: TaskDone[];
   changes: TaskChange[];
   rooms: Room[];
+  stepDone: StepDone[];
+}
+
+/** One step of a task */
+export interface Step {
+  id: string;
+  title: string;
+}
+
+/** A step checked off, for the task's due day it counts for (while the task isn't done yet) */
+export interface StepDone {
+  task: string;
+  step: string;
+  day: string;
 }
 
 /** A room or area of the home that chores belong to (the House screen), in the order they show */
