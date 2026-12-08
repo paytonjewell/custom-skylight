@@ -1,6 +1,6 @@
 /* Locked modes (LockMode.tsx): over everything but the sleep screen (Overlays.module.css). */
 .lock { position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: 66; background: #000; color: #fff; }
-/* touch-action: none, so swipes and two-finger holds reach the page instead of the browser */
+/* touch-action: none, so swipes and the corner hold reach the page instead of the browser */
 .photos { position: absolute; top: 0; right: 0; bottom: 0; left: 0; overflow: hidden; touch-action: none; }
 /* Pet sitter mode's picture, all of it (the lettering runs along the bottom edge), a little smaller than
    the screen with black bands around it, so it can wander without anything going off screen. One loop

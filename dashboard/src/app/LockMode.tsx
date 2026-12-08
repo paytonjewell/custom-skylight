@@ -3,8 +3,8 @@
 // - Pet sitter mode: one thank-you picture, up all day. It drifts slowly (a few dozen pixels over
 //   minutes, too slow to notice) so no pixel holds the same bright edge for hours: the gold lettering
 //   is what would otherwise leave a ghost. It also still sleeps at night like everything else.
-// To get out, hold two fingers on the screen for two seconds (or, with
-// a keyboard, press Escape: the frame has none), then enter the PIN (checked by the Worker, POST
+// To get out, hold one finger still on the top-left corner for three seconds (or, with a keyboard,
+// press Escape: the frame has none, but adb can send one), then enter the PIN (checked by the Worker, POST
 // /api/pin). The frame still sleeps at night (Sleep sits above this) and wakes back into the lock.
 import { useEffect, useRef, useState, type TouchEvent } from 'react';
 import { api } from '../data/api';
@@ -15,7 +15,12 @@ import { type LockKind, setLock, useLock } from './lock';
 import { setMode, useUI } from './ui';
 import css from './LockMode.module.css';
 
-const HOLD_MS = 2000;
+// Not two fingers: the Apolosign's own system menu takes a two-finger hold before the page sees it
+const HOLD_MS = 3000;
+/** How far from the top-left corner (CSS px) the hold has to start */
+const CORNER_PX = 140;
+/** Moving more than this (a swipe) cancels the hold */
+const SLOP_PX = 16;
 /** A PIN pad left alone (opened by small hands) goes away again */
 const PAD_TIMEOUT_MS = 30000;
 
@@ -29,7 +34,7 @@ export function LockMode() {
   // Swipes flip through the photos; taps do nothing
   const swipe = useSwipeNav(show, () => {});
   const [asking, setAsking] = useState(false);
-  const hold = useTwoFingerHold(() => setAsking(true));
+  const hold = useCornerHold(() => setAsking(true));
   // With a keyboard (a computer while testing), Escape asks for the PIN too
   useEffect(() => {
     if (!on) return;
@@ -62,7 +67,7 @@ export function LockMode() {
       {hint && !asking && (
         // Pet sitter mode's picture has its lettering along the bottom, so its hint goes at the top
         <div className={css.hint + (kind === 'pets' ? ' ' + css.hintTop : '')}>
-          Hold two fingers on the screen to unlock
+          Hold a finger on the top-left corner to unlock
         </div>
       )}
       {asking && (
@@ -80,9 +85,10 @@ export function LockMode() {
   );
 }
 
-/** Two fingers held still on the screen for HOLD_MS; any change in the fingers starts over */
-function useTwoFingerHold(onHold: () => void) {
+/** One finger held still near the top-left corner for HOLD_MS; a second finger or a swipe starts over */
+function useCornerHold(onHold: () => void) {
   const timer = useRef(0);
+  const start = useRef({ x: 0, y: 0 });
   const clear = () => {
     clearTimeout(timer.current);
     timer.current = 0;
@@ -91,7 +97,15 @@ function useTwoFingerHold(onHold: () => void) {
   return {
     onTouchStart: (e: TouchEvent) => {
       clear();
-      if (e.touches.length === 2) timer.current = window.setTimeout(onHold, HOLD_MS);
+      const t = e.touches[0];
+      if (e.touches.length !== 1 || t.clientX > CORNER_PX || t.clientY > CORNER_PX) return;
+      start.current = { x: t.clientX, y: t.clientY };
+      timer.current = window.setTimeout(onHold, HOLD_MS);
+    },
+    onTouchMove: (e: TouchEvent) => {
+      if (!timer.current) return;
+      const t = e.touches[0];
+      if (Math.hypot(t.clientX - start.current.x, t.clientY - start.current.y) > SLOP_PX) clear();
     },
     onTouchEnd: clear,
     onTouchCancel: clear,
