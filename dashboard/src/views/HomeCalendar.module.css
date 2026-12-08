@@ -71,7 +71,6 @@
   min-width: 0; min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: 5px;
   padding: 8px; border-radius: var(--r-sm); background: var(--paper); text-align: left; box-shadow: var(--inset);
 }
-.cell.isToday { box-shadow: var(--inset), inset 0 0 0 2px rgb(var(--ink-rgb) / .22); }
 /* Phone: a day with nothing on it is one slim row (name, "No events", weather) */
 :global(.phone) .cell.isEmpty .dayHead { grid-template-columns: auto minmax(0, 1fr) auto; align-items: baseline; column-gap: 10px; }
 :global(.phone) .cell.isEmpty .dayName { font-size: var(--fs-xl); }
@@ -81,11 +80,17 @@
   display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 6px; padding: 2px 4px 4px; text-align: left; color: var(--label-3);
 }
 .dayHead small { grid-column: 1 / -1; font-size: var(--fs-sm); color: var(--label-3); }
-.dayName { font-family: var(--serif); font-variation-settings: 'opsz' var(--serif-opsz); font-size: var(--fs-xl); font-weight: 600; line-height: 1.1; color: var(--ink); white-space: nowrap; }
+.dayName {
+  font-family: var(--serif); font-variation-settings: 'opsz' var(--serif-opsz); font-size: var(--fs-xl); font-weight: 600; line-height: 1.1; color: var(--ink); white-space: nowrap;
+  /* Every day's name as tall as today's number in its circle, so the days' events all start level */
+  display: inline-flex; align-items: center; gap: .25em; min-height: 34px;
+
+  :global(.phone) & { min-height: 0; }
+}
 .dayNum { font-family: var(--serif); font-variation-settings: 'opsz' var(--serif-opsz); }
 .isToday .dayNum {
   display: inline-grid; place-items: center; min-width: 34px; height: 34px; padding: 0 6px; border-radius: 17px;
-  background: var(--ink); color: var(--on-ink); font-size: var(--fs-lg); vertical-align: 3px;
+  background: var(--ink); color: var(--on-ink); font-size: var(--fs-lg);
 }
 .ev {
   flex: none; min-width: 0; padding: 6px 10px; border-radius: 10px; display: flex; flex-direction: column; gap: 1px; text-align: left;
@@ -98,9 +103,11 @@
 .ev.isPast { opacity: .5; }
 .ev:active { filter: brightness(.95); }
 /* An event over several days: its first day rounds only the left, its last only the right, and the
-   days between are square; the square sides run out to the day's edge (past its 8px padding) */
-.ev.fromBefore { margin-left: -8px; border-top-left-radius: 0; border-bottom-left-radius: 0; padding-left: 18px; }
-.ev.goesOn { margin-right: -8px; border-top-right-radius: 0; border-bottom-right-radius: 0; padding-right: 18px; }
+   days between are square. The square sides run out toward the day's edge (into its 8px padding), but
+   stop inside its 1px outline (an inset shadow, painted under the events). */
+.cell { --bleed: 7px; }
+.ev.fromBefore { margin-left: calc(-1 * var(--bleed)); border-top-left-radius: 0; border-bottom-left-radius: 0; padding-left: calc(10px + var(--bleed)); }
+.ev.goesOn { margin-right: calc(-1 * var(--bleed)); border-top-right-radius: 0; border-bottom-right-radius: 0; padding-right: calc(10px + var(--bleed)); }
 /* A planned dinner, at the bottom of its day: not an event, so no fill, just a hairline above it */
 .meal {
   flex: none; margin-top: auto; min-width: 0; display: flex; align-items: center; gap: 8px;
