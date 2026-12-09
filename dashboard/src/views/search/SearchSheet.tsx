@@ -63,7 +63,8 @@ const SETTLE_MS = 180;
 
 /**
  * The panel under the field takes the height of what's in it, so its CSS transition can animate it
- * growing and shrinking (height: auto can't be animated on older WebViews). Its max-height caps it,
+ * growing and shrinking (CSS can't animate a height that changes because the content did, even with
+ * interpolate-size). Its max-height caps it,
  * and it scrolls past that. Phones leave it alone: the whole sheet scrolls there.
  */
 function useGrowToFit(outer: RefObject<HTMLDivElement | null>, inner: RefObject<HTMLDivElement | null>): void {

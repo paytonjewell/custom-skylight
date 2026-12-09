@@ -60,7 +60,7 @@
   position: absolute; left: 12px; bottom: calc(var(--tabbar-clear) + 12px); z-index: 20;
   max-width: calc(100% - 110px); height: 44px; padding: 0 16px 0 10px; border-radius: 22px;
   display: flex; align-items: center; gap: 8px;
-  background: var(--bar); -webkit-backdrop-filter: var(--frost); backdrop-filter: var(--frost); box-shadow: var(--raise);
+  background: var(--bar); backdrop-filter: var(--frost); box-shadow: var(--raise);
   font-size: var(--fs-sm);
 }
 .pillLabel { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--label-2); }
@@ -77,13 +77,13 @@
 
 /* ---------------------------------------------------------------- done: over everything, until stopped */
 .alarmLayer {
-  position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: 70;
+  position: absolute; inset: 0; z-index: 70;
   display: grid; place-items: center; padding: 16px; background: rgba(0, 0, 0, .55);
 }
 .alarm {
   width: 640px; max-width: 100%; padding: 14px; border-radius: 28px;
   display: flex; flex-direction: column; gap: 10px;
-  background: var(--paper); -webkit-backdrop-filter: var(--frost); backdrop-filter: var(--frost);
+  background: var(--paper); backdrop-filter: var(--frost);
   box-shadow: 0 24px 64px var(--sheet-shadow), inset 0 1px 0 var(--sheet-edge);
 }
 .alarmRow {

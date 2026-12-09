@@ -20,7 +20,7 @@
   flex: none; padding: 14px 24px;
 
   /* Over the results scrolling under it, below the sheet's grab handle (z-index 3) and Close (4) */
-  :global(.phone) & { position: sticky; top: 0; z-index: 2; padding: 12px 16px; background: var(--paper); -webkit-backdrop-filter: var(--frost); backdrop-filter: var(--frost); }
+  :global(.phone) & { position: sticky; top: 0; z-index: 2; padding: 12px 16px; background: var(--paper); backdrop-filter: var(--frost); }
 }
 .field {
   height: 60px; display: flex; align-items: center; gap: 14px; color: var(--label-3);

@@ -105,11 +105,10 @@ export function RecipesTab({ onInventory }: { onInventory: () => void }) {
   );
   /** Recipe id → the days this week it's planned for */
   const week = Array.from({ length: 7 }, (_, i) => shiftDay(today, i));
-  const plannedDays = new Map<string, string[]>();
-  for (const day of week) {
-    const id = data.mealPlan[day];
-    if (id) plannedDays.set(id, [...(plannedDays.get(id) ?? []), day]);
-  }
+  const plannedDays = Map.groupBy(
+    week.filter((day) => data.mealPlan[day]),
+    (day) => data.mealPlan[day],
+  );
 
   return (
     <div className={css.page}>

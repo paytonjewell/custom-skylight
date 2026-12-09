@@ -28,9 +28,9 @@ function useStageFit(ref: RefObject<HTMLDivElement | null>, phone: boolean) {
       const el = ref.current;
       if (!el) return;
       // The visible area, not innerWidth/innerHeight: those follow the layout viewport, which grows
-      // to fit content that overflows it. The stage itself overflows before its scale applies, so
-      // the Skylight Calendar 2 (WebView 124, 1280×720) reported 1315×740 and the stage spilled off
-      // both edges. In local dev, the frame-sized preview box (layout.ts).
+      // to fit content that overflows it, and the stage itself overflows before its scale applies (a
+      // 1280×720 screen reported 1315×740, and the stage spilled off both edges). In local dev, the
+      // frame-sized preview box (layout.ts).
       const { w: vw, h: vh } = viewportSize();
       const w = Math.max(STAGE_MIN_W, Math.round((STAGE_H * vw) / vh));
       el.style.setProperty('--stage-w', w + 'px');

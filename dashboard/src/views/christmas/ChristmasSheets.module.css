@@ -30,7 +30,7 @@
 }
 .art img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .artBusy {
-  position: absolute; top: 0; right: 0; bottom: 0; left: 0; display: grid; place-items: center;
+  position: absolute; inset: 0; display: grid; place-items: center;
   background: rgb(var(--ink-rgb) / .35); color: #fff; font-size: var(--fs-2xl); font-weight: 700;
 }
 .topFields { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; }

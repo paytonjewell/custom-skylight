@@ -1,5 +1,5 @@
 /* News: lead story + headline list (frame), stacked on phones, and the story sheet.
-   Nesting is flattened at build time (vite.config.ts). Phone tweaks sit inside the rule they change,
+   Phone tweaks sit inside the rule they change,
    under :global(.phone) &, since html.phone is set by src/app/layout.ts. */
 
 .news {

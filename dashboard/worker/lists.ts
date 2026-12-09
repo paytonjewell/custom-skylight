@@ -23,14 +23,16 @@ export async function getLists(env: Env): Promise<Response> {
     env.DB.prepare('SELECT id, title, emoji FROM lists ORDER BY position, created_at'),
     env.DB.prepare('SELECT id, list_id, text, done, heading FROM list_items ORDER BY position'),
   ]);
-  const byList = new Map<string, ListItem[]>();
-  for (const r of items.results as unknown as ItemRow[]) {
-    const item: ListItem = { id: r.id, text: r.text, done: !!r.done, ...(r.heading ? { heading: true } : {}) };
-    byList.set(r.list_id, [...(byList.get(r.list_id) ?? []), item]);
-  }
+  const byList = Map.groupBy(items.results as unknown as ItemRow[], (r) => r.list_id);
+  const item = (r: ItemRow): ListItem => ({
+    id: r.id,
+    text: r.text,
+    done: !!r.done,
+    ...(r.heading ? { heading: true } : {}),
+  });
   const out: Checklist[] = (lists.results as unknown as { id: string; title: string; emoji: string }[]).map((l) => ({
     ...l,
-    items: byList.get(l.id) ?? [],
+    items: (byList.get(l.id) ?? []).map(item),
   }));
   return json(out);
 }

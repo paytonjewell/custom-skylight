@@ -20,7 +20,7 @@ const FRAME_VIEWPORT = { w: 1280, h: 720 } as const;
 /**
  * Local dev (npm run dev): show the app exactly as the frame does, in a 1280×720 box centred in the
  * window (scaled down only if the window is smaller). Also in `npm run frame`, which poses as the
- * kiosk (frame's user agent) in Chrome 124 (scripts/frame-chrome.mjs). Add ?fit to the address to
+ * kiosk (frame's user agent) in Chrome 140 (scripts/frame-chrome.mjs). Add ?fit to the address to
  * fill the window with the usual layout picking instead.
  */
 const FRAME_PREVIEW = import.meta.env.DEV && !new URLSearchParams(location.search).has('fit');

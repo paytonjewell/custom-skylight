@@ -148,7 +148,7 @@
   /* Too long for the card: it fades out above the reference (tap for the whole verse) */
   /* (the fade sits over empty padding when the verse fits) */
   min-height: 0; overflow: hidden; padding-bottom: 12px;
-  -webkit-mask-image: linear-gradient(#000 calc(100% - 16px), transparent); mask-image: linear-gradient(#000 calc(100% - 16px), transparent);
+  mask-image: linear-gradient(#000 calc(100% - 16px), transparent);
 }
 /* Longer verses a step smaller each time, so the card (as tall as its verse) doesn't crowd out the groceries */
 .verseText.isLong { font-size: var(--fs-lg); }

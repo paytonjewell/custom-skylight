@@ -1,4 +1,4 @@
-// Android WebView (106 on the Pastigio frame, 140 on the Apolosign) cancels a touch's pointer events
+// The frame's Android WebView (140, on the Apolosign) cancels a touch's pointer events
 // once the finger has moved about 8px across a touch-action: none surface: a swipe got a pointermove
 // or two, then pointercancel, and sprang back (the photos, toasts). Cancelling the touchmove events
 // keeps the pointer events coming. React's touch listeners are passive and can't cancel, so this

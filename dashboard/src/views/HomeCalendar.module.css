@@ -43,7 +43,7 @@
   transform-origin: calc(100% - 50px) -24px; /* (grows out of the button above it) */
   display: flex; flex-direction: column; gap: 4px;
   border-radius: var(--r); background: var(--paper); box-shadow: 0 12px 36px rgb(0 0 0 / .18), 0 0 0 1px var(--separator-opaque);
-  -webkit-backdrop-filter: var(--frost); backdrop-filter: var(--frost);
+  backdrop-filter: var(--frost);
 }
 .item {
   height: 52px; padding: 0 14px 0 16px; border-radius: var(--r-sm); display: flex; align-items: center; justify-content: space-between;

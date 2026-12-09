@@ -23,7 +23,7 @@ function run(canvas: HTMLCanvasElement, cond: WxCond): () => void {
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const dark = document.documentElement.dataset.theme === 'dark';
   const paint = SCENES[cond](dark);
-  // Capped: the frame's GPU is slow, and a soft picture doesn't need sharp pixels
+  // Capped: a soft picture doesn't need sharp pixels, and fewer of them is less work every frame
   const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
   let w = 0;
   let h = 0;

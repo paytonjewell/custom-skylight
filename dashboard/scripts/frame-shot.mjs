@@ -1,19 +1,17 @@
 #!/usr/bin/env node
 // npm run frame:shot -- [out.png] [#screen] [--js "<code run before the shot>"]
-// Screenshot of the local dashboard as the frame draws it: headless Chrome 124 (the frame's WebView
-// version) posing as the kiosk at 1280×720. For checking frame-only layout bugs without the frame.
-// Signs in to the local dev server with DASHBOARD_PIN from .dev.vars the first time (its own profile).
+// Screenshot of the local dashboard as the frame draws it: headless Chrome at the frame's WebView
+// version (./frame-browser.mjs) posing as the kiosk at 1280×720. For checking frame-only layout bugs
+// without the frame. Signs in to the local dev server with DASHBOARD_PIN from .dev.vars the first
+// time (its own profile).
 import { spawn } from 'node:child_process';
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { DIR, UA, frameBrowser } from './frame-browser.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const DIR = join(ROOT, '.frame-chrome');
 const BASE = process.env.FRAME_URL ?? 'http://localhost:5173/';
-const UA =
-  'Mozilla/5.0 (Linux; Android 15; tb8786p1_64_k66_wifi Build/AY7222B-mt8786_15_inch-build-20260928193323; wv) ' +
-  'AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/124.0.6367.219 Safari/537.36';
 
 const argv = process.argv.slice(2);
 const jsAt = argv.indexOf('--js');
@@ -22,15 +20,7 @@ const out = argv.find((a) => a.endsWith('.png')) ?? 'frame-shot.png';
 const hash = argv.find((a) => a.startsWith('#')) ?? '';
 
 // Same binary as npm run frame (downloads it if needed)
-const { execFileSync } = await import('node:child_process');
-const found = execFileSync(
-  'find',
-  [join(DIR, 'chrome'), '-name', 'Google Chrome for Testing', '-type', 'f', '-perm', '+111'],
-  { encoding: 'utf8' },
-)
-  .split('\n')
-  .find((p) => p.includes('/MacOS/'));
-if (!found) throw new Error('Run npm run frame once to download Chrome 124');
+const found = frameBrowser();
 
 const port = 9300 + Math.floor(Math.random() * 500);
 const chrome = spawn(

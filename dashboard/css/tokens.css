@@ -1,4 +1,4 @@
-/* Design tokens. Target: Android WebView 106 — no nesting, no color-mix(), no oklch(), no dvh.
+/* Design tokens.
 
    Two themes, picked from the sidebar Theme button (data-theme on <html>):
    - Pastel (default): neutral grey/white surfaces, soft purple, pink, blue, green and orange.
@@ -147,7 +147,7 @@
   --accent: #7DBF93;    /* checks, rain */
   --accent-rgb: 125 191 147;
   --accent-deep: #3F7F57;
-  --alert: #D9708F;     /* now-line, overdue */
+  --alert: #D9708F;     /* deleting and errors; the now-line */
 
 }
 

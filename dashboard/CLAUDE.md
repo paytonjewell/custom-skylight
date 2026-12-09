@@ -21,8 +21,10 @@ at 1920×1080, density 240: the page sees 1280×720.
 
 - Dev mode shows the app in a 1280×720 box, the frame's exact viewport (`?fit` turns it off).
 - `npm run frame:shot` (headless screenshot, can run JS first) and `npm run frame` (a window) pose as
-  the kiosk in Chrome 124, from the older frames. Paint speed and touch quirks only show on the real
-  frame (e.g. WebView cancels touches on `touch-action: none` surfaces: `ui/touchGuard.ts`).
+  the kiosk in Chrome at the frame's WebView version (`scripts/frame-browser.mjs`), which the build
+  targets too (`vite.config.ts`): when the frame's WebView updates, raise both. Paint speed and touch
+  quirks only show on the real frame (e.g. WebView cancels touches on `touch-action: none` surfaces:
+  `ui/touchGuard.ts`).
 - The real frame: `adb` over Wi-Fi (`~/Library/Android/sdk/platform-tools/adb`; find the port with
   `adb mdns services`; the kiosk turns Wireless debugging back on after every boot; if it still
   isn't listed, ask for it to be turned on, or for a new pairing code, in Developer options).
@@ -102,7 +104,7 @@ WebView too). `native/www/offline.html` shows when the site can't be reached.
   can't compile is printed as `[react-compiler] skipped …` by the dev server and build: keep that at zero.
 - Shared pieces live in `src/ui/` (`Chip`/`DateChip`, `EmojiTitle`, `EmojiField`, `Stepper`, `AddBar`,
   `SwipeRow`, `PersonPicker`, `SheetHeader`…): reuse them rather than copying markup and CSS between sheets.
-  Emoji come from the device's own emoji keyboard (`EmojiField`);
+  Emoji come from the device's own emoji keyboard (`EmojiField`).
   Something tapped as a whole that holds buttons of its own gets `role="button" tabIndex={0}` and
   `tappable()` (`ui/tappable.ts`).
 - Repeating tasks can change one occurrence on its own (`TaskChange`, D1 `task_changes`): skipped,

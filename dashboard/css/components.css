@@ -1,7 +1,6 @@
 /* Shared building blocks: used by many components, or restyled by them from outside (e.g. the
    calendar header's smaller buttons), so their class names stay global. Each rule carries its own
-   phone version. Anything owned by a single component lives in its *.module.css.
-   Nesting is flattened at build time for the frame's WebView (vite.config.ts). */
+   phone version. Anything owned by a single component lives in its *.module.css. */
 
 /* ---------------------------------------------------------------- surfaces */
 /* .surface: the card background, raised off the backdrop (white top edge, soft shadow) */
@@ -62,8 +61,8 @@ button.card { display: block; width: 100%; }
   isolation: isolate;
 }
 .page-bar::before {
-  content: ''; position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: -1;
-  background: var(--bar); -webkit-backdrop-filter: var(--frost); backdrop-filter: var(--frost);
+  content: ''; position: absolute; inset: 0; z-index: -1;
+  background: var(--bar); backdrop-filter: var(--frost);
   box-shadow: 0 var(--hair) 0 var(--separator);
   opacity: 0; transition: opacity .2s;
 }
@@ -203,7 +202,6 @@ a.btn--solid { color: var(--on-ink); }
    only when there's more to scroll to past it */
 .edge-fade {
   --fade-l: 0px; --fade-r: 0px;
-  -webkit-mask-image: linear-gradient(90deg, transparent, #000 var(--fade-l), #000 calc(100% - var(--fade-r)), transparent);
   mask-image: linear-gradient(90deg, transparent, #000 var(--fade-l), #000 calc(100% - var(--fade-r)), transparent);
 }
 
@@ -215,13 +213,13 @@ a.btn--solid { color: var(--on-ink); }
    Centred pop-ups on the frame. On phones, full-height sheets (just under the status bar, content from
    the top, the actions pinned to the bottom), or short bottom sheets for quick choices (sheet--compact).
    Sheets add their own class (openSheet's cls) to restyle the parts below. */
-.sheet-layer { position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: 50; pointer-events: none; }
+.sheet-layer { position: absolute; inset: 0; z-index: 50; pointer-events: none; }
 .sheet-layer.is-open { pointer-events: auto; }
-.sheet-scrim { position: absolute; top: 0; right: 0; bottom: 0; left: 0; background: rgba(0, 0, 0, .5); }
+.sheet-scrim { position: absolute; inset: 0; background: rgba(0, 0, 0, .5); }
 .sheet {
   position: absolute; left: 50%; top: 50%;
   width: 620px; max-height: 720px; overflow: auto;
-  background: var(--paper); border-radius: 28px; -webkit-backdrop-filter: var(--frost); backdrop-filter: var(--frost);
+  background: var(--paper); border-radius: 28px; backdrop-filter: var(--frost);
   transform: translate(-50%, -50%);
   box-shadow: 0 24px 64px var(--sheet-shadow), inset 0 1px 0 var(--sheet-edge);
 
@@ -312,7 +310,7 @@ a.btn--solid { color: var(--on-ink); }
   display: flex; justify-content: flex-end; gap: 12px;
   position: sticky; bottom: 0; z-index: 2;
   margin: 26px -36px -32px; padding: 16px 36px 24px;
-  background: var(--paper); border-top: var(--hair) solid var(--separator); -webkit-backdrop-filter: var(--frost); backdrop-filter: var(--frost);
+  background: var(--paper); border-top: var(--hair) solid var(--separator); backdrop-filter: var(--frost);
 
   .phone & {
     flex-wrap: wrap;
@@ -362,7 +360,8 @@ a.btn--solid { color: var(--on-ink); }
 /* Drag and drop (src/ui/useDragDrop.tsx): the copy under the finger, and the target it's over */
 .drag-ghost {
   position: fixed; z-index: 100; pointer-events: none;
-  /* Not scaled or tilted: on the frame's GPU, a soft shadow on a transformed layer leaves black specks */
+  /* Not scaled or tilted: on the Skylight's GPU, a soft shadow on a transformed layer left black specks
+     (not yet tried on the Apolosign) */
   box-shadow: 0 16px 40px rgba(0, 0, 0, .28); border-radius: var(--r-sm); opacity: .95;
 }
 .drag-ghost--compact { width: max-content; max-width: 240px; }

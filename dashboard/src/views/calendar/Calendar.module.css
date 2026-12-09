@@ -103,7 +103,7 @@
 
   :global(.phone) & { margin: 10px 0 90px; }
 }
-.hours { position: absolute; top: 0; right: 0; bottom: 0; left: 0; }
+.hours { position: absolute; inset: 0; }
 .hr { position: absolute; left: var(--gutter); right: 0; border-top: var(--hair) solid var(--separator); }
 .hr span {
   position: absolute; left: calc(-1 * var(--gutter)); width: calc(var(--gutter) - 8px); top: -9px; text-align: right;
@@ -115,7 +115,7 @@
 .lane { position: relative; border-left: var(--hair) solid var(--separator); }
 .lane.isToday { background: rgb(var(--ink-rgb) / .03); }
 /* family events span every lane */
-.laneFam { position: absolute; left: 0; right: 0; top: 0; bottom: 0; pointer-events: none; }
+.laneFam { position: absolute; inset: 0; pointer-events: none; }
 .laneFam .ev { pointer-events: auto; }
 
 /* ---------------------------------------------------------------- event block */

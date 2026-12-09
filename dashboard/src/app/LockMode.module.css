@@ -1,7 +1,7 @@
 /* Locked modes (LockMode.tsx): over everything but the sleep screen (Overlays.module.css). */
-.lock { position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: 66; background: #000; color: #fff; }
+.lock { position: absolute; inset: 0; z-index: 66; background: #000; color: #fff; }
 /* touch-action: none, so swipes and the corner hold reach the page instead of the browser */
-.photos { position: absolute; top: 0; right: 0; bottom: 0; left: 0; overflow: hidden; touch-action: none; }
+.photos { position: absolute; inset: 0; overflow: hidden; touch-action: none; }
 /* Pet sitter mode's picture, all of it (the lettering runs along the bottom edge), a little smaller than
    the screen with black bands around it, so it can wander without anything going off screen. One loop
    takes 16 minutes and moves at most 2% (about 25px on the frame): invisible as motion, but enough that
@@ -25,7 +25,7 @@
 .hintTop { top: 32px; bottom: auto; }
 
 /* ---------------------------------------------------------------- the PIN pad */
-.scrim { position: absolute; top: 0; right: 0; bottom: 0; left: 0; display: grid; place-items: center; background: rgba(0, 0, 0, .55); }
+.scrim { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(0, 0, 0, .55); }
 .pad {
   width: 380px; padding: 26px 28px 28px; border-radius: 28px;
   background: var(--paper); color: var(--ink); box-shadow: 0 24px 64px var(--sheet-shadow), inset 0 1px 0 var(--sheet-edge);

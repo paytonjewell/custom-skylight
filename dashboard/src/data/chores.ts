@@ -127,11 +127,8 @@ export type ListRow = { item: DueItem } | { room: Room; items: DueItem[] };
  * row, where its first chore would be; a room with just one keeps it on its own row
  */
 export function groupChores(items: DueItem[], rooms: Room[]): ListRow[] {
-  const byRoom = new Map<string, DueItem[]>();
-  for (const x of items) {
-    const id = x.task.room;
-    if (id && rooms.some((r) => r.id === id)) byRoom.set(id, [...(byRoom.get(id) ?? []), x]);
-  }
+  const inRoom = items.filter((x) => rooms.some((r) => r.id === x.task.room));
+  const byRoom = Map.groupBy(inRoom, (x) => x.task.room!);
   const placed = new Set<string>();
   return items.flatMap((x): ListRow[] => {
     const id = x.task.room;

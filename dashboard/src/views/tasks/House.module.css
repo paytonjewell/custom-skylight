@@ -31,7 +31,6 @@
    edge of a conic fill, over a faint track. */
 .ring, .check::before {
   background: conic-gradient(var(--wear) calc(var(--p, 0) * 1turn), var(--fill) 0);
-  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - var(--ring-w)), #000 calc(100% - var(--ring-w) + .5px));
   mask: radial-gradient(farthest-side, transparent calc(100% - var(--ring-w)), #000 calc(100% - var(--ring-w) + .5px));
 }
 .ring { flex: none; width: 14px; height: 14px; border-radius: 50%; --ring-w: 3px; }

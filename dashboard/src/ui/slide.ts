@@ -4,7 +4,7 @@
 import { flushSync } from 'react-dom';
 
 export function slide(update: () => void): void {
-  if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
     update();
     return;
   }

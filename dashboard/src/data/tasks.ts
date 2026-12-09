@@ -40,16 +40,12 @@ export const SLOTS: [Slot, string][] = [
 
 /** Completions by task id */
 export function doneByTask(done: TaskDone[]): Map<string, TaskDone[]> {
-  const m = new Map<string, TaskDone[]>();
-  for (const d of done) m.set(d.task, [...(m.get(d.task) ?? []), d]);
-  return m;
+  return Map.groupBy(done, (d) => d.task);
 }
 
 /** Occurrence changes by task id (none when there aren't any yet, as in a copy saved before they existed) */
 export function changesByTask(changes: TaskChange[] | undefined): Map<string, TaskChange[]> {
-  const m = new Map<string, TaskChange[]>();
-  for (const c of changes ?? []) m.set(c.task, [...(m.get(c.task) ?? []), c]);
-  return m;
+  return Map.groupBy(changes ?? [], (c) => c.task);
 }
 
 /** The task as one occurrence has it */
