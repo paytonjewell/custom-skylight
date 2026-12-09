@@ -29,7 +29,7 @@ import {
   toggleListItem,
 } from '../../data/taskListActions';
 import { closeSheet, openSheet, toast } from '../../app/ui';
-import { EmojiPicker } from '../../ui/EmojiPicker';
+import { EmojiField } from '../../ui/EmojiField';
 import { useLayout } from '../../app/layout';
 import { Icon } from '../../ui/Icon';
 import { PageHeader, SheetHeader } from '../../ui/headers';
@@ -160,13 +160,12 @@ export function ChecklistView({
         kicker={lines.length ? `${done} of ${lines.length} done` : 'New list'}
         title={
           <span className={css.titleRow}>
-            <button
+            <EmojiField
               className={css.emojiBtn}
-              aria-label="Change the list’s emoji"
-              onClick={() => openEmojiSheet(list.id, list.title)}
-            >
-              {list.emoji}
-            </button>
+              emoji={list.emoji}
+              onEmoji={(e) => setListEmoji(list.id, e)}
+              label="The list’s emoji"
+            />
             <input
               className={css.title}
               value={list.title}
@@ -367,24 +366,6 @@ function RowBody({
         </span>
       )}
     </>
-  );
-}
-
-/** Pick a list's emoji (shown on its card and beside its name) */
-function openEmojiSheet(listId: string, title: string) {
-  openSheet(
-    () => (
-      <div className="sheet-pad">
-        <SheetHeader kicker={title || 'Untitled list'} title="Pick an emoji" />
-        <EmojiPicker
-          onPick={(e) => {
-            setListEmoji(listId, e);
-            closeSheet();
-          }}
-        />
-      </div>
-    ),
-    { cls: 'sheet--wide' },
   );
 }
 

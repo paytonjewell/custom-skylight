@@ -11,7 +11,7 @@ import { IS_KIOSK } from '../../app/layout';
 import { go, openSheet, toast } from '../../app/ui';
 import { SheetHeader } from '../../ui/headers';
 import { Icon } from '../../ui/Icon';
-import { EmojiPicker } from '../../ui/EmojiPicker';
+import { EmojiField } from '../../ui/EmojiField';
 import { Avatar, toneStyle } from '../../ui/people';
 import css from './CalendarSettings.module.css';
 import { calendarPeople, type PeopleData } from '../../data/select';
@@ -62,8 +62,6 @@ function CalendarSettings() {
   const data = useData('calendars', 'family', 'googleAccounts', 'googleConfigured', 'people');
   const [busy, setBusy] = useState(false);
   const [confirm, setConfirm] = useState<string | null>(null);
-  /** The calendar whose emoji is being picked */
-  const [picking, setPicking] = useState<string | null>(null);
   const run = (f: () => Promise<unknown>, done?: string) => {
     setBusy(true);
     f()
@@ -193,13 +191,14 @@ function CalendarSettings() {
                         </label>
                       )}
                       <div className={css.emojiRow}>
-                        <button
-                          className={css.emojiBtn + (picking === c.id ? ' ' + css.isOn : '')}
-                          aria-label={'Emoji for ' + c.name}
-                          onClick={() => setPicking(picking === c.id ? null : c.id)}
-                        >
-                          {c.emoji || <Icon name="smile" size={24} />}
-                        </button>
+                        <EmojiField
+                          className={css.emojiBtn}
+                          emoji={c.emoji}
+                          onEmoji={(e) => setCalendar(c.id, { emoji: e })}
+                          fallback={<Icon name="smile" size={24} />}
+                          clearable
+                          label={'Emoji for ' + c.name}
+                        />
                         <span>
                           {c.emoji ? 'On its events' : 'Emoji for its events'}
                           <small>
@@ -209,27 +208,6 @@ function CalendarSettings() {
                           </small>
                         </span>
                       </div>
-                      {picking === c.id && (
-                        <div className={css.picker}>
-                          <EmojiPicker
-                            onPick={(e) => {
-                              setCalendar(c.id, { emoji: e });
-                              setPicking(null);
-                            }}
-                          />
-                          {c.emoji && (
-                            <button
-                              className="btn btn--ghost"
-                              onClick={() => {
-                                setCalendar(c.id, { emoji: '' });
-                                setPicking(null);
-                              }}
-                            >
-                              No emoji
-                            </button>
-                          )}
-                        </div>
-                      )}
                       {c.writable && (
                         <label className={css.toggle}>
                           <input

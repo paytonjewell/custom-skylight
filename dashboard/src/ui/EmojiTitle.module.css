@@ -5,7 +5,6 @@
 
   :global(.phone) & { width: 52px; height: 52px; border-radius: var(--r-sm); font-size: 28px; }
 }
-.emoji.isOn { box-shadow: inset 0 0 0 2px var(--ink); }
 .title {
   flex: 1; min-width: 0; height: 72px; border: 0; border-bottom: 1px solid var(--ink); background: transparent;
   font-family: var(--sans); font-size: var(--fs-3xl); font-weight: 400; color: var(--ink); outline: none;
@@ -15,4 +14,3 @@
 }
 .title::placeholder { color: var(--label-3); }
 .isMissing { border-bottom: 2px solid var(--alert); }
-.picker { display: flex; flex-direction: column; align-items: center; gap: 12px; margin-top: 14px; }

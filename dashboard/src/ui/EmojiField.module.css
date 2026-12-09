@@ -1,0 +1,20 @@
+/* The emoji box (src/ui/EmojiField.tsx): its size and look come from where it's used. This adds the
+   unseen field over it, and the ring that shows it's waiting for an emoji. */
+.field { position: relative; cursor: pointer; }
+.field:focus-within { box-shadow: inset 0 0 0 2px var(--ink); }
+/* opacity, not a transparent colour: emoji are drawn in their own colours whatever the text colour */
+.input {
+  position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+  margin: 0; padding: 0; border: 0; opacity: 0; cursor: pointer;
+}
+/* On a computer: how to open the emoji panel, under the box while it waits. Touch screens open their
+   keyboard on focus instead, with its own emoji key. */
+.hint {
+  display: none; position: absolute; top: calc(100% + 8px); left: 0; z-index: 3;
+  padding: 6px 10px; border-radius: 999px; white-space: nowrap; pointer-events: none;
+  background: var(--ink); color: var(--on-ink);
+  font-family: var(--sans); font-size: var(--fs-xs); font-weight: 500; line-height: 1.2; letter-spacing: 0;
+}
+@media (hover: hover) and (pointer: fine) {
+  .field:focus-within .hint { display: block; }
+}

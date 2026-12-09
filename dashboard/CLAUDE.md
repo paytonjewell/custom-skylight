@@ -100,8 +100,9 @@ WebView too). `native/www/offline.html` shows when the site can't be reached.
   everything starts once from `src/app/start.ts`.
 - React Compiler memoizes components, so there's no need for `useMemo`/`useCallback`. A component it
   can't compile is printed as `[react-compiler] skipped …` by the dev server and build: keep that at zero.
-- Shared pieces live in `src/ui/` (`Chip`/`DateChip`, `EmojiTitle`, `Stepper`, `AddBar`, `SwipeRow`,
-  `PersonPicker`, `SheetHeader`…): reuse them rather than copying markup and CSS between sheets.
+- Shared pieces live in `src/ui/` (`Chip`/`DateChip`, `EmojiTitle`, `EmojiField`, `Stepper`, `AddBar`,
+  `SwipeRow`, `PersonPicker`, `SheetHeader`…): reuse them rather than copying markup and CSS between sheets.
+  Emoji come from the device's own emoji keyboard (`EmojiField`);
   Something tapped as a whole that holds buttons of its own gets `role="button" tabIndex={0}` and
   `tappable()` (`ui/tappable.ts`).
 - Repeating tasks can change one occurrence on its own (`TaskChange`, D1 `task_changes`): skipped,

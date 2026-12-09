@@ -40,5 +40,3 @@
   flex: none; width: 48px; height: 48px; border-radius: var(--r-sm); display: grid; place-items: center;
   font-size: 26px; color: var(--label-3); background: var(--paper); box-shadow: inset 0 0 0 1px var(--separator-opaque);
 }
-.emojiBtn.isOn { box-shadow: inset 0 0 0 2px var(--ink); }
-.picker { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
