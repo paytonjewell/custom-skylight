@@ -3,9 +3,8 @@ import react, { reactCompilerPreset } from '@vitejs/plugin-react';
 import babel from '@rolldown/plugin-babel';
 import { cloudflare } from '@cloudflare/vite-plugin';
 
-// Build targets stay conservative so the bundle also runs on older Android WebViews (the BIUFRAME
-// this started on runs WebView 106). The Skylight Calendar 2 runs WebView 124
-// (docs/skylight-calendar-2.md), so 106 is still the floor while the BIUFRAME is in use.
+// Build targets are still the oldest earlier frame's (WebView 106). The Apolosign runs WebView 140,
+// so they can be raised; until then the rules below about older WebViews still hold.
 // CSS targets chrome61 on purpose: older WebViews reject 4/8-digit hex colours (#0000, #ffffffbf),
 // and a newer target lets the minifier rewrite transparent/rgba() into that form.
 // The Cloudflare plugin runs the Worker (worker/index.ts: PIN gate + photo API) in the dev server,
