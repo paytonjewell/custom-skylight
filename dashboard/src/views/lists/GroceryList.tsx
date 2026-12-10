@@ -23,6 +23,7 @@ import { OTHER, STORES } from '../../data/grocery';
 import { useLayout } from '../../app/layout';
 import { toast } from '../../app/ui';
 import { Icon } from '../../ui/Icon';
+import { Tick } from '../../ui/Tick';
 import { Segmented } from '../../ui/Segmented';
 import { PageHeader } from '../../ui/headers';
 import { EmptyNote } from '../../ui/EmptyNote';
@@ -452,9 +453,7 @@ function Row({
       }
     >
       <Hit className={css.hit}>
-        <span className={css.box}>
-          <Icon name="check" size={22} />
-        </span>
+        <Tick on={!!checking} pop={!!checking} />
         <span className={css.name}>
           {editing && onEditDone ? (
             <EditField className={css.editField} value={g.name} label="Item name" onDone={onEditDone} />

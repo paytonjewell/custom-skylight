@@ -34,6 +34,7 @@ import { editRepeat, repeatDraft } from './repeatControls';
 import { canEndAfterCount, laterDay, taskRepeat } from './repeatRules';
 import { RepeatEnds, type EndKind } from './RepeatEnds';
 import { StepsEditor } from './StepsEditor';
+import { ToggleRow } from '../../ui/ToggleRow';
 import css from './TaskSheet.module.css';
 import { phonePeople } from '../../data/select';
 import { taskPickerPeople } from './settings';
@@ -356,13 +357,13 @@ function TaskSheet({
         ))}
       </div>
 
-      <label className={css.toggle}>
-        <input type="checkbox" checked={!!R} onChange={(e) => (e.target.checked ? turnOnRemind() : setR(null))} />
-        <span>
-          <b>Remind on phones</b>
-          <small>{R ? 'A notification when it’s due, unless it’s done' : 'Send a notification when it’s due'}</small>
-        </span>
-      </label>
+      <ToggleRow
+        className={css.toggle}
+        title="Remind on phones"
+        hint={R ? 'A notification when it’s due, unless it’s done' : 'Send a notification when it’s due'}
+        checked={!!R}
+        onChange={(on) => (on ? turnOnRemind() : setR(null))}
+      />
       {R && (
         <div className="sheet-panel">
           <div className={css.basis}>
@@ -398,23 +399,23 @@ function TaskSheet({
       )}
 
       {!one && (
-        <label className={css.toggle}>
-          <input type="checkbox" checked={onCalendar} onChange={(e) => setOnCalendar(e.target.checked)} />
-          <span>
-            <b>Show on calendar</b>
-            <small>On each day it’s due, where it can be checked off (not added to Google)</small>
-          </span>
-        </label>
+        <ToggleRow
+          className={css.toggle}
+          title="Show on calendar"
+          hint="On each day it’s due, where it can be checked off (not added to Google)"
+          checked={onCalendar}
+          onChange={setOnCalendar}
+        />
       )}
 
       {!one && repeat && (
-        <label className={css.toggle}>
-          <input type="checkbox" checked={habit} onChange={(e) => setHabit(e.target.checked)} />
-          <span>
-            <b>Track as a habit</b>
-            <small>Keep a streak, and show it in the habits panel</small>
-          </span>
-        </label>
+        <ToggleRow
+          className={css.toggle}
+          title="Track as a habit"
+          hint="Keep a streak, and show it in the habits panel"
+          checked={habit}
+          onChange={setHabit}
+        />
       )}
 
       {!one && !(repeat && habit) && (

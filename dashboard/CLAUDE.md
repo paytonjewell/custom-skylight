@@ -112,7 +112,9 @@ WebView too). `native/www/offline.html` shows when the site can't be reached.
 - React Compiler memoizes components, so there's no need for `useMemo`/`useCallback`. A component it
   can't compile is printed as `[react-compiler] skipped …` by the dev server and build: keep that at zero.
 - Shared pieces live in `src/ui/` (`Chip`/`DateChip`, `EmojiTitle`, `EmojiField`, `Stepper`, `AddBar`,
-  `SwipeRow`, `PersonPicker`, `SheetHeader`…): reuse them rather than copying markup and CSS between sheets.
+  `SwipeRow`, `PersonPicker`, `SheetHeader`, `Tick`, `ToggleRow`…): reuse them rather than copying markup
+  and CSS between sheets. A setting that's on or off is a `ToggleRow` (a switch); something to check
+  off or pick is a `Tick`.
   Emoji come from the device's own emoji keyboard (`EmojiField`).
   Something tapped as a whole that holds buttons of its own gets `role="button" tabIndex={0}` and
   `tappable()` (`ui/tappable.ts`).

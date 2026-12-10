@@ -12,6 +12,7 @@ import { go, openSheet, toast } from '../../app/ui';
 import { SheetHeader } from '../../ui/headers';
 import { Icon } from '../../ui/Icon';
 import { EmojiField } from '../../ui/EmojiField';
+import { ToggleRow } from '../../ui/ToggleRow';
 import { Avatar, toneStyle } from '../../ui/people';
 import css from './CalendarSettings.module.css';
 import { calendarPeople, type PeopleData } from '../../data/select';
@@ -175,20 +176,12 @@ function CalendarSettings() {
                           </div>
                         </>
                       ) : (
-                        <label className={css.toggle}>
-                          <input
-                            type="checkbox"
-                            checked={c.byName}
-                            onChange={(e) => setCalendar(c.id, { byName: e.target.checked })}
-                          />
-                          <span>
-                            Names in titles pick who it’s for
-                            <small>
-                              “{(data.people[0]?.name ?? 'Sam') + ' dentist'}” is{' '}
-                              {(data.people[0]?.name ?? 'Sam') + '’s'}
-                            </small>
-                          </span>
-                        </label>
+                        <ToggleRow
+                          title="Names in titles pick who it’s for"
+                          hint={`“${data.people[0]?.name ?? 'Sam'} dentist” is ${data.people[0]?.name ?? 'Sam'}’s`}
+                          checked={c.byName}
+                          onChange={(on) => setCalendar(c.id, { byName: on })}
+                        />
                       )}
                       <div className={css.emojiRow}>
                         <EmojiField

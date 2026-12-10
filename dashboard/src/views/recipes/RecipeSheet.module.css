@@ -53,12 +53,9 @@
 }
 .ing:active:not(:disabled) { background: var(--card); }
 .ing:disabled { opacity: 1; }
-.box {
-  width: 24px; height: 24px; flex: none; border-radius: var(--r-xs); display: grid; place-items: center;
-  box-shadow: var(--ring-2); color: var(--on-ink);
-}
-.isOn .box { background: var(--ink); box-shadow: none; }
-.isListed .box { background: var(--accent-deep); box-shadow: none; }
+/* The tick (ui/Tick.tsx): ink when picked, green once it's on the grocery list */
+.ing { --tick: var(--ink); --tick-ink: var(--on-ink); }
+.isListed { --tick: var(--accent-deep); }
 .ingText { flex: 1; min-width: 0; }
 .ingText b { font-weight: 600; }
 .ingText small { color: var(--label-3); font-size: var(--fs-sm); }

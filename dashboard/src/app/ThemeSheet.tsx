@@ -4,6 +4,7 @@ import { fmt } from '../lib/fmt';
 import { useNow } from '../lib/clock';
 import { Icon } from '../ui/Icon';
 import { SheetHeader } from '../ui/headers';
+import { ToggleRow } from '../ui/ToggleRow';
 import { openSheet } from './ui';
 import { useLayout } from './layout';
 import { setSleep, useSleepSettings } from './sleep';
@@ -45,22 +46,14 @@ function ThemeSheet() {
           </button>
         ))}
       </div>
-      <button
-        className={css.auto + ' surface' + (autoDark ? ' ' + css.isOn : '')}
-        role="switch"
-        aria-checked={autoDark}
-        onClick={() => setAutoDark(!autoDark)}
-      >
-        <Icon name="moon" size={24} />
-        <span>
-          <b>Dark after sunset</b>
-          <small>
-            Switches to Dark from sunset ({W ? fmt.time(atTime(W.sunset, now)) : '7 PM'}) to sunrise (
-            {W ? fmt.time(atTime(W.sunrise, now)) : '7 AM'})
-          </small>
-        </span>
-        <i className={css.switch} />
-      </button>
+      <ToggleRow
+        className={css.auto + ' surface'}
+        icon="moon"
+        title="Dark after sunset"
+        hint={`Switches to Dark from sunset (${W ? fmt.time(atTime(W.sunset, now)) : '7 PM'}) to sunrise (${W ? fmt.time(atTime(W.sunrise, now)) : '7 AM'})`}
+        checked={autoDark}
+        onChange={setAutoDark}
+      />
       {useLayout() === 'frame' && <SleepSetting />}
     </div>
   );
@@ -88,19 +81,14 @@ function SleepSetting() {
   );
   return (
     <div className={css.sleep + ' surface'}>
-      <button
-        className={css.auto + (on ? ' ' + css.isOn : '')}
-        role="switch"
-        aria-checked={on}
-        onClick={() => setSleep({ on: !on })}
-      >
-        <Icon name="bed" size={24} />
-        <span>
-          <b>Sleep at night</b>
-          <small>When nobody is using the frame, the screen goes dark instead of showing photos. Tap to wake it.</small>
-        </span>
-        <i className={css.switch} />
-      </button>
+      <ToggleRow
+        className={css.auto}
+        icon="bed"
+        title="Sleep at night"
+        hint="When nobody is using the frame, the screen goes dark instead of showing photos. Tap to wake it."
+        checked={on}
+        onChange={(v) => setSleep({ on: v })}
+      />
       {on && (
         <div className={css.times}>
           {stepper('From', from, 'from')}

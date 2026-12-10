@@ -40,6 +40,4 @@
   border-radius: 50%; background: var(--c); color: var(--c-ink); box-shadow: var(--ring);
 }
 .swatch[aria-pressed="true"] { outline: 2px solid var(--ink); outline-offset: 2px; }
-.visibility label { display: inline-flex; align-items: center; min-height: 44px; gap: 6px; margin-right: 14px; }
-.visibility input { width: 18px; height: 18px; accent-color: var(--action); }
 .actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-top: 20px; }

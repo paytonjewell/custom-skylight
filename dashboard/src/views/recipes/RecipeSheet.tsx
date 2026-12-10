@@ -25,6 +25,7 @@ import { clockText, msLeft } from '../../lib/timers';
 import { removeTimer, startTimer, useTimerClock, useTimers } from '../../app/timers';
 import { closeSheet, openSheet, toast } from '../../app/ui';
 import { Icon } from '../../ui/Icon';
+import { Tick } from '../../ui/Tick';
 import { SheetHeader } from '../../ui/headers';
 import { toneStyle } from '../../ui/people';
 import { dayLabel, madeAgo } from './days';
@@ -369,7 +370,7 @@ function IngredientButton({
       disabled={listed}
       onClick={onClick}
     >
-      <span className={css.box}>{(on || listed) && <Icon name="check" size={16} />}</span>
+      <Tick square on={on || listed} />
       <span className={css.ingText}>{children}</span>
       {listed ? (
         <em className={css.tag}>On list</em>

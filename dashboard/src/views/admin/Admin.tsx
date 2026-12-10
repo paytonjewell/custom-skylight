@@ -8,6 +8,7 @@ import { Icon } from '../../ui/Icon';
 import { Avatar, toneStyle } from '../../ui/people';
 import { PageHeader, SheetHeader } from '../../ui/headers';
 import { slide } from '../../ui/slide';
+import { ToggleRow } from '../../ui/ToggleRow';
 import { useBackStep } from '../../app/back';
 import css from './Admin.module.css';
 
@@ -361,22 +362,12 @@ function ProfileEditor({ person, close, onLocked }: { person: Person; close: () 
         </fieldset>
         <fieldset className={css.visibility} disabled={saving}>
           <legend>Show profile in</legend>
-          <label>
-            <input
-              type="checkbox"
-              checked={draft.tasks}
-              onChange={(event) => setDraft({ ...draft, tasks: event.currentTarget.checked })}
-            />{' '}
-            Tasks
-          </label>
-          <label>
-            <input
-              type="checkbox"
-              checked={draft.calendar}
-              onChange={(event) => setDraft({ ...draft, calendar: event.currentTarget.checked })}
-            />{' '}
-            Calendar
-          </label>
+          <ToggleRow title="Tasks" checked={draft.tasks} onChange={(on) => setDraft({ ...draft, tasks: on })} />
+          <ToggleRow
+            title="Calendar"
+            checked={draft.calendar}
+            onChange={(on) => setDraft({ ...draft, calendar: on })}
+          />
         </fieldset>
       </div>
       {error && (

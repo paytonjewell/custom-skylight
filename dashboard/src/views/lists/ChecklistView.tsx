@@ -32,6 +32,7 @@ import { closeSheet, openSheet, toast } from '../../app/ui';
 import { EmojiField } from '../../ui/EmojiField';
 import { useLayout } from '../../app/layout';
 import { Icon } from '../../ui/Icon';
+import { Tick } from '../../ui/Tick';
 import { PageHeader, SheetHeader } from '../../ui/headers';
 import { EmptyNote } from '../../ui/EmptyNote';
 import { useHoldReorder } from '../../ui/useHoldReorder';
@@ -355,9 +356,7 @@ function RowBody({
   if (i.heading) return text;
   return (
     <>
-      <span className={css.box}>
-        <Icon name="check" size={22} />
-      </span>
+      <Tick on={i.done} />
       {text}
       {reminder && !editing && (
         <span className={css.reminder}>

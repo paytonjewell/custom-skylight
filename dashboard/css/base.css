@@ -39,14 +39,14 @@ input { font: inherit; color: inherit; user-select: text; }
 input, textarea, [contenteditable] { caret-color: var(--action); }
 ::selection { background: rgb(var(--action-rgb) / .25); }
 /* Checkboxes drawn from the theme (the browser's own box stays white in Dark); size set where used */
-input[type="checkbox"] {
+input[type="checkbox"]:not(.switch) {
   appearance: none; margin: 0; position: relative; flex: none;
   width: 24px; height: 24px; border-radius: var(--r-xs);
   background: var(--field); box-shadow: var(--ring-2);
 }
-input[type="checkbox"]:checked { background: var(--action); box-shadow: none; }
+input[type="checkbox"]:not(.switch):checked { background: var(--action); box-shadow: none; }
 /* the tick: a turned L, centred */
-input[type="checkbox"]:checked::after {
+input[type="checkbox"]:not(.switch):checked::after {
   content: ''; position: absolute; left: 50%; top: 45%; width: 24%; height: 48%;
   border: solid var(--action-ink); border-width: 0 2.5px 2.5px 0;
   transform: translate(-50%, -50%) rotate(45deg);

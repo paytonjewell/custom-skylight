@@ -71,13 +71,6 @@
 
   :global(.phone) & { gap: 12px; }
 }
-.box {
-  width: 34px; height: 34px; border-radius: 50%; flex: none;
-  display: grid; place-items: center; color: transparent;
-  box-shadow: inset 0 0 0 1.5px var(--check-ring);
-
-  :global(.phone) & { width: 28px; height: 28px; }
-}
 .name { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .name b {
   font-size: var(--fs-lg); font-weight: 400; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; position: relative;
@@ -102,7 +95,6 @@
 .qty button:active { background: var(--fill); }
 .qty :global(.num) { min-width: 26px; text-align: center; font-size: var(--fs-lg); }
 :global(.phone) .qty :global(.num) { min-width: 20px; font-size: var(--fs-md); }
-.row.isChecking .box { background: var(--accent); color: #fff; box-shadow: none; transform: scale(1.12); }
 .row.isChecking .name b { color: var(--label-3); text-decoration: line-through; text-decoration-thickness: 1px; }
 .row.isChecking .qty { opacity: .3; }
 .empty {
