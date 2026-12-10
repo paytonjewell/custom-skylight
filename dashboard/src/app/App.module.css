@@ -6,8 +6,8 @@
   position: absolute;
   left: 50%; top: 50%;
   width: var(--stage-w, 1280px); height: 800px;
+  /* Centred: the zoom (useStageFit) applies to these margins too, so it stays centred when zoomed */
   margin: -400px 0 0 calc(var(--stage-w, 1280px) / -2);
-  transform-origin: 50% 50%;
   /* (a colour can't go before the gradient layers in the background shorthand) */
   background-color: var(--shell); background-image: var(--backdrop);
   overflow: hidden;

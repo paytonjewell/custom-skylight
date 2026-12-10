@@ -12,14 +12,17 @@ export function useFrameStage(stage: RefObject<HTMLDivElement | null>, phone: bo
 
 /**
  * Designed at 1280×800. Screens wider than 16:10 (e.g. 1920×1080 frames) widen the stage to their
- * aspect instead of pillarboxing; narrower screens letterbox.
+ * aspect instead of pillarboxing; narrower screens letterbox. Fitted with CSS zoom, not a scale
+ * transform: zoom lays the stage out at its final size, so edges and hairlines land on whole device
+ * pixels, and pop-ups in the top layer (dialog, popover) are zoomed with it, which a transform can't
+ * do. Gestures still convert finger movement by the stage's scale (rendered width ÷ layout width).
  */
 function useStageFit(ref: RefObject<HTMLDivElement | null>, phone: boolean) {
   useLayoutEffect(() => {
     // The phone layout fills the screen as is (see .stage in App.module.css)
     if (phone) {
       ref.current?.style.removeProperty('--stage-w');
-      ref.current?.style.removeProperty('transform');
+      ref.current?.style.removeProperty('zoom');
       return;
     }
     const STAGE_H = 800,
@@ -28,14 +31,13 @@ function useStageFit(ref: RefObject<HTMLDivElement | null>, phone: boolean) {
       const el = ref.current;
       if (!el) return;
       // The visible area, not innerWidth/innerHeight: those follow the layout viewport, which grows
-      // to fit content that overflows it, and the stage itself overflows before its scale applies (a
-      // 1280×720 screen reported 1315×740, and the stage spilled off both edges). In local dev, the
-      // frame-sized preview box (layout.ts).
+      // to fit content that overflows it. In local dev, the frame-sized preview box (layout.ts).
       const { w: vw, h: vh } = viewportSize();
-      const w = Math.max(STAGE_MIN_W, Math.round((STAGE_H * vw) / vh));
+      // Not rounded: a whole-pixel width at a zoom of 0.9 would miss the screen's edge by a fraction
+      const w = Math.max(STAGE_MIN_W, (STAGE_H * vw) / vh);
       el.style.setProperty('--stage-w', w + 'px');
       const s = Math.min(vw / w, vh / STAGE_H);
-      el.style.transform = Math.abs(s - 1) < 0.01 ? '' : `scale(${s})`;
+      el.style.zoom = Math.abs(s - 1) < 0.01 ? '' : String(s);
     };
     fitStage();
     window.addEventListener('resize', fitStage);
