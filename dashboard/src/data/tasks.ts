@@ -2,9 +2,11 @@
 // (src/lib/repeat.ts), when they were done, and occurrences changed on their own (TaskChange:
 // skipped, moved to another day, or someone else's, another part of the day, time or reminder).
 // Pure functions, shared with the Worker (reminders, the phone widget).
+import { shortDay } from '../lib/days';
 import {
   carriesOver,
   dayOf,
+  describeRepeat,
   dueAfter,
   endedBy,
   mondayOf,
@@ -13,7 +15,7 @@ import {
   prevOccurrence,
   shiftDay,
 } from '../lib/repeat';
-import type { Slot, StepDone, Task, TaskChange, TaskDone } from './types';
+import type { Checklist, Slot, StepDone, Task, TaskChange, TaskDone } from './types';
 
 /** A task as it shows on a day: the due day it's for, and whether that's been done */
 export interface DueItem {
@@ -206,7 +208,43 @@ export const dueToday = (tasks: Task[], done: TaskDone[], today: string, changes
   dueOn(tasks, done, today, today, changes);
 
 /** A done item that was checked off after the day it was due ("done late") */
-export const doneLate = (x: DueItem): boolean => !!x.done && checkedOn(x.done) > x.day;
+const doneLate = (x: DueItem): boolean => !!x.done && checkedOn(x.done) > x.day;
+
+/** Which of a day's tasks show: all of them (done ones last), only those to do, or only done ones */
+export type DoneView = 'all' | 'todo' | 'done';
+export const shownIn =
+  (view: DoneView) =>
+  (x: DueItem): boolean =>
+    view === 'todo' ? !x.done : view === 'done' ? !!x.done : true;
+
+/**
+ * The line under a task's title, in words, as the Tasks screen and the phone widget show it: when an
+ * overdue one was due, when a late one was done, how it repeats, or the list it's a reminder from.
+ * `viewing` is the day on screen. `icon` names the screen's small symbol before it. A one-off has none:
+ * being on the day's list says when it's due.
+ */
+export function taskNote(
+  x: DueItem,
+  today: string,
+  viewing: string,
+  lists: readonly Pick<Checklist, 'id' | 'title' | 'emoji'>[],
+): { text: string; icon?: 'refresh' | 'bell' } | null {
+  const t = x.task;
+  if (x.overdue) return { text: `From ${shortDay(x.day, today)}` };
+  if (x.done && doneLate(x))
+    return {
+      text:
+        viewing === x.day
+          ? `Done late · on ${shortDay(dayOf(new Date(x.done.at)), today)}`
+          : `Done late · was due ${shortDay(x.day, today)}`,
+    };
+  if (t.repeat) {
+    const week = x.week ? ` · ${x.week.done} of ${x.week.times} this week` : '';
+    return { text: describeRepeat(t.repeat) + week, icon: 'refresh' };
+  }
+  const list = lists.find((l) => l.id === t.listId);
+  return list ? { text: [list.emoji, list.title || 'Untitled list'].filter(Boolean).join(' '), icon: 'bell' } : null;
+}
 
 /** When a task is next due, for the All tasks list */
 export interface NextDue {

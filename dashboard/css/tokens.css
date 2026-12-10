@@ -66,6 +66,8 @@
 
 /* ---------------------------------------------------------------- Pastel (default) */
 :root, [data-theme="pastel"] {
+  /* Native controls (time and date fields, their pickers) and scrollbars in light colours */
+  color-scheme: light;
   /* surfaces + ink: frosted glass. The backdrop is a soft mesh of the family's colours (--t1…--t4,
      --t0) over a cool base; cards are see-through white with a bright edge (--raise), so the colours
      glow through. Cards sit on the backdrop alone, so they need no live blur; what floats over other
@@ -153,6 +155,7 @@
 
 /* ---------------------------------------------------------------- Dark */
 [data-theme="dark"] {
+  color-scheme: dark;
   --shell: #141418;
   --backdrop-top: #1A1A20;
   --mesh: .2;

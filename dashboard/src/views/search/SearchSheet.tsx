@@ -68,18 +68,19 @@ const SETTLE_MS = 180;
  * and it scrolls past that. Phones leave it alone: the whole sheet scrolls there.
  */
 function useGrowToFit(outer: RefObject<HTMLDivElement | null>, inner: RefObject<HTMLDivElement | null>): void {
-  useLayoutEffect(() => {
-    const box = outer.current,
-      content = inner.current;
-    if (!box || !content || isPhone()) return;
-    const resize = () => {
-      box.style.height = content.offsetHeight + 'px';
-    };
-    resize();
-    const ro = new ResizeObserver(resize);
-    ro.observe(content);
-    return () => ro.disconnect();
-  }, [outer, inner]);
+  useLayoutEffect(() => growToFit(outer.current, inner.current), [outer, inner]);
+}
+
+/** (A plain function: the React Compiler won't compile a hook that writes to an element's style) */
+function growToFit(box: HTMLElement | null, content: HTMLElement | null) {
+  if (!box || !content || isPhone()) return;
+  const resize = () => {
+    box.style.height = content.offsetHeight + 'px';
+  };
+  resize();
+  const ro = new ResizeObserver(resize);
+  ro.observe(content);
+  return () => ro.disconnect();
 }
 
 export function openSearch(): void {

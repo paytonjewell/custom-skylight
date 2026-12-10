@@ -1,11 +1,11 @@
-// Tests for doneLast (src/data/select.ts): checked items shown last in their section
+// Tests for doneLast (src/lib/list.ts): done items shown last in their section
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
-import { doneLast } from '../src/data/select.ts';
+import { doneLast } from '../src/lib/list.ts';
 
 const item = (id: string, done = false) => ({ id, text: id, done });
 const head = (id: string) => ({ id, text: id, done: false, heading: true });
-const shown = (items: Parameters<typeof doneLast>[0]) =>
+const shown = (items: { id: string; text: string; done: boolean; heading?: boolean }[]) =>
   doneLast(items)
     .map((i) => i.id)
     .join(' ');

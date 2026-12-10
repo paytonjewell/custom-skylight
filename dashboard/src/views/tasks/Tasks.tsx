@@ -31,16 +31,8 @@ import { openTaskSheet } from './TaskSheet';
 import { AllTasks } from './AllTasks';
 import { Habits } from './Habits';
 import { House } from './House';
-import {
-  type DoneView,
-  doneView,
-  laneOrder,
-  peopleFilter,
-  sectionFilter,
-  showing,
-  split,
-  useTaskLanes,
-} from './settings';
+import type { DoneView } from '../../data/tasks';
+import { doneView, laneOrder, peopleFilter, sectionFilter, showing, split, useTaskLanes } from './settings';
 import { type RowProps, useTaskRows } from './useTaskRows';
 import { Detail, PersonList } from './PersonList';
 import { SettingsSheet } from './TaskSettingsSheet';

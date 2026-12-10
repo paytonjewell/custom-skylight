@@ -5,7 +5,7 @@
 import { useRef, useState } from 'react';
 import type { Checklist, ListItem, Task } from '../../data/types';
 import { useData } from '../../data/store';
-import { doneLast } from '../../data/select';
+import { doneLast } from '../../lib/list';
 import { nextDue } from '../../data/tasks';
 import { dayOf } from '../../lib/repeat';
 import { useNow } from '../../lib/clock';

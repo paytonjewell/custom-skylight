@@ -2,7 +2,8 @@
 // those to do or done, and the columns' order. A person's sheet on Today shares the same settings.
 import { inSavedOrder, savedIds, type SavedIds } from '../../lib/saved';
 import type { Data, Person, Slot } from '../../data/types';
-import { SLOTS, type DueItem } from '../../data/tasks';
+import { SLOTS, shownIn, type DoneView, type DueItem } from '../../data/tasks';
+import { doneLast } from '../../lib/list';
 import { taskLanes, taskPeople } from '../../data/select';
 import { createStore, store, stored, useStore } from '../../lib/store';
 
@@ -14,8 +15,6 @@ export const SECTIONS: [Section, string][] = [['habits', 'Habits'], ...SLOTS];
 export const peopleFilter = savedIds('tasks.people');
 /** Which sections show (saved on this device): shared with a person's sheet on Today */
 export const sectionFilter = savedIds('tasks.sections');
-/** Which tasks show: everything (done ones last in each group), only what's left, or only what's done */
-export type DoneView = 'all' | 'todo' | 'done';
 export const DONE_VIEWS: [DoneView, string][] = [
   ['all', 'All'],
   ['todo', 'To do'],
@@ -83,9 +82,7 @@ export function taskPickerPeople(d: Pick<Data, 'people'>): { people: Person[]; a
 export function split(items: DueItem[], sections: string[] | null, show: DoneView) {
   const tasks = items.filter((x) => !x.task.habit && showing(sections, x.task.slot));
   const done = tasks.filter((x) => x.done).length;
-  const visible = (x: DueItem) => (show === 'todo' ? !x.done : show === 'done' ? !!x.done : true);
-  // Done ones at the bottom of their group (a stable sort keeps the rest in order)
-  const doneLast = (list: DueItem[]) => list.slice().sort((a, b) => Number(!!a.done) - Number(!!b.done));
+  const visible = shownIn(show);
   return {
     tasks,
     done,

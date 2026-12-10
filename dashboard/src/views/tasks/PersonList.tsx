@@ -4,19 +4,19 @@
 import { useRef, useState } from 'react';
 import type { Data, Room } from '../../data/types';
 import { useData } from '../../data/store';
-import { SLOTS, doneLate, stepsDone, type DueItem } from '../../data/tasks';
+import { SLOTS, stepsDone, taskNote, type DoneView, type DueItem } from '../../data/tasks';
 import { moveToToday, setStepDone } from '../../data/taskListActions';
 import { toast } from '../../app/ui';
 import { groupChores } from '../../data/chores';
 import { useStore } from '../../lib/store';
 import { person } from '../../data/select';
-import { dayOf, describeRepeat } from '../../lib/repeat';
-import { fmtTime, shortDay } from '../../lib/days';
+import { dayOf } from '../../lib/repeat';
+import { fmtTime } from '../../lib/days';
 import { Icon } from '../../ui/Icon';
 import { toneStyle } from '../../ui/people';
 import { SwipeRow, deleteAction, editAction, laterAction } from '../../ui/SwipeRow';
 import { useListMotion } from '../../ui/useListMotion';
-import { choreView, type DoneView, showing, split } from './settings';
+import { choreView, showing, split } from './settings';
 import { type RowProps, useTaskDragging } from './useTaskRows';
 import css from './Tasks.module.css';
 
@@ -365,27 +365,15 @@ function TaskRow({
   const list = data.lists.find((l) => l.id === t.listId);
   // A chore names its room, unless it's showing under it
   const room = !inRoom && t.room ? data.rooms.find((r) => r.id === t.room) : undefined;
-  // Under the Overdue heading, just when it was from: no alarm colour (it's waiting, not failed)
-  const sub = x.overdue ? (
-    <>From {shortDay(x.day, today)}</>
-  ) : x.done && doneLate(x) ? (
-    viewing === x.day ? (
-      <>Done late · on {shortDay(dayOf(new Date(x.done.at)), today)}</>
-    ) : (
-      <>Done late · was due {shortDay(x.day, today)}</>
-    )
-  ) : t.repeat ? (
+  // The words are shared with the phone widget (taskNote). Overdue shows just when it was from, with
+  // no alarm colour: it's waiting, not failed.
+  const note = taskNote(x, today, viewing, data.lists);
+  const sub = note && (
     <>
-      <Icon name="refresh" size={13} />
-      {describeRepeat(t.repeat)}
-      {x.week && ` · ${x.week.done} of ${x.week.times} this week`}
+      {note.icon && <Icon name={note.icon} size={13} />}
+      {note.text}
     </>
-  ) : list ? (
-    <>
-      <Icon name="bell" size={13} />
-      {list.emoji} {list.title || 'Untitled list'}
-    </>
-  ) : null; // a one-off needs no note: being on today's list says when it's due
+  );
   // Its phone reminder's time (list reminders already show a bell)
   const at =
     t.remind && !done ? (
