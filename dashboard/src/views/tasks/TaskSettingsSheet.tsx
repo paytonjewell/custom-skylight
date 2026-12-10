@@ -13,13 +13,16 @@ import {
   CHORE_VIEWS,
   choreView,
   DONE_VIEWS,
+  HABIT_VIEWS,
   SECTIONS,
   doneView,
+  habitView,
   lanesOf,
   peopleFilter,
   sectionFilter,
   setChoreView,
   setDoneView,
+  setHabitView,
   showing,
   taskPickerPeople,
   toggleIn,
@@ -67,6 +70,7 @@ export function ShowSettings({ labelClass = css.sheetLabel }: { labelClass?: str
   const sections = useStore(sectionFilter.store, (s) => s);
   const show = useStore(doneView, (s) => s);
   const chores = useStore(choreView, (s) => s);
+  const habits = useStore(habitView, (s) => s);
   return (
     <>
       <div className={'label ' + labelClass}>Sections</div>
@@ -101,6 +105,14 @@ export function ShowSettings({ labelClass = css.sheetLabel }: { labelClass?: str
       <div className="chips">
         {CHORE_VIEWS.map(([v, label]) => (
           <Chip key={v} on={chores === v} onClick={() => setChoreView(v)}>
+            {label}
+          </Chip>
+        ))}
+      </div>
+      <div className={'label ' + labelClass}>Habits</div>
+      <div className="chips">
+        {HABIT_VIEWS.map(([v, label]) => (
+          <Chip key={v} on={habits === v} onClick={() => setHabitView(v)}>
             {label}
           </Chip>
         ))}

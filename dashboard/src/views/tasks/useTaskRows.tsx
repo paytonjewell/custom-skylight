@@ -29,7 +29,7 @@ import { usePendingAction } from '../../ui/hooks';
 import { celebrate } from '../../ui/confetti';
 import type { SwipeSide } from '../../ui/useSwipeReveal';
 import { openTaskSheet } from './TaskSheet';
-import { lanesOf, split, useShowSettings } from './settings';
+import { habitView, lanesOf, split, useShowSettings } from './settings';
 import css from './Tasks.module.css';
 
 const CHECK_MS = 350; // let the check animation play before the row changes
@@ -86,6 +86,7 @@ export function useTaskRows(
 ): { rowProps: (x: DueItem) => RowProps; layer: ReactNode } {
   const data = useData('family', 'people', 'taskChanges', 'taskDone', 'tasks');
   const { sections, show } = useShowSettings();
+  const inline = useStore(habitView, (v) => v) === 'inline';
   const pending = usePendingAction(CHECK_MS);
   /** The row swiped open (one at a time) */
   const [swiped, setSwiped] = useState<{ id: string; side: SwipeSide } | null>(null);
@@ -174,7 +175,7 @@ export function useTaskRows(
     const t = base(x);
     const [who, group, rowId] = target.split('|');
     // A repeating task going to someone else or another part of the day: just this time, or every time?
-    const toSlot = group && group !== 'habits' && !t.habit ? (group as Slot) : undefined;
+    const toSlot = group && group !== 'habits' && (!t.habit || inline) ? (group as Slot) : undefined;
     const changes = who !== x.task.who || (toSlot && toSlot !== x.task.slot);
     if (t.repeat && changes) {
       const where = who !== x.task.who ? laneName(data, who) : SLOTS.find(([s]) => s === toSlot)![1];
@@ -214,6 +215,7 @@ export function useTaskRows(
           dueOn(data.tasks, data.taskDone, day, today, data.taskChanges).filter((y) => y.task.who === who),
           sections,
           show,
+          inline ? 'inline' : 'apart',
         )
       : null;
     const shown = !there
@@ -225,6 +227,7 @@ export function useTaskRows(
       t,
       { who, group, rowId, side },
       shown.map((y) => y.task),
+      inline,
     );
     if (!moved) return;
     const { change, undo } = moved;
@@ -263,7 +266,7 @@ export function useTaskRows(
     streak: streaks.get(x.task.id) ?? 0,
     drag: dnd.bind(x),
     lifted: dnd.dragging?.task.id === x.task.id,
-    drop: `${x.task.who}|${x.task.habit ? 'habits' : x.task.slot}|${x.task.id}`,
+    drop: `${x.task.who}|${x.task.habit && !inline ? 'habits' : x.task.slot}|${x.task.id}`,
   });
   return { rowProps, layer: dnd.layer };
 }

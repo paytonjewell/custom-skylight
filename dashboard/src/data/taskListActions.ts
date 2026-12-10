@@ -35,8 +35,13 @@ export function editTask(id: string, p: Partial<TaskFields>): void {
  * task itself (who or slot, for the toast) and an Undo that puts back what each moved task had,
  * or null when the drop changed nothing.
  */
-export function moveTaskTo(t: Task, drop: TaskDrop, shown: Task[]): { change: MoveEdit; undo: () => void } | null {
-  const edits = taskMoveEdits(t, drop, shown);
+export function moveTaskTo(
+  t: Task,
+  drop: TaskDrop,
+  shown: Task[],
+  habitsInline = false,
+): { change: MoveEdit; undo: () => void } | null {
+  const edits = taskMoveEdits(t, drop, shown, habitsInline);
   if (!edits.size) return null;
   const tasks = dataStore.get().tasks;
   const before = [...edits].map(([id, p]) => {

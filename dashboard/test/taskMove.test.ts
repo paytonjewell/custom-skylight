@@ -61,3 +61,17 @@ test('a habit dropped on a part of the day only changes whose it is', () => {
     h: { who: 'bo' },
   });
 });
+
+test('with habits in the day, a habit moves between parts of the day and is numbered with the tasks', () => {
+  const h = task('h', { habit: true, slot: 'anytime' });
+  // Dropped before task b in the morning: takes the morning, and its place among the tasks there
+  assert.deepEqual(
+    edits(taskMoveEdits(h, { who: 'ann', group: 'morning', rowId: 'b', side: 'before' }, [a, b], true)),
+    { a: { position: 1 }, h: { position: 2, slot: 'morning' }, b: { position: 3 } },
+  );
+  // A task dropped among them is numbered with the habit too
+  assert.deepEqual(
+    edits(taskMoveEdits(c, { who: 'ann', group: 'anytime', rowId: 'h', side: 'before' }, [h, a], true)),
+    { c: { position: 1 }, h: { position: 2 }, a: { position: 3 } },
+  );
+});

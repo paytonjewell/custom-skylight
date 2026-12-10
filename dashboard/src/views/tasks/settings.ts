@@ -43,6 +43,21 @@ export const setChoreView = (v: ChoreView) => {
   store('tasks.choreView', v);
 };
 
+/**
+ * Habits in the day's list: in a section of their own, or each in its part of the day among the tasks,
+ * ordered (and dragged) together with them. Saved on this device.
+ */
+export type HabitView = 'apart' | 'inline';
+export const HABIT_VIEWS: [HabitView, string][] = [
+  ['apart', 'Their own section'],
+  ['inline', 'In the day'],
+];
+export const habitView = createStore<HabitView>(stored('tasks.habitView', 'apart') === 'inline' ? 'inline' : 'apart');
+export const setHabitView = (v: HabitView) => {
+  habitView.set(v);
+  store('tasks.habitView', v);
+};
+
 /** A saved list's toggle: all (or none) ticked means "all" */
 export function toggleIn(f: SavedIds, cur: string[] | null, all: string[], id: string) {
   const on = cur ?? all;
@@ -78,16 +93,25 @@ export function taskPickerPeople(d: Pick<Data, 'people'>): { people: Person[]; a
   return { people: all.filter((p) => p.calendar !== false), after: all.filter((p) => p.calendar === false) };
 }
 
-/** A person's tasks for a day, split for showing: counts use them all, rows skip hidden done ones */
-export function split(items: DueItem[], sections: string[] | null, show: DoneView) {
+/**
+ * A person's tasks for a day, split for showing. Counts (`tasks`, `done`, `all`) are the tasks alone,
+ * hidden done ones included; habits never count. The rows: `shownTasks` for the parts of the day, and
+ * `shownHabits` for the Habits section. With habits `inline`, they're among the parts of the day
+ * instead (when both Habits and their part of the day are shown), and there's no Habits section.
+ */
+export function split(items: DueItem[], sections: string[] | null, show: DoneView, habits: HabitView = 'apart') {
   const tasks = items.filter((x) => !x.task.habit && showing(sections, x.task.slot));
   const done = tasks.filter((x) => x.done).length;
   const visible = shownIn(show);
+  const habitsShown = showing(sections, 'habits');
+  const inline = habits === 'inline';
+  const inDay = (x: DueItem) =>
+    x.task.habit ? inline && habitsShown && showing(sections, x.task.slot) : showing(sections, x.task.slot);
   return {
     tasks,
     done,
     all: tasks.length > 0 && done === tasks.length,
-    shownTasks: doneLast(tasks.filter(visible)),
-    shownHabits: showing(sections, 'habits') ? doneLast(items.filter((x) => x.task.habit && visible(x))) : [],
+    shownTasks: doneLast(items.filter((x) => inDay(x) && visible(x))),
+    shownHabits: habitsShown && !inline ? doneLast(items.filter((x) => x.task.habit && visible(x))) : [],
   };
 }

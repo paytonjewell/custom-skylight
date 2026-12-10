@@ -16,15 +16,16 @@ export type MoveEdit = Partial<Pick<Task, 'who' | 'slot' | 'position'>>;
 /**
  * The edits that move `t` to `drop`. `shown` is what's showing in the group it was dropped on, in
  * order: the moved task gets its place among them, and they're numbered 1, 2, 3… (only the ones whose
- * number changes are edited). A habit stays a habit and a task a task: a drop on the other kind's
- * group (or on a column, not a group) only changes whose it is.
+ * number changes are edited). With habits in their own section, a habit stays a habit and a task a
+ * task: a drop on the other kind's group (or on a column, not a group) only changes whose it is. With
+ * `habitsInline` (habits among the parts of the day), habits move between parts of the day as tasks do.
  */
-export function taskMoveEdits(t: Task, drop: TaskDrop, shown: Task[]): Map<string, MoveEdit> {
+export function taskMoveEdits(t: Task, drop: TaskDrop, shown: Task[], habitsInline = false): Map<string, MoveEdit> {
   const { who, group, rowId, side } = drop;
   const change: MoveEdit = {};
   if (who !== t.who) change.who = who;
-  const fits = !!group && (group === 'habits') === t.habit;
-  if (fits && !t.habit && group !== t.slot) change.slot = group as Slot;
+  const fits = !!group && (habitsInline ? group !== 'habits' : (group === 'habits') === t.habit);
+  if (fits && group !== 'habits' && group !== t.slot) change.slot = group as Slot;
   const edits = new Map<string, MoveEdit>();
   if (fits) {
     const list = shown.filter((y) => y.id !== t.id);

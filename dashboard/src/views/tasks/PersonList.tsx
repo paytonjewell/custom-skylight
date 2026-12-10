@@ -16,7 +16,7 @@ import { Icon } from '../../ui/Icon';
 import { toneStyle } from '../../ui/people';
 import { SwipeRow, deleteAction, editAction, laterAction } from '../../ui/SwipeRow';
 import { useListMotion } from '../../ui/useListMotion';
-import { choreView, showing, split } from './settings';
+import { choreView, habitView, showing, split } from './settings';
 import { type RowProps, useTaskDragging } from './useTaskRows';
 import css from './Tasks.module.css';
 
@@ -33,8 +33,9 @@ interface ListProps {
 }
 
 /**
- * One person's list for a day: habits, then tasks by part of the day (Anytime first). A column on
- * the Tasks screen, and the sheet from their ring on Today.
+ * One person's list for a day: habits, then tasks by part of the day (Anytime first), or habits among
+ * the tasks in their parts of the day (the Habits setting). A column on the Tasks screen, and the sheet
+ * from their ring on Today.
  */
 export function PersonList({
   who,
@@ -45,7 +46,12 @@ export function PersonList({
   rowProps,
   className,
 }: ListProps & { className?: string }) {
-  const habits = split(items, sections, show).shownHabits;
+  const habits = split(
+    items,
+    sections,
+    show,
+    useStore(habitView, (v) => v),
+  ).shownHabits;
   // Rows and parts of the day come and go smoothly
   const box = useRef<HTMLDivElement>(null);
   useListMotion(box);
@@ -84,12 +90,14 @@ export function Detail({
   rowProps,
 }: ListProps & { data: Pick<Data, 'people' | 'family'> }) {
   const p = person(data, who);
-  const habits = split(items, sections, show).shownHabits;
+  const view = useStore(habitView, (v) => v);
+  const habits = split(items, sections, show, view).shownHabits;
   const tasksBox = useRef<HTMLDivElement>(null);
   const habitsBox = useRef<HTMLElement>(null);
   useListMotion(tasksBox);
   useListMotion(habitsBox);
-  const habitPanel = showing(sections, 'habits') && (
+  // With habits in the day, they're among the tasks on the left and there's no panel
+  const habitPanel = view === 'apart' && showing(sections, 'habits') && (
     <aside className={css.detailHabits} data-drop={who + '|habits'} ref={habitsBox}>
       <div className={css.groupLabel}>Habits</div>
       {habits.length ? (
@@ -122,7 +130,12 @@ function OverdueGroup({
   show,
   rowProps,
 }: Pick<ListProps, 'items' | 'sections' | 'show' | 'rowProps'>) {
-  const late = split(items, sections, show).shownTasks.filter((x) => x.overdue && !x.done);
+  const late = split(
+    items,
+    sections,
+    show,
+    useStore(habitView, (v) => v),
+  ).shownTasks.filter((x) => x.overdue && !x.done);
   if (!late.length) return null;
   const today = dayOf(new Date());
   const moveAll = () => {
@@ -153,11 +166,18 @@ function OverdueGroup({
 }
 
 /**
- * The tasks by part of the day, then a line when there's nothing (or nothing done) and "All done!".
- * `habits`: how many habit rows show beside them, which count as something to do.
+ * The tasks by part of the day (habits among them, when that's the setting), then a line when there's
+ * nothing (or nothing done) and "All done!". `habits`: how many habit rows show beside them, which
+ * count as something to do.
  */
 function SlotGroups({ who, day, items, sections, show, rowProps, habits }: ListProps & { habits: number }) {
-  const { tasks, all, shownTasks } = split(items, sections, show);
+  const { tasks, all, shownTasks } = split(
+    items,
+    sections,
+    show,
+    useStore(habitView, (v) => v),
+  );
+  const habitRows = habits + shownTasks.filter((x) => x.task.habit).length;
   const dragging = useTaskDragging();
   const rooms = useData('rooms').rooms;
   const byRoom = useStore(choreView, (v) => v) === 'rooms';
@@ -174,6 +194,8 @@ function SlotGroups({ who, day, items, sections, show, rowProps, habits }: ListP
             {(byRoom ? groupChores(group, rooms) : group.map((item) => ({ item }))).map((r) =>
               'room' in r ? (
                 <RoomRow key={'room:' + r.room.id} room={r.room} items={r.items} viewing={day} rowProps={rowProps} />
+              ) : r.item.task.habit ? (
+                <HabitRow key={r.item.task.id} x={r.item} {...rowProps(r.item)} />
               ) : (
                 <ItemRow key={r.item.task.id} x={r.item} viewing={day} rowProps={rowProps} />
               ),
@@ -182,8 +204,8 @@ function SlotGroups({ who, day, items, sections, show, rowProps, habits }: ListP
           </div>
         );
       })}
-      {!habits && !tasks.length && <p className={css.none}>Nothing to do</p>}
-      {show === 'done' && !habits && !shownTasks.length && tasks.length > 0 && (
+      {!habitRows && !tasks.length && <p className={css.none}>Nothing to do</p>}
+      {show === 'done' && !habitRows && !shownTasks.length && tasks.length > 0 && (
         <p className={css.none}>Nothing done yet</p>
       )}
       {all && show !== 'done' && (
