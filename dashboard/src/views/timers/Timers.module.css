@@ -27,8 +27,8 @@
 
   :global(.phone) & { height: 50px; font-size: var(--fs-md); }
 }
-.name:focus { box-shadow: inset 0 0 0 2px var(--ink); }
-.invalid, .invalid:focus { box-shadow: inset 0 0 0 2px var(--alert); }
+.name:focus { box-shadow: var(--ring-on); }
+.invalid, .invalid:focus { box-shadow: var(--ring-error); }
 .error { margin: 8px 0 0; font-size: var(--fs-sm); color: var(--alert); }
 .presets { margin-top: 14px; }
 
@@ -41,7 +41,7 @@
 
   :global(.phone) & { width: 64px; height: 48px; font-size: var(--fs-lg); }
 }
-.custom input:focus { box-shadow: inset 0 0 0 2px var(--ink); }
+.custom input:focus { box-shadow: var(--ring-on); }
 .custom :global(.btn) { margin-left: auto; display: flex; align-items: center; gap: 8px; }
 
 /* ---------------------------------------------------------------- the countdown that's always in view */
@@ -49,7 +49,7 @@
 .rail b, .pill b { font-weight: 600; }
 /* Frame: a tile in the rail, the pie over the time */
 .rail {
-  width: 56px; padding: 8px 0 6px; border-radius: 18px; flex: none;
+  width: 56px; padding: 8px 0 6px; border-radius: var(--r-md); flex: none;
   display: flex; flex-direction: column; align-items: center; gap: 4px;
   background: var(--fill-3);
 }
@@ -57,15 +57,15 @@
 .rail:active { background: var(--fill); }
 /* Phone: a frosted pill floating above the tab bar, on the left (the + button is on the right) */
 .pill {
-  position: absolute; left: 12px; bottom: calc(var(--tabbar-clear) + 12px); z-index: 20;
-  max-width: calc(100% - 110px); height: 44px; padding: 0 16px 0 10px; border-radius: 22px;
+  position: absolute; left: 12px; bottom: calc(var(--tabbar-clear) + 12px); z-index: var(--z-float);
+  max-width: calc(100% - 110px); height: 44px; padding: 0 16px 0 10px; border-radius: 999px;
   display: flex; align-items: center; gap: 8px;
   background: var(--bar); backdrop-filter: var(--frost); box-shadow: var(--raise);
   font-size: var(--fs-sm);
 }
 .pillLabel { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--label-2); }
 .count {
-  position: absolute; top: -4px; right: -4px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px;
+  position: absolute; top: -4px; right: -4px; min-width: 20px; height: 20px; padding: 0 4px; border-radius: 999px;
   display: grid; place-items: center; font-style: normal; font-size: var(--fs-2xs); font-weight: 700;
   background: var(--ink); color: var(--on-ink);
 }
@@ -77,11 +77,11 @@
 
 /* ---------------------------------------------------------------- done: over everything, until stopped */
 .alarmLayer {
-  position: absolute; inset: 0; z-index: 70;
+  position: absolute; inset: 0; z-index: var(--z-alarm);
   display: grid; place-items: center; padding: 16px; background: rgba(0, 0, 0, .55);
 }
 .alarm {
-  width: 640px; max-width: 100%; padding: 14px; border-radius: 28px;
+  width: 640px; max-width: 100%; padding: 14px; border-radius: var(--r-lg);
   display: flex; flex-direction: column; gap: 10px;
   background: var(--paper); backdrop-filter: var(--frost);
   box-shadow: 0 24px 64px var(--sheet-shadow), inset 0 1px 0 var(--sheet-edge);
@@ -93,7 +93,7 @@
 }
 .alarmIcon {
   flex: none; width: 60px; height: 60px; border-radius: 50%; display: grid; place-items: center;
-  background: var(--alert); color: #fff; animation: ring .6s ease-in-out infinite alternate;
+  background: var(--alert); color: var(--alert-ink); animation: ring .6s ease-in-out infinite alternate;
 }
 @media (prefers-reduced-motion: reduce) {
   .alarmIcon { animation: none; }

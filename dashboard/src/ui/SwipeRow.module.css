@@ -12,7 +12,7 @@
   position: relative; z-index: 1;
   /* sideways moves are swipes (useSwipeReveal); up and down still scroll */
   touch-action: pan-y;
-  transition: transform .22s var(--ease-glide), border-radius .22s var(--ease-glide);
+  transition: transform var(--dur) var(--ease-glide), border-radius var(--dur) var(--ease-glide);
 }
 .swiping { transition: none; }
 .row[data-open="end"] .slide { border-top-right-radius: 0; border-bottom-right-radius: 0; }
@@ -23,7 +23,7 @@
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
   font-size: var(--fs-xs); font-weight: 600; color: #fff; white-space: nowrap;
   visibility: hidden;
-  transition: visibility 0s .22s, left .22s var(--ease-glide), right .22s var(--ease-glide), width .22s var(--ease-glide);
+  transition: visibility 0s var(--dur), left var(--dur) var(--ease-glide), right var(--dur) var(--ease-glide), width var(--dur) var(--ease-glide);
 }
 .row[data-swiping]:not([data-arming]) .action { transition: none; }
 /* Armed for a full swipe: that side's outer action fills all the uncovered space, the others give way */
@@ -43,7 +43,7 @@
 .action > * {
   opacity: var(--reveal, 0);
   transform: scale(calc(.6 + .4 * var(--reveal, 0)));
-  transition: opacity .22s var(--ease-glide), transform .22s var(--ease-glide);
+  transition: opacity var(--dur) var(--ease-glide), transform var(--dur) var(--ease-glide);
 }
 .row[data-swiping] .action > * { transition: none; }
 

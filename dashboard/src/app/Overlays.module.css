@@ -3,7 +3,7 @@
 
 /* ---------------------------------------------------------------- toasts */
 .toasts {
-  position: absolute; left: 84px; right: 0; bottom: 28px; display: flex; justify-content: center; pointer-events: none; z-index: 60;
+  position: absolute; left: 84px; right: 0; bottom: 28px; display: flex; justify-content: center; pointer-events: none; z-index: var(--z-toast);
 
   /* Phone: just above the tab bar */
   :global(.phone) & { left: 12px; right: 12px; bottom: calc(var(--tabbar-clear) + 12px); }
@@ -11,17 +11,17 @@
 .toast {
   pointer-events: auto;
   touch-action: none; /* swiped away (useSwipeAway) */
-  min-height: 64px; max-width: 760px; padding: 0 8px 0 22px;
+  min-height: 64px; max-width: 760px; padding: 0 8px 0 24px;
   display: flex; align-items: center; gap: 12px;
-  background: var(--toast); color: #fff; border-radius: 16px;
+  background: var(--toast); color: #fff; border-radius: var(--r-md);
   font-size: var(--fs-md); position: relative; overflow: hidden;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, .18);
+  box-shadow: var(--shadow-float);
   /* Rises in; once it's gone (timed out, Undo), sinks away (leaving: useLeaving in Toasts) */
-  animation: rise .3s var(--ease-glide);
+  animation: rise var(--dur-glide) var(--ease-glide);
 
   :global(.phone) & { min-height: 52px; max-width: 100%; padding-left: 16px; border-radius: var(--r-sm); }
 }
-.toast.leaving { animation: sink .2s ease-in forwards; }
+.toast.leaving { animation: sink var(--dur) ease-in forwards; }
 .msg {
   padding: 16px 10px 16px 0;
 
@@ -37,7 +37,7 @@
 }
 .undo:active { background: rgba(255, 255, 255, .24); }
 .toast:not(:has(.undo)) {
-  padding-right: 26px;
+  padding-right: 24px;
 
   :global(.phone) & { padding-right: 18px; }
 }
@@ -49,11 +49,11 @@
 
 /* ---------------------------------------------------------------- ambient (idle photo frame; contents in src/views/PhotoFrame.tsx) */
 /* touch-action: none, so sideways swipes reach the slideshow instead of the browser */
-.ambient { position: absolute; inset: 0; z-index: 65; background: #000; display: none; color: #fff; cursor: pointer; touch-action: none; }
+.ambient { position: absolute; inset: 0; z-index: var(--z-ambient); background: #000; display: none; color: #fff; cursor: pointer; touch-action: none; }
 /* data-mode is on the stage (App.tsx) */
 [data-mode="ambient"] .ambient { display: block; }
 
 /* ---------------------------------------------------------------- sleep (black; the kiosk turns the backlight down) */
-.sleep { position: absolute; inset: 0; z-index: 67; background: #000; display: none; cursor: none; touch-action: none; }
+.sleep { position: absolute; inset: 0; z-index: var(--z-sleep); background: #000; display: none; cursor: none; touch-action: none; }
 [data-mode="sleep"] .sleep { display: block; }
 

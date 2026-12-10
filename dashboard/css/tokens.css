@@ -42,14 +42,37 @@
   --fs-4xl: 44px;
   --fs-5xl: 56px;
 
-  /* shape + space: --r for cards and panels; --r-sm for what sits inside one (rows, tiles, emoji
-     boxes, inputs). Pills use 999px, or half their height. */
-  --r: 24px;
+  /* Corner radii, smallest to largest (npm run check:css checks): --r-2xs for tiny marks (a habit day,
+     a month-grid chip on phones); --r-xs for small boxes (events in the calendar, tick boxes, little
+     pictures); --r-sm for what sits inside a card (rows, tiles, inputs); --r-md for standalone tiles
+     and buttons (the rail's items, emoji boxes, menus); --r for cards and panels; --r-lg for pop-ups
+     and big panels. Pills use 999px, circles 50%. */
+  --r-2xs: 4px;
+  --r-xs: 8px;
   --r-sm: 14px;
+  --r-md: 18px;
+  --r: 24px;
+  --r-lg: 28px;
   --pad: 28px;
   --tap: 60px;
   /* A divider's thickness: one device pixel where the screen is dense enough (the phone), else 1px */
   --hair: 1px;
+
+  /* Shadows for what floats, black in every theme: menus, toasts and banners; the copy under a finger
+     while dragging; the + button. (Cards are raised with --raise, from the theme.) */
+  --shadow-float: 0 12px 36px rgb(0 0 0 / .2);
+  --shadow-drag: 0 16px 40px rgb(0 0 0 / .25);
+  --shadow-fab: 0 6px 18px rgb(0 0 0 / .18);
+  --scrim: rgb(0 0 0 / .5);              /* behind a pop-up */
+  --handle: rgb(128 128 128 / .45);      /* a phone sheet's grab handle */
+
+  /* Durations: quick changes (a press, a menu closing), most fades and colour changes, glides (a
+     sliding highlight, a reorder), and a phone sheet sliding up. Long loops (a ringing timer, a spinner)
+     keep their own. */
+  --dur-fast: .15s;
+  --dur: .2s;
+  --dur-glide: .32s;
+  --dur-sheet: .5s;
 
   /* motion: things that glide into place (swipes, reorders, sheets) */
   --ease-glide: cubic-bezier(.2, .8, .2, 1);
@@ -57,6 +80,22 @@
   --ease-spring: cubic-bezier(.34, 1.56, .64, 1);
   /* iOS's sheet curve: moving from the first frame, then a long gentle settle (a phone sheet sliding up) */
   --ease-sheet: cubic-bezier(.32, .72, 0, 1);
+  /* A menu growing out of its button, with a little spring */
+  --ease-pop: cubic-bezier(.3, 1.3, .5, 1);
+
+  /* Layers, bottom to top. Stacking inside one component stays as small numbers (10 or less); anything
+     that floats over other parts of the app takes one of these (npm run check:css checks). */
+  --z-float: 20;   /* over a screen: the phone's + button, the timer pill, a screen's own menu and its scrim */
+  --z-lift: 30;    /* lifted over a screen: the pull-to-refresh dot, a dragged column, a story's picture */
+  --z-menu: 40;    /* the phone's More menu */
+  --z-sheet: 50;   /* pop-up sheets */
+  --z-toast: 60;   /* toasts, over sheets */
+  --z-banner: 61;  /* the phone app's update banner */
+  --z-ambient: 65; /* the idle photo frame */
+  --z-lock: 66;    /* Leo and pet sitter modes */
+  --z-sleep: 67;   /* the sleep screen */
+  --z-alarm: 70;   /* a ringing timer, over everything on screen */
+  --z-drag: 100;   /* the copy under the finger while dragging; the ?diag panel */
 
   /* the same in every theme: reminders (amber), streaks (flame orange) and a clean room (fresh green) */
   --amber: #E0A33A;
@@ -150,6 +189,8 @@
   --accent-rgb: 125 191 147;
   --accent-deep: #3F7F57;
   --alert: #D9708F;     /* deleting and errors; the now-line */
+  --alert-ink: #FFFFFF;
+  --check-ring: #BDBDBD; /* an unticked round tick box on a list */
 
 }
 
@@ -218,7 +259,18 @@
   --accent-rgb: 111 179 134;
   --accent-deep: #9FD3B0;
   --alert: #E0839F;
+  --alert-ink: #FFFFFF;
+  --check-ring: #5C5C64;
 
+}
+
+/* Outline rings, drawn inside the edge (box-shadow): a quiet outline, a stronger one, something chosen,
+   something missing. On every theme block too, so theme previews draw them in their own colours. */
+:root, [data-theme] {
+  --ring: inset 0 0 0 1px var(--separator-opaque);
+  --ring-2: inset 0 0 0 2px var(--separator-opaque);
+  --ring-on: inset 0 0 0 2px var(--ink);
+  --ring-error: inset 0 0 0 2px var(--alert);
 }
 
 /* A calendar's own colour (ownColor in src/ui/people.tsx) is set inline; under Dark it switches to its
@@ -242,6 +294,8 @@
   --pad: 16px;
   --tap: 48px;
   --r: 18px;
+  --r-lg: 22px;
+  --shadow-fab: 0 8px 24px rgb(0 0 0 / .22);
   /* phone type scale: a touch smaller, and much smaller at the top (narrow screens) */
   --fs-2xs: 11px;
   --fs-xs: 12px;

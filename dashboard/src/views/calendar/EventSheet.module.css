@@ -4,7 +4,7 @@
 /* Phone: the close button has its own light background there, so it keeps the normal ink colour */
 :global(.phone) .sheet :global(.sheet-x) { color: var(--ink); }
 .band {
-  background: var(--c-fill, var(--c)); color: var(--c-ink); padding: 34px 36px 30px;
+  background: var(--c-fill, var(--c)); color: var(--c-ink); padding: 32px 36px 32px;
   --stripe: 28px;
 
   /* Phone: the band runs up under the floating close button (sheet--bleed) */
@@ -43,7 +43,7 @@
 .people { flex-direction: row !important; flex-wrap: wrap; gap: 8px; padding: 10px 0; }
 .evs :global(.chip) { background: var(--c-tint); padding-left: 6px; }
 .notes {
-  font-size: var(--fs-lg); line-height: 1.35; color: var(--label-2); padding-top: 22px; font-style: italic; font-weight: 400;
+  font-size: var(--fs-lg); line-height: 1.35; color: var(--label-2); padding-top: 24px; font-style: italic; font-weight: 400;
 }
 
 /* ---------------------------------------------------------------- "+N more" list */

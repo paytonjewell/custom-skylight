@@ -1,12 +1,12 @@
 /* Add / edit task sheet */
-.sheet :global(.label) { margin: 22px 0 10px; }
+.sheet :global(.label) { margin: 24px 0 10px; }
 :global(.phone) .sheet :global(.label) { margin: 16px 0 8px; }
 
 .summary { margin-top: 10px; font-size: var(--fs-md); color: var(--label-2); }
 
 /* "Pick a day": the chip opens the hidden date input's picker (showPicker), anchored under the chip */
 .toggle {
-  display: flex; align-items: center; gap: 16px; margin-top: 22px; padding: 14px 16px;
+  display: flex; align-items: center; gap: 16px; margin-top: 24px; padding: 14px 16px;
   border-radius: var(--r); background: var(--fill-2);
 }
 .toggle input { width: 28px; height: 28px; flex: none; }

@@ -45,7 +45,7 @@
 .grow {
   /* At most this tall (the field's 88px and some room above and below), then it scrolls */
   max-height: 540px; overflow: hidden auto; overscroll-behavior: contain;
-  transition: height .34s var(--ease-glide);
+  transition: height var(--dur-glide) var(--ease-glide);
 
   :global(.phone) & { height: auto !important; max-height: none; overflow: visible; transition: none; }
 }

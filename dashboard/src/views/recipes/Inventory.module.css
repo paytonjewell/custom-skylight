@@ -10,14 +10,14 @@
 
 .addBar {
   position: relative; /* the suggestions hang below it */
-  width: 440px; height: 56px; padding: 0 6px 0 18px; border-radius: 28px; display: flex; align-items: center; gap: 8px; background: var(--card);
+  width: 440px; height: 56px; padding: 0 6px 0 18px; border-radius: var(--r-lg); display: flex; align-items: center; gap: 8px; background: var(--card);
 
   :global(.phone) & { width: 100%; height: 52px; }
 }
 .addBar input { flex: 1; min-width: 0; height: 100%; border: 0; outline: none; background: none; font: inherit; font-size: var(--fs-md); color: var(--ink); }
 .placeBtn {
-  flex: none; height: 40px; padding: 0 12px; border-radius: 20px; font-size: var(--fs-sm); font-weight: 600; white-space: nowrap;
-  background: var(--paper); box-shadow: inset 0 0 0 1px var(--separator-opaque);
+  flex: none; height: 40px; padding: 0 12px; border-radius: 999px; font-size: var(--fs-sm); font-weight: 600; white-space: nowrap;
+  background: var(--paper); box-shadow: var(--ring);
 }
 .addBtn { height: 44px; padding: 0 16px; display: flex; align-items: center; gap: 4px; }
 
@@ -60,7 +60,7 @@
 /* Suggestions while typing, under the add bar */
 .sugg {
   position: absolute; z-index: 10; top: calc(100% + 6px); left: 0; right: 0; margin: 0; padding: 6px; list-style: none;
-  border-radius: 18px; background: var(--paper); box-shadow: 0 12px 36px rgb(0 0 0 / .16), 0 0 0 1px var(--separator-opaque); backdrop-filter: var(--frost);
+  border-radius: var(--r-md); background: var(--paper); box-shadow: var(--shadow-float), 0 0 0 1px var(--separator-opaque); backdrop-filter: var(--frost);
 }
 .sugg button {
   width: 100%; min-height: 48px; padding: 0 14px; border-radius: var(--r-sm); display: flex; align-items: center; justify-content: space-between; gap: 10px;

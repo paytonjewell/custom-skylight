@@ -21,7 +21,7 @@
   :global(.phone) & {
     flex: 0 0 calc(100% + 2 * var(--pad)); min-width: 0; width: auto;
     overflow-x: auto; overscroll-behavior-x: contain;
-    margin: 0 calc(-1 * var(--pad)); padding: 3px var(--pad); border-radius: 0; background: transparent; gap: 6px;
+    margin: 0 calc(-1 * var(--pad)); padding: 4px var(--pad); border-radius: 0; background: transparent; gap: 6px;
 
     & button { flex: none; padding: 0 14px; background: var(--fill-2); border-radius: 999px; }
     & button:global(.is-on) { background: var(--ink); color: var(--on-ink); }
@@ -59,7 +59,7 @@
 
   & img {
     position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover;
-    transition: opacity .25s;
+    transition: opacity var(--dur);
   }
   /* Until the picture arrives the box pulses, so nothing stale or half-drawn shows */
   &:has(.imgLoading) { animation: imgPulse 1.4s ease-in-out infinite; }
@@ -84,7 +84,7 @@
   :global(.phone) & { flex: none; height: 200px; }
 }
 .leadText {
-  flex: none; display: flex; flex-direction: column; gap: 10px; padding: 22px 26px 26px;
+  flex: none; display: flex; flex-direction: column; gap: 10px; padding: 24px 24px 24px;
 
   :global(.phone) & { padding: 14px 16px 18px; gap: 8px; }
 }
@@ -126,7 +126,7 @@
   :global(.phone) & { font-size: var(--fs-md); }
 }
 .rowThumb {
-  width: 128px; height: 92px; flex: none; border-radius: 10px;
+  width: 128px; height: 92px; flex: none; border-radius: var(--r-xs);
 
   :global(.phone) & { width: 96px; height: 76px; }
 }
@@ -151,7 +151,7 @@
 }
 
 /* QR code (frame layout) to read the full article on a phone */
-.qr { display: flex; align-items: center; gap: 22px; margin-top: 22px; padding: 16px; border-radius: var(--r); background: var(--card); }
+.qr { display: flex; align-items: center; gap: 24px; margin-top: 24px; padding: 16px; border-radius: var(--r); background: var(--card); }
 .qrCode {
   flex: none; width: 132px; height: 132px; padding: 8px; border-radius: var(--r-sm); background: #fff;
 
@@ -165,7 +165,7 @@
 
 /* The topic tab under the finger while it's moved */
 .tabGhost {
-  position: absolute; z-index: 30; pointer-events: none; display: grid; place-items: center;
+  position: absolute; z-index: var(--z-lift); pointer-events: none; display: grid; place-items: center;
   border-radius: 999px; background: var(--ink); color: var(--on-ink); font-size: var(--fs-md); font-weight: 500;
-  box-shadow: 0 10px 28px rgba(0, 0, 0, .25);
+  box-shadow: var(--shadow-drag);
 }

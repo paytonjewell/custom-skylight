@@ -1,5 +1,5 @@
 /* Add or edit an event */
-.add :global(.label) { margin: 22px 0 10px; }
+.add :global(.label) { margin: 24px 0 10px; }
 :global(.phone) .add :global(.label) { margin: 16px 0 8px; }
 .note { margin: 12px 0 0; font-size: var(--fs-md); color: var(--label-2); }
 

@@ -95,7 +95,7 @@
   display: grid;
   place-items: center;
   color: transparent;
-  box-shadow: inset 0 0 0 1.5px #bdbdbd;
+  box-shadow: inset 0 0 0 1.5px var(--check-ring);
 
   :global(.phone) & {
     width: 28px;
@@ -169,7 +169,7 @@
 
 /* While dragging: the row's empty slot, and the copy under the finger */
 .isLifted {
-  box-shadow: inset 0 0 0 2px var(--separator-opaque);
+  box-shadow: var(--ring-2);
 }
 .isLifted > * {
   visibility: hidden;
@@ -179,7 +179,7 @@
   position: absolute;
   z-index: 5;
   pointer-events: none;
-  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.22);
+  box-shadow: var(--shadow-drag);
 }
 .ghost > .slide {
   height: 100%;
@@ -220,7 +220,7 @@
     z-index: 3;
     padding: 8px;
     gap: 8px;
-    border-radius: 16px;
+    border-radius: var(--r-md);
     backdrop-filter: var(--frost);
   }
 }
@@ -240,7 +240,7 @@
 .titleRow { display: flex; align-items: center; gap: 14px; }
 .titleRow .title { flex: 1; min-width: 0; }
 .emojiBtn {
-  flex: none; width: 64px; height: 64px; border-radius: 16px; display: grid; place-items: center;
+  flex: none; width: 64px; height: 64px; border-radius: var(--r-md); display: grid; place-items: center;
   font-size: 38px; line-height: 1; background: var(--fill-2);
 
   :global(.phone) & { width: 48px; height: 48px; font-size: 28px; border-radius: var(--r-sm); }

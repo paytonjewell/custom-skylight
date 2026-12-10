@@ -1,5 +1,5 @@
 /* Locked modes (LockMode.tsx): over everything but the sleep screen (Overlays.module.css). */
-.lock { position: absolute; inset: 0; z-index: 66; background: #000; color: #fff; }
+.lock { position: absolute; inset: 0; z-index: var(--z-lock); background: #000; color: #fff; }
 /* touch-action: none, so swipes and the corner hold reach the page instead of the browser */
 .photos { position: absolute; inset: 0; overflow: hidden; touch-action: none; }
 /* Pet sitter mode's picture, all of it (the lettering runs along the bottom edge), a little smaller than
@@ -19,7 +19,7 @@
 }
 .hint {
   position: absolute; left: 50%; bottom: 40px; transform: translateX(-50%); pointer-events: none;
-  padding: 12px 22px; border-radius: 999px; background: rgba(20, 20, 22, .6);
+  padding: 12px 24px; border-radius: 999px; background: rgba(20, 20, 22, .6);
   font-size: var(--fs-md); font-weight: 500; white-space: nowrap;
 }
 .hintTop { top: 32px; bottom: auto; }
@@ -27,7 +27,7 @@
 /* ---------------------------------------------------------------- the PIN pad */
 .scrim { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(0, 0, 0, .55); }
 .pad {
-  width: 380px; padding: 26px 28px 28px; border-radius: 28px;
+  width: 380px; padding: 24px 28px 28px; border-radius: var(--r-lg);
   background: var(--paper); color: var(--ink); box-shadow: 0 24px 64px var(--sheet-shadow), inset 0 1px 0 var(--sheet-edge);
   display: flex; flex-direction: column; align-items: stretch; gap: 16px;
 }
@@ -38,7 +38,7 @@
 .error { font-size: var(--fs-md); font-weight: 600; color: var(--alert); text-align: center; }
 .keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 .key {
-  height: 64px; border-radius: 18px; display: grid; place-items: center;
+  height: 64px; border-radius: var(--r-md); display: grid; place-items: center;
   background: var(--fill-2); font-size: var(--fs-2xl); font-weight: 500; font-variant-numeric: tabular-nums;
 }
 .key:active { background: var(--fill); }

@@ -1,13 +1,13 @@
 /* "Update available" (UpdateBanner.tsx): floats under the status bar, over the screen's header,
    so it doesn't share the space above the tab bar with toasts */
 .banner {
-  position: absolute; top: calc(var(--safe-top) + 8px); left: 12px; right: 12px; z-index: 61;
+  position: absolute; top: calc(var(--safe-top) + 8px); left: 12px; right: 12px; z-index: var(--z-banner);
   display: flex; align-items: center; gap: 12px;
   min-height: 56px; padding: 8px 6px 8px 16px;
   background: var(--toast); color: #fff; border-radius: var(--r-sm);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, .18);
+  box-shadow: var(--shadow-float);
   overflow: hidden;
-  animation: drop .2s ease-out;
+  animation: drop var(--dur) ease-out;
 }
 .text {
   flex: 1; min-width: 0;
@@ -32,7 +32,7 @@
 .bar {
   position: absolute; left: 0; bottom: 0; height: 3px;
   background: var(--accent);
-  transition: width .2s linear;
+  transition: width var(--dur) linear;
 }
 @keyframes drop { from { transform: translateY(-16px); opacity: 0; } to { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) {

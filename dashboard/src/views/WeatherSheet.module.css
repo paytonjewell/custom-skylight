@@ -1,7 +1,7 @@
 /* Weather details sheet */
 .sheet { width: 940px; max-height: 760px; }
 .wx {
-  padding-top: 30px; position: relative;
+  padding-top: 32px; position: relative;
 
   /* Phone: the weather runs up under the floating close button (sheet--bleed) */
   :global(.phone) & { padding-top: 60px; }
@@ -33,7 +33,7 @@
 }
 .say b { font-weight: 600; color: var(--ink); }
 
-.sec { margin-top: 22px; }
+.sec { margin-top: 24px; }
 .sec > :global(.label) { margin-bottom: 10px; }
 
 /* ---------------------------------------------------------------- next 12 hours */
@@ -62,7 +62,7 @@
 
   :global(.phone) & { grid-template-columns: 1fr; gap: 0; }
 }
-.cols > .sec { margin-top: 22px; }
+.cols > .sec { margin-top: 24px; }
 .days { display: flex; flex-direction: column; }
 .day {
   display: grid; grid-template-columns: 96px 30px 40px 34px 1fr 34px; align-items: center; gap: 8px;
@@ -77,10 +77,10 @@
 .dayRain { font-size: var(--fs-xs); font-weight: 500; color: var(--accent-deep); }
 .dayLo { font-size: var(--fs-md); color: var(--label-3); text-align: right; }
 .dayHi { font-size: var(--fs-md); font-weight: 600; }
-.bar { position: relative; height: 6px; border-radius: 3px; background: var(--fill-2); }
-.bar i { position: absolute; top: 0; bottom: 0; border-radius: 3px; background: linear-gradient(90deg, var(--t3), var(--t0)); }
+.bar { position: relative; height: 6px; border-radius: 999px; background: var(--fill-2); }
+.bar i { position: absolute; top: 0; bottom: 0; border-radius: 999px; background: linear-gradient(90deg, var(--t3), var(--t0)); }
 
-.tiles { margin-top: 22px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.tiles { margin-top: 24px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .tile { display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; border-radius: var(--r); min-width: 0; }
 .tileSub { font-size: var(--fs-xs); color: var(--label-3); margin-top: auto; }
 .stat { display: flex; align-items: baseline; gap: 4px; }

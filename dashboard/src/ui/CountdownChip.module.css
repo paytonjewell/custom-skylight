@@ -2,7 +2,7 @@
    two-line version over photos (the idle photo frame). */
 .chip {
   flex: none; display: flex; align-items: center; gap: 12px;
-  height: 64px; padding: 0 16px 0 8px; border-radius: 16px;
+  height: 64px; padding: 0 16px 0 8px; border-radius: var(--r-md);
   text-align: left;
 }
 .icon {
@@ -25,7 +25,7 @@
 .glass { background: rgba(20, 20, 22, .46); color: #fff; }
 .glass .icon { background: rgba(255, 255, 255, .14); color: #fff; }
 .glass { height: 60px; gap: 10px; padding: 0 12px 0 8px; }
-.glass .icon { width: 40px; height: 40px; font-size: 21px; border-radius: 10px; }
+.glass .icon { width: 40px; height: 40px; font-size: 21px; border-radius: var(--r-xs); }
 .glass .text { flex: 1; max-width: none; }
 .glass .text b { font-size: var(--fs-sm); }
 .glass .text small { color: rgba(255, 255, 255, .72); overflow: hidden; text-overflow: ellipsis; }

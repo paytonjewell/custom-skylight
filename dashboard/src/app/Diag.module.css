@@ -1,7 +1,7 @@
 /* Diagnostics overlay (?diag) */
 .diag {
-  position: absolute; right: 8px; top: 96px; z-index: 100; pointer-events: none;
-  max-width: 520px; padding: 8px 10px; border-radius: 8px;
+  position: absolute; right: 8px; top: 96px; z-index: var(--z-drag); pointer-events: none;
+  max-width: 520px; padding: 8px 10px; border-radius: var(--r-xs);
   background: rgba(0, 0, 0, .82); color: #E0E0E0;
   font: 13px/1.35 ui-monospace, Menlo, monospace;
 }

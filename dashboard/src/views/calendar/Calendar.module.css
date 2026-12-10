@@ -28,7 +28,7 @@
 .sample b { color: var(--ink); font-weight: 600; }
 .head :global(.btn) { min-height: 52px; padding: 0 20px; font-size: var(--fs-sm); }
 :global(.phone) .head :global(.btn) { min-height: 40px; padding: 0 14px; }
-.head :global(.seg) { padding: 3px; }
+.head :global(.seg) { padding: 4px; }
 :global(.phone) .head :global(.seg) { flex-basis: 100%; order: 1; }
 /* Phone: settings ends row 1 (beside ›); Today drops out when it's hidden, so the title stays centred */
 :global(.phone) .cog { width: 40px; height: 40px; }
@@ -86,12 +86,12 @@
 .alldayGrid3 { grid-template-columns: repeat(3, 1fr); }
 /* an all-day event */
 .ad {
-  min-height: 44px; padding: 0 14px; border-radius: 10px;
+  min-height: 44px; padding: 0 14px; border-radius: var(--r-xs);
   display: flex; align-items: center; gap: 6px;
   background: var(--c-fill, var(--c)); color: var(--c-ink);
   font-size: var(--fs-md); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 
-  :global(.phone) & { min-height: 36px; padding: 0 10px; border-radius: 8px; font-size: var(--fs-sm); }
+  :global(.phone) & { min-height: 36px; padding: 0 10px; border-radius: var(--r-xs); font-size: var(--fs-sm); }
 }
 .ad small { font-size: var(--fs-sm); opacity: .75; font-weight: 400; margin-left: 4px; }
 /* continues from an earlier day */
@@ -122,12 +122,12 @@
 .ev {
   position: absolute;
   display: flex; flex-direction: column; justify-content: flex-start; gap: 2px;
-  padding: 7px 12px; border-radius: var(--r-sm);
+  padding: 8px 12px; border-radius: var(--r-sm);
   background: var(--c-fill, var(--c)); color: var(--c-ink);
   text-align: left; z-index: 1;
 }
 .evTitle {
-  font-size: var(--fs-md); font-weight: 500; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 30px;
+  font-size: var(--fs-md); font-weight: 500; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 32px;
 
   :global(.phone) & { font-size: var(--fs-sm); padding-right: 0; }
 }
@@ -153,8 +153,8 @@
 }
 .ev.isFamily { background: var(--c); color: var(--c-ink); }
 /* Phone: after the state rules above, whose padding and title spacing these override */
-:global(.phone) .ev { padding: 5px 8px; border-radius: 8px; }
-:global(.phone) .calDay .evTitle { padding-right: 30px; }
+:global(.phone) .ev { padding: 4px 8px; border-radius: var(--r-xs); }
+:global(.phone) .calDay .evTitle { padding-right: 32px; }
 :global(.phone) .three .evWith { display: none; }
 /* the people on a shared event */
 .evWith { position: absolute; right: 8px; top: 9px; }
@@ -162,7 +162,7 @@
 /* travel time before the event */
 .travel {
   position: absolute; left: 8px; right: 8px; bottom: 100%;
-  border-radius: 8px 8px 0 0;
+  border-radius: var(--r-xs) var(--r-xs) 0 0;
   background: repeating-linear-gradient(-45deg, rgb(var(--c-rgb) / .45) 0 5px, rgb(var(--c-rgb) / .08) 5px 10px);
 }
 /* "+2 more" when too many events overlap */
@@ -181,7 +181,7 @@
 .nowLine::before { content: ''; position: absolute; left: -7px; top: -8px; width: 12px; height: 12px; border-radius: 50%; background: var(--alert); }
 .nowLine span {
   position: absolute; right: calc(100% + 10px); top: -15px;
-  background: var(--alert); color: #fff; border-radius: 8px; padding: 3px 7px;
+  background: var(--alert); color: var(--alert-ink); border-radius: var(--r-xs); padding: 4px 8px;
   font-size: var(--fs-sm); line-height: 1.2;
 }
 :global(.phone) .nowLine span { right: calc(100% + 4px); padding: 2px 4px; font-size: var(--fs-2xs); }
@@ -209,14 +209,14 @@
 .wkHead :global(.num) { font-size: var(--fs-2xl); font-weight: 600; line-height: .9; }
 .wkCol.isToday .wkHead { background: var(--ink); color: var(--on-ink); border-radius: var(--r-sm) var(--r-sm) 0 0; }
 .wkAd {
-  min-height: 40px; padding: 0 10px; border-radius: 8px;
+  min-height: 40px; padding: 0 10px; border-radius: var(--r-xs);
   background: var(--c-fill, var(--c)); color: var(--c-ink);
   font-size: var(--fs-sm); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: left;
 
   :global(.phone) & { min-height: 36px; }
 }
 .wkEv {
-  min-height: 60px; padding: 6px 10px; border-radius: 10px;
+  min-height: 60px; padding: 6px 10px; border-radius: var(--r-xs);
   display: flex; flex-direction: column; gap: 1px;
   background: var(--c-tint-fill, var(--c-tint)); text-align: left;
 

@@ -64,13 +64,13 @@ button.card { display: block; width: 100%; }
   content: ''; position: absolute; inset: 0; z-index: -1;
   background: var(--bar); backdrop-filter: var(--frost);
   box-shadow: 0 var(--hair) 0 var(--separator);
-  opacity: 0; transition: opacity .2s;
+  opacity: 0; transition: opacity var(--dur);
 }
 .page-bar.is-compact::before { opacity: 1; }
 .page-bar-title {
   max-width: 56vw; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
   font-size: var(--fs-md); font-weight: 600; text-align: center;
-  opacity: 0; translate: 0 6px; transition: opacity .2s, translate .25s var(--ease-glide);
+  opacity: 0; translate: 0 6px; transition: opacity var(--dur), translate var(--dur) var(--ease-glide);
 }
 .page-bar.is-compact .page-bar-title { opacity: 1; translate: none; }
 .page-bar-start { justify-self: start; display: flex; }
@@ -105,7 +105,7 @@ button.card { display: block; width: 100%; }
 /* ---------------------------------------------------------------- buttons */
 .btn {
   /* nowrap: a label never breaks onto a second line inside its pill */
-  min-height: var(--tap); padding: 0 26px; white-space: nowrap;
+  min-height: var(--tap); padding: 0 24px; white-space: nowrap;
   display: inline-flex; align-items: center; justify-content: center; gap: 10px;
   border-radius: 999px; background: var(--fill-2);
   font-size: var(--fs-md); font-weight: 500;
@@ -116,8 +116,8 @@ button.card { display: block; width: 100%; }
 /* Links styled as buttons */
 a.btn { text-decoration: none; color: inherit; }
 a.btn--solid { color: var(--on-ink); }
-.btn--ghost { background: transparent; box-shadow: inset 0 0 0 1px var(--separator-opaque); }
-.btn--danger { background: var(--alert); color: #fff; }
+.btn--ghost { background: transparent; box-shadow: var(--ring); }
+.btn--danger { background: var(--alert); color: var(--alert-ink); }
 .btn:disabled { opacity: .45; }
 
 .icon-btn {
@@ -132,22 +132,22 @@ a.btn--solid { color: var(--on-ink); }
   width: 68px; height: 68px; flex: none;
   display: grid; place-items: center;
   border-radius: 50%; background: var(--ink); color: var(--on-ink);
-  box-shadow: 0 6px 18px rgba(0, 0, 0, .18);
+  box-shadow: var(--shadow-fab);
 
   /* Phone: floats above the tab bar, in the same place on every screen */
   .phone & {
-    position: fixed; right: 16px; bottom: calc(var(--tabbar-clear) + 16px); z-index: 20;
-    width: 56px; height: 56px; border-radius: 18px;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, .22);
+    position: fixed; right: 16px; bottom: calc(var(--tabbar-clear) + 16px); z-index: var(--z-float);
+    width: 56px; height: 56px; border-radius: var(--r-md);
+
   }
 }
 
 /* ---------------------------------------------------------------- segmented control (src/ui/Segmented.tsx) */
 .seg {
-  display: inline-flex; background: var(--fill-2); border-radius: 999px; padding: 3px; gap: 2px;
+  display: inline-flex; background: var(--fill-2); border-radius: 999px; padding: 4px; gap: 2px;
   position: relative; isolation: isolate;
 
-  .phone & { display: flex; width: 100%; padding: 3px; }
+  .phone & { display: flex; width: 100%; padding: 4px; }
 }
 .seg button {
   min-height: 44px; padding: 0 20px; border-radius: 999px;
@@ -161,11 +161,11 @@ a.btn--solid { color: var(--on-ink); }
 .seg-thumb {
   position: absolute; top: 0; left: 0; z-index: -1; pointer-events: none;
   border-radius: 999px; background: var(--seg-on); box-shadow: var(--seg-on-shadow);
-  transition: transform .32s var(--ease-glide), width .32s var(--ease-glide), height .32s var(--ease-glide), opacity .2s;
+  transition: transform var(--dur-glide) var(--ease-glide), width var(--dur-glide) var(--ease-glide), height var(--dur-glide) var(--ease-glide), opacity var(--dur);
 }
 .seg:not(.has-thumb) .seg-thumb { display: none; }
 .seg.has-thumb button.is-on { background: transparent; box-shadow: none; }
-.seg button { transition: color .2s; }
+.seg button { transition: color var(--dur); }
 @media (prefers-reduced-motion: reduce) {
   .seg-thumb { transition: none; }
 }
@@ -183,7 +183,7 @@ a.btn--solid { color: var(--on-ink); }
   .phone & { min-height: 44px; padding: 0 14px; }
 }
 .chip.is-on { background: var(--ink); color: var(--on-ink); }
-.chip--ghost { background: transparent; box-shadow: inset 0 0 0 1px var(--separator-opaque); }
+.chip--ghost { background: transparent; box-shadow: var(--ring); }
 /* A chip for a person (tone set inline) */
 .chip[style] { background: var(--c-tint); padding-left: 6px; }
 
@@ -213,13 +213,13 @@ a.btn--solid { color: var(--on-ink); }
    Centred pop-ups on the frame. On phones, full-height sheets (just under the status bar, content from
    the top, the actions pinned to the bottom), or short bottom sheets for quick choices (sheet--compact).
    Sheets add their own class (openSheet's cls) to restyle the parts below. */
-.sheet-layer { position: absolute; inset: 0; z-index: 50; pointer-events: none; }
+.sheet-layer { position: absolute; inset: 0; z-index: var(--z-sheet); pointer-events: none; }
 .sheet-layer.is-open { pointer-events: auto; }
-.sheet-scrim { position: absolute; inset: 0; background: rgba(0, 0, 0, .5); }
+.sheet-scrim { position: absolute; inset: 0; background: var(--scrim); }
 .sheet {
   position: absolute; left: 50%; top: 50%;
   width: 620px; max-height: 720px; overflow: auto;
-  background: var(--paper); border-radius: 28px; backdrop-filter: var(--frost);
+  background: var(--paper); border-radius: var(--r-lg); backdrop-filter: var(--frost);
   transform: translate(-50%, -50%);
   box-shadow: 0 24px 64px var(--sheet-shadow), inset 0 1px 0 var(--sheet-edge);
 
@@ -228,15 +228,15 @@ a.btn--solid { color: var(--on-ink); }
     left: 0; right: 0; top: calc(var(--safe-top) + 10px); bottom: 0;
     width: auto; max-height: none;
     display: flex; flex-direction: column;
-    border-radius: 22px 22px 0 0;
+    border-radius: var(--r-lg) var(--r-lg) 0 0;
     padding-bottom: var(--safe-bottom);
     transform: none;
   }
   /* Phone: grab handle */
   .phone &::before {
     content: ''; position: absolute; top: 8px; left: 50%; z-index: 3;
-    width: 36px; height: 4px; margin-left: -18px; border-radius: 2px;
-    background: rgba(128, 128, 128, .45);
+    width: 36px; height: 4px; margin-left: -18px; border-radius: 999px;
+    background: var(--handle);
   }
 }
 /* Phone: a sheet at the bottom as tall as what's in it (quick looks and choices), up to full height */
@@ -251,12 +251,12 @@ a.btn--solid { color: var(--on-ink); }
    slides up from the bottom. Leaving (sheet-leaving, scrim-leaving: added by useLeaving in
    ui/leave.ts once the sheet is closed) runs the same, backwards and quicker. Moved with the separate
    scale/translate properties, so the centring transform above is left alone. */
-.sheet-scrim { animation: fade-in .24s ease-out; }
-.sheet-scrim.scrim-leaving { animation: fade-out .2s ease-in forwards; }
-.sheet { animation: sheet-in .3s var(--ease-glide); }
-.sheet.sheet-leaving { animation: sheet-out .18s ease-in forwards; }
-.phone .sheet { animation: sheet-up .5s var(--ease-sheet); }
-.phone .sheet.sheet-leaving { animation: sheet-down .22s ease-in forwards; }
+.sheet-scrim { animation: fade-in var(--dur) ease-out; }
+.sheet-scrim.scrim-leaving { animation: fade-out var(--dur) ease-in forwards; }
+.sheet { animation: sheet-in var(--dur-glide) var(--ease-glide); }
+.sheet.sheet-leaving { animation: sheet-out var(--dur) ease-in forwards; }
+.phone .sheet { animation: sheet-up var(--dur-sheet) var(--ease-sheet); }
+.phone .sheet.sheet-leaving { animation: sheet-down var(--dur) ease-in forwards; }
 @keyframes fade-in { from { opacity: 0; } }
 @keyframes fade-out { to { opacity: 0; } }
 @keyframes sheet-in { from { opacity: 0; scale: .96; translate: 0 12px; } }
@@ -289,13 +289,13 @@ a.btn--solid { color: var(--on-ink); }
    would show as a plain strip above. The content keeps clear of the button itself. */
 .phone .sheet--bleed > .sheet-x { margin-bottom: -52px; }
 .sheet-pad {
-  padding: 34px 36px 32px;
+  padding: 32px 36px 32px;
 
   /* Phone: the close button's row sits above it */
   .phone & { padding: 4px 18px 20px; }
 }
 .sheet-h {
-  font-size: var(--fs-4xl); line-height: 1.05; margin: 6px 0 22px;
+  font-size: var(--fs-4xl); line-height: 1.05; margin: 6px 0 24px;
 
   .phone & { font-size: var(--fs-3xl); margin: 4px 0 16px; }
 }
@@ -309,7 +309,7 @@ a.btn--solid { color: var(--on-ink); }
      frame), so Save is always in reach: full-bleed past .sheet-pad's padding, over the content */
   display: flex; justify-content: flex-end; gap: 12px;
   position: sticky; bottom: 0; z-index: 2;
-  margin: 26px -36px -32px; padding: 16px 36px 24px;
+  margin: 24px -36px -32px; padding: 16px 36px 24px;
   background: var(--paper); border-top: var(--hair) solid var(--separator); backdrop-filter: var(--frost);
 
   .phone & {
@@ -324,10 +324,10 @@ a.btn--solid { color: var(--on-ink); }
    They grow out of the button that opened them, with a little spring, and shrink back into it when
    closed, as iOS menus do. Each menu sets transform-origin to the corner nearest its button. Leaving
    (menu-leaving) is added by useLeaving (ui/leave.ts, menuLeaving) once the menu is closed. */
-.menu-pop { animation: menu-in .34s cubic-bezier(.3, 1.3, .5, 1); }
-.menu-pop.menu-leaving { animation: menu-out .16s ease-in forwards; }
+.menu-pop { animation: menu-in var(--dur-glide) var(--ease-pop); }
+.menu-pop.menu-leaving { animation: menu-out var(--dur-fast) ease-in forwards; }
 /* (a layer holding a menu fades with it) */
-.menu-leaving:not(.menu-pop) { animation: fade-out .16s ease-in forwards; }
+.menu-leaving:not(.menu-pop) { animation: fade-out var(--dur-fast) ease-in forwards; }
 @keyframes menu-in { from { opacity: 0; scale: .4; } 30% { opacity: 1; } }
 @keyframes menu-out { to { opacity: 0; scale: .6; } }
 @media (prefers-reduced-motion: reduce) {
@@ -345,7 +345,7 @@ a.btn--solid { color: var(--on-ink); }
 ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
 ::view-transition-group(nav) { z-index: 2; animation: none; }
 ::view-transition-old(screen), ::view-transition-new(screen) {
-  mix-blend-mode: normal; animation-duration: .18s; animation-timing-function: ease-out; animation-fill-mode: both;
+  mix-blend-mode: normal; animation-duration: var(--dur); animation-timing-function: ease-out; animation-fill-mode: both;
   background-color: var(--shell); background-image: var(--backdrop); background-attachment: fixed;
 }
 ::view-transition-old(screen) { animation-name: screen-out; }
@@ -359,20 +359,20 @@ a.btn--solid { color: var(--on-ink); }
 
 /* Drag and drop (src/ui/useDragDrop.tsx): the copy under the finger, and the target it's over */
 .drag-ghost {
-  position: fixed; z-index: 100; pointer-events: none;
+  position: fixed; z-index: var(--z-drag); pointer-events: none;
   /* Not scaled or tilted: on the Skylight's GPU, a soft shadow on a transformed layer left black specks
      (not yet tried on the Apolosign) */
-  box-shadow: 0 16px 40px rgba(0, 0, 0, .28); border-radius: var(--r-sm); opacity: .95;
+  box-shadow: var(--shadow-drag); border-radius: var(--r-sm); opacity: .95;
 }
 .drag-ghost--compact { width: max-content; max-width: 240px; }
-[data-drop] { transition: box-shadow .12s, background-color .12s; }
+[data-drop] { transition: box-shadow var(--dur-fast), background-color var(--dur-fast); }
 [data-drop][data-drop-over] { box-shadow: inset 0 0 0 3px var(--ink) !important; }
 /* A row in a list (data-drop-sides): no outline, but a line where the dragged one will go, in the gap
    above or below it. Rows clip (SwipeRow's overflow: hidden), which would hide the line, so the row
    under the drag stops clipping: its swipe actions only exist while it's swiped open, never mid-drag. */
 [data-drop][data-drop-sides][data-drop-over] { box-shadow: none !important; position: relative; overflow: visible !important; }
 [data-drop][data-drop-sides][data-drop-over]::after {
-  content: ''; position: absolute; left: 6px; right: 6px; height: 4px; border-radius: 2px; background: var(--ink); z-index: 3; pointer-events: none;
+  content: ''; position: absolute; left: 6px; right: 6px; height: 4px; border-radius: 999px; background: var(--ink); z-index: 3; pointer-events: none;
 }
 [data-drop-sides][data-drop-over][data-drop-side="before"]::after { top: -5px; }
 [data-drop-sides][data-drop-over][data-drop-side="after"]::after { bottom: -5px; }

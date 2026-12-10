@@ -1,7 +1,7 @@
 /* The emoji box (src/ui/EmojiField.tsx): its size and look come from where it's used. This adds the
    unseen field over it, and the ring that shows it's waiting for an emoji. */
 .field { position: relative; cursor: pointer; }
-.field:focus-within { box-shadow: inset 0 0 0 2px var(--ink); }
+.field:focus-within { box-shadow: var(--ring-on); }
 /* opacity, not a transparent colour: emoji are drawn in their own colours whatever the text colour */
 .input {
   position: absolute; top: 0; left: 0; width: 100%; height: 100%;

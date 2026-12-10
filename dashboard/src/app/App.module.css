@@ -26,13 +26,13 @@
 .rail {
   display: flex; flex-direction: column; align-items: center; gap: 8px;
   margin: 12px 0 12px 12px; padding: 10px 0;
-  border-radius: 32px;
+  border-radius: var(--r-lg);
   background: var(--rail);
   box-shadow: var(--raise);
   position: relative; z-index: 5; isolation: isolate; /* (the sliding tile sits inside it) */
 }
 /* The lotus opens search */
-.logo { width: 56px; height: 56px; flex: none; margin-bottom: 6px; display: grid; place-items: center; border-radius: 18px; }
+.logo { width: 56px; height: 56px; flex: none; margin-bottom: 6px; display: grid; place-items: center; border-radius: var(--r-md); }
 .logo:active { background: var(--fill); }
 /* The lotus is a mask filled with the theme's ink, so it follows every theme like the text does;
    its cut-outs show the rail behind. */
@@ -42,7 +42,7 @@
   mask: url('../assets/white-lotus.svg') center / contain no-repeat;
 }
 .item {
-  width: 56px; height: 56px; border-radius: 18px;
+  width: 56px; height: 56px; border-radius: var(--r-md);
   display: grid; place-items: center;
   color: var(--label-2);
   position: relative;
@@ -51,12 +51,12 @@
 /* The chosen screen's dark tile slides from item to item (useThumb) */
 .railThumb {
   position: absolute; top: 0; left: 0; z-index: -1; pointer-events: none;
-  border-radius: 18px; background: var(--ink);
-  transition: transform .34s var(--ease-glide), opacity .2s;
+  border-radius: var(--r-md); background: var(--ink);
+  transition: transform var(--dur-glide) var(--ease-glide), opacity var(--dur);
 
   @media (prefers-reduced-motion: reduce) { transition: none; }
 }
-.item { transition: color .2s; }
+.item { transition: color var(--dur); }
 .item.isActive { color: var(--on-ink); --knock: var(--ink); }
 .item.isActive :global(.i) { stroke-width: 1.9; }
 .item:active:not(.isActive) { background: var(--fill-3); }
@@ -132,7 +132,7 @@
    icons only (the More menu has names); the active tab is a raised pill inside it. Screens scroll under it (their bottom padding clears it). */
 .tabbar {
   position: absolute; left: 12px; right: 12px; bottom: calc(var(--safe-bottom) + 10px); z-index: 5;
-  display: flex; height: var(--tabbar-h); padding: 5px;
+  display: flex; height: var(--tabbar-h); padding: 4px;
   border-radius: calc(var(--tabbar-h) / 2);
   background: var(--bar);
   backdrop-filter: var(--frost);
@@ -142,21 +142,21 @@
 /* The raised pill behind the chosen tab, sliding from tab to tab (useThumb) */
 .thumb {
   position: absolute; top: 0; left: 0; z-index: -1; pointer-events: none;
-  border-radius: calc((var(--tabbar-h) - 10px) / 2);
+  border-radius: calc(var(--tabbar-h) / 2 - 4px);
   background: var(--seg-on); box-shadow: var(--seg-on-shadow);
-  transition: transform .34s var(--ease-glide), width .34s var(--ease-glide), opacity .2s;
+  transition: transform var(--dur-glide) var(--ease-glide), width var(--dur-glide) var(--ease-glide), opacity var(--dur);
 
   @media (prefers-reduced-motion: reduce) { transition: none; }
 }
 .tab {
   flex: 1; min-width: 0;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-  border-radius: calc((var(--tabbar-h) - 10px) / 2);
+  border-radius: calc(var(--tabbar-h) / 2 - 4px);
   font-size: var(--fs-xs); font-weight: 500; color: var(--label-3);
 }
 .tabInd { display: grid; place-items: center; color: var(--label-2); }
 .tab :global(.i) { stroke-width: 1.8; }
-.tab { transition: color .2s; }
+.tab { transition: color var(--dur); }
 .tab.isActive { color: var(--seg-on-ink); }
 .tab.isActive .tabInd { color: var(--seg-on-ink); --knock: var(--seg-on); }
 .tab:active:not(.isActive):not(.tabLogo) { background: var(--fill-3); }
@@ -166,11 +166,11 @@
 .tabLogo:active .lotus { transform: scale(.92); }
 
 /* "More" menu: a small card above the tab bar's right end */
-.menuLayer { position: absolute; inset: 0; z-index: 40; }
+.menuLayer { position: absolute; inset: 0; z-index: var(--z-menu); }
 .menu {
   position: absolute; right: 12px; bottom: calc(var(--tabbar-clear) + 8px);
-  min-width: 200px; padding: 6px; border-radius: 18px;
-  background: var(--paper); box-shadow: 0 12px 36px rgba(0, 0, 0, .22), 0 0 0 1px var(--separator-opaque);
+  min-width: 200px; padding: 6px; border-radius: var(--r-md);
+  background: var(--paper); box-shadow: var(--shadow-float), 0 0 0 1px var(--separator-opaque);
   backdrop-filter: var(--frost);
   transform-origin: calc(100% - 30px) calc(100% + 40px); /* (the More tab, below it) */
 }
@@ -187,7 +187,7 @@
 
 /* Pull-to-refresh indicator: slides down from under the top edge as the screen is pulled */
 .ptr {
-  position: absolute; top: calc(var(--safe-top) - 44px); left: 50%; z-index: 30;
+  position: absolute; top: calc(var(--safe-top) - 44px); left: 50%; z-index: var(--z-lift);
   width: 40px; height: 40px; margin-left: -20px; border-radius: 50%;
   display: grid; place-items: center; opacity: 0; pointer-events: none;
   background: var(--paper); color: var(--label-3); backdrop-filter: var(--frost);

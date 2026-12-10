@@ -12,7 +12,7 @@
 }
 
 .search {
-  width: 380px; height: 52px; padding: 0 8px 0 16px; border-radius: 26px; display: flex; align-items: center; gap: 10px;
+  width: 380px; height: 52px; padding: 0 8px 0 16px; border-radius: var(--r); display: flex; align-items: center; gap: 10px;
   background: var(--card); color: var(--label-3);
 
   :global(.phone) & { width: 100%; height: 46px; }
@@ -36,12 +36,12 @@
   :global(.phone) & { display: flex; overflow-x: auto; overscroll-behavior-x: contain; margin: 0 calc(-1 * var(--pad)); padding: 0 var(--pad); }
 }
 .day {
-  min-height: 118px; padding: 10px 12px; border-radius: 16px; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; text-align: left;
+  min-height: 118px; padding: 10px 12px; border-radius: var(--r-md); display: flex; flex-direction: column; align-items: flex-start; gap: 4px; text-align: left;
   background: var(--card); box-shadow: inset 0 0 0 1.5px transparent;
 
   :global(.phone) & { flex: none; width: 112px; min-height: 108px; }
 }
-.day.isToday { box-shadow: inset 0 0 0 2px var(--ink); }
+.day.isToday { box-shadow: var(--ring-on); }
 .day.isPlanned { background: var(--c-tint); }
 .dayName { font-size: var(--fs-sm); font-weight: 600; color: var(--label-2); }
 .dayEmoji { font-size: 30px; line-height: 1.1; filter: var(--emoji-filter); }
@@ -63,17 +63,17 @@
 .cardMain { width: 100%; padding: 14px; display: flex; gap: 14px; align-items: flex-start; text-align: left; border-radius: var(--r); }
 .cardMain:active { background: var(--fill-2); }
 .art {
-  width: 84px; height: 84px; flex: none; border-radius: 20px; display: grid; place-items: center; line-height: 1; font-size: 46px;
+  width: 84px; height: 84px; flex: none; border-radius: var(--r-md); display: grid; place-items: center; line-height: 1; font-size: 46px;
   background: var(--c-tint); filter: var(--emoji-filter);
 
-  :global(.phone) & { width: 64px; height: 64px; font-size: 34px; border-radius: 16px; }
+  :global(.phone) & { width: 64px; height: 64px; font-size: 34px; border-radius: var(--r-md); }
 }
 .cardText { min-width: 0; display: flex; flex-direction: column; gap: 4px; padding-right: 36px; }
 .cardText b { font-size: var(--fs-lg); line-height: 1.15; }
 .cardText small { font-size: var(--fs-sm); color: var(--label-2); }
 .tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
 .tags i, .tags em {
-  font-style: normal; font-size: var(--fs-xs); font-weight: 600; padding: 3px 8px; border-radius: 10px; background: var(--paper); color: var(--label-2);
+  font-style: normal; font-size: var(--fs-xs); font-weight: 600; padding: 4px 8px; border-radius: 999px; background: var(--paper); color: var(--label-2);
 }
 .tags em.plannedTag { background: var(--ink); color: var(--on-ink); }
 .heart {
@@ -82,7 +82,7 @@
 .heart:active { background: var(--fill-2); }
 .heart.isFav { color: var(--alert); }
 .heart.isFav :global(svg) { fill: currentColor; }
-.empty { padding: 30px 0; font-size: var(--fs-lg); }
+.empty { padding: 32px 0; font-size: var(--fs-lg); }
 
 /* ---------------------------------------------------------------- pick a dinner */
 .pickGrid {
@@ -91,7 +91,7 @@
   :global(.phone) & { grid-template-columns: 1fr; }
 }
 .pick {
-  position: relative; min-height: 72px; padding: 10px 14px 10px 10px; border-radius: 16px; display: flex; align-items: center; gap: 12px; text-align: left;
+  position: relative; min-height: 72px; padding: 10px 14px 10px 10px; border-radius: var(--r-md); display: flex; align-items: center; gap: 12px; text-align: left;
   background: var(--card);
 }
 .pick:active { background: var(--fill-2); }
@@ -120,7 +120,7 @@
   :global(.phone) & { margin: 0 calc(-1 * var(--pad)); padding: 0 var(--pad); }
 }
 .closeCard {
-  flex: none; width: 260px; padding: 10px; border-radius: 16px; display: flex; flex-direction: column; gap: 8px;
+  flex: none; width: 260px; padding: 10px; border-radius: var(--r-md); display: flex; flex-direction: column; gap: 8px;
   background: var(--card);
 }
 .closeCard.isReady { background: rgb(var(--accent-rgb) / .18); }
@@ -130,8 +130,8 @@
 .closeMain small { font-size: var(--fs-xs); color: var(--label-2); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .closeEmoji { width: 46px; height: 46px; flex: none; border-radius: var(--r-sm); display: grid; place-items: center; line-height: 1; font-size: 26px; background: var(--c-tint); }
 .closeAdd {
-  height: 36px; border-radius: 18px; display: flex; align-items: center; justify-content: center; gap: 6px;
-  font-size: var(--fs-sm); font-weight: 600; background: var(--paper); box-shadow: inset 0 0 0 1px var(--separator-opaque);
+  height: 36px; border-radius: 999px; display: flex; align-items: center; justify-content: center; gap: 6px;
+  font-size: var(--fs-sm); font-weight: 600; background: var(--paper); box-shadow: var(--ring);
 }
 .closeAdd:disabled { opacity: .55; }
 

@@ -84,9 +84,18 @@ WebView too). `native/www/offline.html` shows when the site can't be reached.
   inside each rule under `:global(.phone) &`.
 - Type sizes come from the scale in `css/tokens.css` (`--fs-2xs` … `--fs-5xl`); each token has a
   frame and a phone value, so a rule rarely needs its own phone size. No px font sizes, except
-  display numbers (clock, temperatures) and emoji sized to their tile. Radii: `--r` for cards,
-  `--r-sm` for what sits inside one, 999px (or half the height) for pills. Add + buttons with
-  `ui/Fab.tsx`.
+  display numbers (clock, temperatures) and emoji sized to their tile. Add + buttons with `ui/Fab.tsx`.
+- The other scales are in `css/tokens.css` too, and `npm run check:css` (part of `check`) holds the
+  CSS to them:
+  - Spacing (gap, padding, margin) up to 40px: 0, 1, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 24, 28, 32,
+    36, 40. Bigger values are sizes. A value worked out from other sizes is a `calc()` of them
+    (`calc(26px + 12px)`: a tick box and its gap).
+  - Radii: `--r-2xs` … `--r-lg` (`--r` for cards, `--r-sm` for what sits inside one), 999px for
+    pills, 50% for circles.
+  - Layers: a z-index above 10 is a `--z-*` token (from `--z-float` up to `--z-drag`).
+  - Not checked but there to use: shadows `--shadow-float` / `--shadow-drag` / `--shadow-fab`,
+    outline rings `--ring` / `--ring-2` / `--ring-on` / `--ring-error`, and durations `--dur-fast`,
+    `--dur`, `--dur-glide`, `--dur-sheet` with the `--ease-*` curves.
 - Colours by role, as in iOS: text `--label` / `--label-2` / `--label-3` / `--label-4`; control
   fills `--fill` … `--fill-4`; dividers `var(--hair) solid var(--separator)` (a true hairline on
   phones), outlines `--separator-opaque`; `--action` for what's tapped that isn't a filled button

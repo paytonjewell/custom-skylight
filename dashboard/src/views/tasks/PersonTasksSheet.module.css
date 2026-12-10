@@ -8,10 +8,11 @@
   :global(.phone) & { max-height: none; }
 }
 /* The settings button sits just left of the sheet's close button, level with it: the row is moved up
-   to the close button's middle (14px + half of 60) and stops at its left edge (14px + 60, less the
-   sheet's 36px padding). Phone: the close button has a row of its own above, so it's at the end. */
+   to the close button's top (14px from the sheet's edge, less its 32px top padding) and stops at the
+   button's left edge (14px + its width, less the sheet's 36px side padding). Phone: the close button
+   has a row of its own above, so it's at the end. */
 .head {
-  display: flex; align-items: center; gap: 14px; margin-top: -20px; padding-right: 38px;
+  display: flex; align-items: center; gap: 14px; margin-top: -18px; padding-right: calc(14px + var(--tap) - 36px);
 
   :global(.phone) & { margin-top: 0; padding-right: 0; }
 }
@@ -24,7 +25,7 @@
 /* Something is hidden: a dot at the icon's corner */
 .cogDot { position: absolute; top: calc(50% - 16px); right: calc(50% - 16px); width: 9px; height: 9px; border-radius: 50%; background: var(--accent); }
 
-.settings { padding: 4px 16px 16px; border-radius: 16px; background: var(--card); }
+.settings { padding: 4px 16px 16px; border-radius: var(--r-md); background: var(--card); }
 .settingsLabel { margin: 14px 0 8px; }
 
 .scroll {
