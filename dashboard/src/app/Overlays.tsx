@@ -1,6 +1,7 @@
 // Layers above the screens: pop-up sheets, toasts, the idle photo frame and the sleep screen.
 import { useEffect, useLayoutEffect, useRef, type CSSProperties, type RefObject } from 'react';
 import { Icon } from '../ui/Icon';
+import { flicked, trackDrag, type Drag } from '../ui/drag';
 import { useLeaving } from '../ui/leave';
 import { useSwipeAway } from '../ui/useSwipeAway';
 import { PhotoFrame } from '../views/PhotoFrame';
@@ -34,7 +35,13 @@ export function SheetHost() {
         <>
           {/* A backdrop: the Close button and Escape do the same by keyboard */}
           <div className="sheet-scrim" ref={scrim} aria-hidden="true" onClick={closeSheet} />
-          <div key={sheet.id} ref={box} className={'sheet' + (sheet.cls ? ' ' + sheet.cls : '')}>
+          <div
+            key={sheet.id}
+            ref={box}
+            className={'sheet' + (sheet.cls ? ' ' + sheet.cls : '')}
+            role="dialog"
+            aria-modal="true"
+          >
             <button className="sheet-x" aria-label="Close" onClick={closeSheet}>
               <Icon name="x" size={28} />
             </button>
@@ -68,9 +75,8 @@ function useDragToClose(
     const el = box.current;
     const backdrop = scrim.current;
     if (!el || !backdrop || id === undefined || !phone) return;
-    let x0 = 0,
-      y0 = 0,
-      t0 = 0,
+    let track = trackDrag(0, 0, 0),
+      last: Drag | null = null,
       dy = 0,
       armed = false,
       dragging = false;
@@ -100,8 +106,8 @@ function useDragToClose(
     const start = (e: TouchEvent) => {
       if (closeTimer !== undefined || e.touches.length !== 1) return;
       const t = e.touches[0];
-      x0 = t.clientX;
-      y0 = t.clientY;
+      track = trackDrag(t.clientX, t.clientY, e.timeStamp);
+      last = null;
       dy = 0;
       dragging = false;
       up = false;
@@ -111,19 +117,18 @@ function useDragToClose(
     const move = (e: TouchEvent) => {
       if (!armed) return;
       const t = e.touches[0];
-      const d = t.clientY - y0,
-        dx = t.clientX - x0;
+      last = track.move(t.clientX, t.clientY, e.timeStamp);
+      const d = last.dy;
       if (!dragging) {
-        if (Math.abs(d) < 6 && Math.abs(dx) < 6) return;
+        if (!last.axis) return;
         // Up is a scroll (or, at half height, pulls the sheet up); sideways belongs to whatever
         // scrolls sideways (e.g. the hourly forecast)
-        up = d < 0 && el.dataset.detent === 'medium' && Math.abs(dx) < -d;
-        if (!up && (d <= 0 || Math.abs(dx) > d)) {
+        up = last.axis === 'y' && d < 0 && el.dataset.detent === 'medium';
+        if (!up && (last.axis !== 'y' || d <= 0)) {
           armed = false;
           return;
         }
         dragging = true;
-        t0 = Date.now();
         h0 = el.offsetHeight;
         if (up) full = fullHeight();
         el.style.transition = 'none';
@@ -143,19 +148,18 @@ function useDragToClose(
       armed = false;
       if (!dragging) return;
       dragging = false;
-      const speed = dy / Math.max(1, Date.now() - t0); // px per ms
       if (stage) delete stage.dataset.sheetDrag;
       if (up) {
         // Far enough (or flicked): on to full height; else back to half
         el.style.transition = 'max-height .32s var(--ease-glide)';
         // (CSS takes over from the inline height, gliding there: css/components.css)
-        if (commit && (dy < -60 || speed < -0.4)) el.dataset.detent = 'large';
+        if (commit && (dy < -60 || (last && flicked(last) && last.speed < 0))) el.dataset.detent = 'large';
         el.style.maxHeight = '';
         return;
       }
       el.style.transition = 'transform .2s ease-out';
       backdrop.style.transition = 'opacity .2s';
-      if (commit && (dy > 140 || (speed > 0.5 && dy > 40))) {
+      if (commit && (dy > 140 || (last && flicked(last, 40) && last.speed > 0))) {
         el.style.transform = 'translateY(100%)';
         backdrop.style.opacity = '0';
         // Already gone: no leaving animation once it's closed

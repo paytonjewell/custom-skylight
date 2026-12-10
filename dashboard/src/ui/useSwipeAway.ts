@@ -2,29 +2,19 @@
 // along, or flick it, and it slides off; otherwise it springs back. A swipe can start on a button inside
 // it without pressing it. Give it `touch-action: none`, or the browser takes the swipe for a scroll.
 import { useRef, type PointerEvent as ReactPointerEvent } from 'react';
+import { flicked, scaleOf, trackDrag, type Axis, type Drag } from './drag';
 import { useTouchGuard } from './touchGuard';
 
-const DECIDE = 8; // px of movement before it's a swipe, not a tap
 const FAR = { x: 90, y: 36 }; // px it has to go to be let go of
-const FLICK = 0.5; // px per ms, for a shorter swipe
-const FLICK_MIN = 16; // px a flick has to go
 const OUT_MS = 160;
 
-export function useSwipeAway(onAway: () => void) {
-  const g = useRef<{
-    x0: number;
-    y0: number;
-    /** When it started to move (not when it was touched: a finger can rest before a flick) */
-    t0: number;
-    pointer: number;
-    scale: number;
-    /** Which way it's going, once that's clear */
-    axis: 'x' | 'y' | null;
-    /** How far it's gone that way */
-    by: number;
-  } | null>(null);
+/** How far it's gone along its direction (down only, not up) */
+const along = (d: Drag) => (d.axis === 'x' ? d.dx : Math.max(0, d.dy));
 
-  const place = (el: HTMLElement, axis: 'x' | 'y', by: number) => {
+export function useSwipeAway(onAway: () => void) {
+  const g = useRef<{ pointer: number; track: ReturnType<typeof trackDrag>; drag: Drag | null } | null>(null);
+
+  const place = (el: HTMLElement, axis: Axis, by: number) => {
     el.style.transform = axis === 'x' ? `translateX(${by}px)` : `translateY(${by}px)`;
     el.style.opacity = String(Math.max(0.2, 1 - Math.abs(by) / (FAR[axis] * 3)));
   };
@@ -32,14 +22,14 @@ export function useSwipeAway(onAway: () => void) {
     const s = g.current;
     if (!s || e.pointerId !== s.pointer) return;
     g.current = null;
-    if (!s.axis) return;
+    const d = s.drag;
+    if (!d?.axis) return;
     const el = e.currentTarget;
-    const far = Math.abs(s.by);
-    const flicked = far > FLICK_MIN && far / Math.max(1, e.timeStamp - s.t0) > FLICK;
+    const by = along(d);
     el.style.transition = `transform ${OUT_MS}ms ease-out, opacity ${OUT_MS}ms ease-out`;
-    if (letGo && (far > FAR[s.axis] || flicked)) {
-      const size = s.axis === 'x' ? el.offsetWidth : el.offsetHeight;
-      place(el, s.axis, Math.sign(s.by) * (size + far));
+    if (letGo && (Math.abs(by) > FAR[d.axis] || (flicked(d) && Math.sign(d.speed) === Math.sign(by)))) {
+      const size = d.axis === 'x' ? el.offsetWidth : el.offsetHeight;
+      place(el, d.axis, Math.sign(by) * (size + Math.abs(by)));
       el.style.opacity = '0';
       el.style.pointerEvents = 'none';
       setTimeout(onAway, OUT_MS);
@@ -58,17 +48,8 @@ export function useSwipeAway(onAway: () => void) {
     onPointerDown: (e: ReactPointerEvent<HTMLElement>) => {
       // A second finger doesn't take over
       if (e.button !== 0 || (g.current && g.current.pointer !== e.pointerId)) return;
-      const el = e.currentTarget;
-      g.current = {
-        x0: e.clientX,
-        y0: e.clientY,
-        t0: 0,
-        pointer: e.pointerId,
-        // The frame's stage is CSS-scaled; client px ÷ scale = layout px
-        scale: el.getBoundingClientRect().width / el.offsetWidth || 1,
-        axis: null,
-        by: 0,
-      };
+      const scale = scaleOf(e.currentTarget);
+      g.current = { pointer: e.pointerId, track: trackDrag(e.clientX, e.clientY, e.timeStamp, { scale }), drag: null };
     },
     onPointerMove: (e: ReactPointerEvent<HTMLElement>) => {
       const s = g.current;
@@ -78,21 +59,18 @@ export function useSwipeAway(onAway: () => void) {
         g.current = null;
         return;
       }
-      const dx = (e.clientX - s.x0) / s.scale,
-        dy = (e.clientY - s.y0) / s.scale;
+      const started = !!s.drag?.axis;
+      const d = s.track.move(e.clientX, e.clientY, e.timeStamp);
+      s.drag = d;
+      if (!d.axis) return;
       const el = e.currentTarget;
-      if (!s.axis) {
-        if (Math.hypot(dx, dy) < DECIDE) return;
-        s.t0 = e.timeStamp;
-        s.axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
+      if (!started) {
         // From here the pointer is this element's, so letting go over a button inside isn't a tap on it
         el.setPointerCapture(e.pointerId);
         el.style.transition = 'none';
         el.style.animation = 'none'; // still sliding in
       }
-      // Down only, not up
-      s.by = s.axis === 'x' ? dx : Math.max(0, dy);
-      place(el, s.axis, s.by);
+      place(el, d.axis, along(d));
     },
     onPointerUp: (e: ReactPointerEvent<HTMLElement>) => end(e, true),
     onPointerCancel: (e: ReactPointerEvent<HTMLElement>) => end(e, false),

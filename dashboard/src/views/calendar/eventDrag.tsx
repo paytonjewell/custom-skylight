@@ -19,6 +19,7 @@ import { fmt } from '../../lib/fmt';
 import { now as clockNow } from '../../lib/clock';
 import { toast } from '../../app/ui';
 import { eventStyle } from '../../ui/people';
+import { scaleOf } from '../../ui/drag';
 import { useDragDrop, type DragProps, type DropAt } from '../../ui/useDragDrop';
 import css from './Calendar.module.css';
 
@@ -47,7 +48,7 @@ function landing(e: CalEvent, at: DropAt, hourGrid: { px: number; start: number 
   if (kind !== 't') return null;
   // The block's top edge (where it was held, not the finger) sets the time
   const r = at.el.getBoundingClientRect();
-  const scale = r.height / at.el.offsetHeight || 1;
+  const scale = scaleOf(at.el);
   const mins = ((at.y - at.dy - r.top) / scale / hourGrid.px) * 60 + hourGrid.start * 60;
   const snapped = Math.max(0, Math.min(24 * 60 - SNAP, Math.round(mins / SNAP) * SNAP));
   const s = fromKey(key);

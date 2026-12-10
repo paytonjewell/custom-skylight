@@ -129,7 +129,9 @@ WebView too). `native/www/offline.html` shows when the site can't be reached.
 - React Compiler drops a read whose value isn't used (`void el.offsetWidth`, to make the browser apply
   styles): put it in a plain function outside the component or hook.
 - Dragging: `ui/useDragDrop.tsx` (drop onto targets) and `ui/useHoldReorder.ts` (reorder in place),
-  both press-and-hold through `ui/hold.ts`. Swipe rows: `ui/SwipeRow.tsx` (actions per side).
+  both press-and-hold through `ui/hold.ts`. Swipe rows: `ui/SwipeRow.tsx` (actions per side). Every
+  swipe reads the finger through `trackDrag` (`ui/drag.ts`): when a press becomes a drag, its one
+  direction, distances in the element's own px (the frame's stage is zoomed), and flicks.
 - Worker: answer with `json<T>()` / `bad()` / `done()` from `worker/http.ts`, naming the answer's type
   from `src/data/types.ts` (the app reads the same type); ids and other input checks are in
   `worker/validate.ts`; fetches to URLs from users go through `worker/outbound.ts`. Lists of values

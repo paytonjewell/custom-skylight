@@ -7,10 +7,10 @@
 // space; let go armed and the row slides all the way off and that action runs (`onFull`). Drag back
 // before letting go and it disarms.
 import { useEffect, useEffectEvent, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import { scaleOf, trackDrag } from './drag';
 
 /** How far the row slides to show an action, in layout px */
 export const REVEAL = 88;
-const DECIDE = 10; // px of movement before deciding swipe vs scroll
 /** Past this share of the row's width a swipe arms (and below DISARM it lets go again) */
 const ARM = 0.55;
 const DISARM = 0.5;
@@ -49,12 +49,11 @@ export function useSwipeReveal({
   /** Let go armed: the row slides off to this side, then its action runs */
   const [flung, setFlung] = useState<{ side: SwipeSide; width: number } | null>(null);
   const g = useRef<{
-    x0: number;
-    y0: number;
     pointer: number;
     base: number;
-    scale: number;
-    horizontal: boolean | null;
+    track: ReturnType<typeof trackDrag>;
+    /** Decided to be a sideways swipe (a vertical move is left to scrolling) */
+    sideways: boolean;
     /** The row's width (layout px) */
     width: number;
   } | null>(null);
@@ -97,13 +96,10 @@ export function useSwipeReveal({
         if (e.button !== 0 || disabled) return;
         const el = e.currentTarget;
         g.current = {
-          x0: e.clientX,
-          y0: e.clientY,
           pointer: e.pointerId,
           base: resting,
-          horizontal: null,
-          // The frame's stage is CSS-scaled; client px ÷ scale = layout px
-          scale: el.getBoundingClientRect().width / el.offsetWidth || 1,
+          track: trackDrag(e.clientX, e.clientY, e.timeStamp, { scale: scaleOf(el) }),
+          sideways: false,
           width: el.offsetWidth,
         };
         swiped.current = false;
@@ -112,19 +108,18 @@ export function useSwipeReveal({
         const s = g.current;
         if (!s || e.pointerId !== s.pointer) return;
         if (disabled) return stop();
-        const mx = e.clientX - s.x0,
-          my = e.clientY - s.y0;
-        if (s.horizontal === null) {
-          if (Math.hypot(mx, my) < DECIDE) return;
-          s.horizontal = Math.abs(mx) > Math.abs(my);
-          if (!s.horizontal) {
+        const d = s.track.move(e.clientX, e.clientY, e.timeStamp);
+        if (!d.axis) return;
+        if (!s.sideways) {
+          if (d.axis === 'y') {
             g.current = null; // a scroll
             return;
           }
+          s.sideways = true;
           e.currentTarget.setPointerCapture(e.pointerId);
           swiped.current = true;
         }
-        let x = s.base + mx / s.scale;
+        let x = s.base + d.dx;
         // Each side stops at its width (or, with a full swipe, follows on to it); one without an
         // action barely moves
         const pull = onFull ? 0.85 : 0.3;
@@ -145,11 +140,11 @@ export function useSwipeReveal({
       onPointerUp: (e: ReactPointerEvent<HTMLElement>) => {
         const s = g.current;
         if (!s || e.pointerId !== s.pointer) return;
-        if (s.horizontal && armed) {
+        if (s.sideways && armed) {
           // Slide all the way off, then run the action (the effect above)
           setFlung({ side: armed, width: s.width });
           onOpenChange(null);
-        } else if (s.horizontal && live !== null) {
+        } else if (s.sideways && live !== null) {
           onOpenChange(end && live < -endWidth / 2 ? 'end' : start && live > startWidth / 2 ? 'start' : null);
         }
         stop();

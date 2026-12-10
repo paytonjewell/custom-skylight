@@ -11,6 +11,8 @@ export interface SheetSpec {
   id: number;
   render: (close: () => void) => ReactNode;
   cls?: string;
+  /** A short sheet at the bottom on phones (sheet--compact) rather than a full-height one */
+  compact?: boolean;
   onClose?: () => void;
   /** While it's open the frame never goes idle (to the photos or the sleep screen): a recipe being cooked */
   stayAwake?: boolean;
@@ -75,7 +77,7 @@ export function openSheet(
   { compact, ...opts }: { cls?: string; onClose?: () => void; compact?: boolean; stayAwake?: boolean } = {},
 ): void {
   const cls = [opts.cls, compact && 'sheet--compact'].filter(Boolean).join(' ') || undefined;
-  patchUI({ sheet: { id: nextId++, render, ...opts, cls } });
+  patchUI({ sheet: { id: nextId++, render, ...opts, cls, compact } });
 }
 /** Close the open pop-up without running its onClose (e.g. not going back to where it came from) */
 export function dismissSheet(): void {

@@ -1,4 +1,5 @@
 import { useEffect, useState, type RefObject } from 'react';
+import { scaleOf } from './drag';
 import { scrollingBox } from './useHoldReorder';
 
 const FLASH_MS = 1800;
@@ -13,12 +14,12 @@ export function useReveal(id: string | undefined, root: RefObject<HTMLElement | 
   useEffect(() => {
     const row = id ? root.current?.querySelector<HTMLElement>(`[data-id="${CSS.escape(id)}"]`) : null;
     if (!row?.parentElement) return;
-    // Not scrollIntoView: that can also scroll the frame's stage, which overflows its window (useStageFit)
+    // Not scrollIntoView: that can also scroll the app's shell, not just the list
     const box = scrollingBox(row.parentElement);
     const r = row.getBoundingClientRect(),
       b = box.getBoundingClientRect();
-    // The stage is scaled to fit the screen; scrolling isn't
-    const scale = b.height / box.offsetHeight || 1;
+    // The frame's stage is zoomed to fit the screen; scrolling is in its own px
+    const scale = scaleOf(box);
     box.scrollTo({ top: box.scrollTop + (r.top + r.height / 2 - b.top - b.height / 2) / scale, behavior: 'smooth' });
     const t = setTimeout(() => setFlash(null), FLASH_MS);
     return () => clearTimeout(t);

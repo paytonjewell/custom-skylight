@@ -10,6 +10,7 @@
 // With `has`, the pages run out (News topics): past the first or last one the strip only gives a
 // little under the finger, then springs back.
 import { useImperativeHandle, useLayoutEffect, useRef, type ReactNode, type Ref } from 'react';
+import { flicked, scaleOf, trackDrag, type Drag } from './drag';
 
 export interface PagerHandle {
   /** Slide to the next (1) or previous (-1) page */
@@ -18,7 +19,6 @@ export interface PagerHandle {
 
 /** Distance (px) or quick flick that turns the page */
 const TURN = 70;
-const FLICK = 0.5; // px per ms
 const MS = 280;
 const EASE = 'cubic-bezier(.2, .8, .3, 1)';
 /** Space between pages while they move (px); at rest the current page sits where it would without it */
@@ -47,7 +47,13 @@ export function Pager({
   has?: (dir: 1 | -1) => boolean;
 }) {
   const strip = useRef<HTMLDivElement>(null);
-  const drag = useRef<{ x: number; y: number; t: number; dx: number; horiz: boolean | null } | null>(null);
+  /** The finger on the pages: its drag so far, whether it's sideways (decided once), and how far the strip has moved */
+  const drag = useRef<{
+    track: ReturnType<typeof trackDrag>;
+    d: Drag | null;
+    horiz: boolean | null;
+    dx: number;
+  } | null>(null);
   const swiped = useRef(false);
   /** Settling onto a new page: the strip is put back to the middle once it has been drawn */
   const settling = useRef(false);
@@ -94,7 +100,9 @@ export function Pager({
       style={{ overflow: 'hidden', touchAction: 'pan-y', margin: `0 ${-GAP / 2}px` }}
       onPointerDown={(e) => {
         if (busy.current || (e.pointerType === 'mouse' && e.button !== 0)) return;
-        drag.current = { x: e.clientX, y: e.clientY, t: Date.now(), dx: 0, horiz: null };
+        // Clearly sideways to turn a page: a slanted drag is left to scrolling the page up and down
+        const track = trackDrag(e.clientX, e.clientY, e.timeStamp, { scale: scaleOf(e.currentTarget), sideways: 1.2 });
+        drag.current = { track, d: null, horiz: null, dx: 0 };
         swiped.current = false;
       }}
       onPointerMove={(e) => {
@@ -106,27 +114,27 @@ export function Pager({
           drag.current = null;
           return;
         }
-        const dx = e.clientX - d.x,
-          dy = e.clientY - d.y;
-        // Decide once whether this is a sideways swipe or a vertical scroll
+        const m = d.track.move(e.clientX, e.clientY, e.timeStamp);
+        d.d = m;
+        if (!m.axis) return;
+        // Decided once: a sideways swipe, or a vertical scroll
         if (d.horiz === null) {
-          if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
-          d.horiz = Math.abs(dx) > Math.abs(dy) * 1.2;
+          d.horiz = m.axis === 'x';
           // Keep getting the finger's moves even if it leaves the area
           if (d.horiz) e.currentTarget.setPointerCapture?.(e.pointerId);
         }
         if (!d.horiz) return;
         // No page that way: resist, a third of the finger's distance
-        d.dx = has(dx < 0 ? 1 : -1) ? dx : dx / 3;
+        d.dx = has(m.dx < 0 ? 1 : -1) ? m.dx : m.dx / 3;
         swiped.current = true;
         place(d.dx, 0, 0);
       }}
       onPointerUp={() => {
         const d = drag.current;
         drag.current = null;
-        if (!d?.horiz) return;
+        if (!d?.horiz || !d.d) return;
         const w = strip.current ? strip.current.offsetWidth / 3 : 1;
-        const fast = Math.abs(d.dx) / Math.max(1, Date.now() - d.t) > FLICK && Math.abs(d.dx) > 30;
+        const fast = flicked(d.d, 30) && Math.sign(d.d.speed) === Math.sign(d.dx);
         if (Math.abs(d.dx) < TURN && !fast) return place(0, 0, MS); // spring back
         const dir: 1 | -1 = d.dx < 0 ? 1 : -1;
         if (!has(dir)) return place(0, 0, MS);

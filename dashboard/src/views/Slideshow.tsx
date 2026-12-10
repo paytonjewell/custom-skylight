@@ -16,6 +16,7 @@ import {
 import type { Photo } from '../data/types';
 import { useData } from '../data/store';
 import { photoSrc } from '../data/select';
+import { scaleOf, trackDrag, type Drag } from '../ui/drag';
 import { useTouchGuard } from '../ui/touchGuard';
 import css from './Slideshow.module.css';
 
@@ -23,7 +24,7 @@ export interface SlideshowHandle {
   /** Glide to the next / previous photo */
   next(): void;
   prev(): void;
-  /** Follow a finger that has moved `dx` client px sideways */
+  /** Follow a finger that has moved `dx` px sideways (the strip's own px: ui/drag.ts converts) */
   drag(dx: number): void;
   /** The finger lifted after `dx` px, moving at `vx` px/ms: finish the swipe or spring back */
   release(dx: number, vx: number): void;
@@ -71,12 +72,6 @@ export function Slideshow({ interval, active, ref }: Props) {
   // biome-ignore lint/correctness/useExhaustiveDependencies: runs when the current photo changes
   useLayoutEffect(() => recentre(), [curKey]);
 
-  /** Client px → the strip's own px (the frame's stage is CSS-scaled) */
-  const local = (px: number) => {
-    const el = track.current;
-    return el ? px / (el.getBoundingClientRect().width / el.offsetWidth || 1) : px;
-  };
-
   /** Glide from where the strip is now to the neighbour on `step`'s side, then make it current */
   const glide = (step: 1 | -1, fromX = 0) => {
     const target = step > 0 ? next : prev;
@@ -101,11 +96,11 @@ export function Slideshow({ interval, active, ref }: Props) {
       if (moving.current === 'glide') return;
       moving.current = 'drag';
       // With nothing to swipe to, the photo only gives a little
-      setX(n > 1 ? local(dx) : local(dx) * 0.25);
+      setX(n > 1 ? dx : dx * 0.25);
     },
     release(dx, vx) {
       if (moving.current !== 'drag') return;
-      const x = local(dx),
+      const x = dx,
         w = track.current?.offsetWidth ?? 1;
       if (n > 1 && (Math.abs(x) > w * 0.2 || (Math.abs(vx) > 0.35 && Math.abs(x) > 24))) glide(x < 0 ? 1 : -1, x);
       else {
@@ -182,48 +177,33 @@ function SlideImg({ id, className, onLoad }: { id: string; className?: string; o
  * finger (and mouse); a tap that doesn't move goes to `onTap`. Spread the result on the surface.
  */
 export function useSwipeNav(show: RefObject<SlideshowHandle | null>, onTap: (e: PointerEvent<HTMLElement>) => void) {
-  const g = useRef<{
-    id: number;
-    x: number;
-    y: number;
-    dragging: boolean;
-    lastX: number;
-    lastT: number;
-    vx: number;
-  } | null>(null);
+  const g = useRef<{ id: number; track: ReturnType<typeof trackDrag>; d: Drag | null } | null>(null);
   const end = (e: PointerEvent<HTMLElement>, cancelled: boolean) => {
-    const d = g.current;
+    const s = g.current;
     g.current = null;
-    if (!d || e.pointerId !== d.id) return;
-    const dx = e.clientX - d.x,
-      dy = e.clientY - d.y;
-    if (d.dragging) show.current?.release(cancelled ? 0 : dx, cancelled ? 0 : d.vx);
-    else if (!cancelled && Math.hypot(dx, dy) < 12) onTap(e);
+    if (!s || e.pointerId !== s.id) return;
+    const d = s.d;
+    if (d?.axis === 'x') show.current?.release(cancelled ? 0 : d.dx, cancelled ? 0 : d.speed);
+    // Hardly moved (a sideways swipe never also taps; an up-and-down one goes nowhere)
+    else if (!cancelled && (!d || Math.hypot(d.dx, d.dy) < 12)) onTap(e);
   };
   // The surfaces are touch-action: none, so there's no scroll to leave alone
   const ref = useTouchGuard(() => g.current !== null);
   return {
     onPointerDown(e: PointerEvent<HTMLElement>) {
       if (e.pointerType === 'mouse' && e.button !== 0) return;
-      g.current = {
-        id: e.pointerId,
-        x: e.clientX,
-        y: e.clientY,
-        dragging: false,
-        lastX: e.clientX,
-        lastT: e.timeStamp,
-        vx: 0,
-      };
+      const scale = scaleOf(e.currentTarget);
+      g.current = { id: e.pointerId, track: trackDrag(e.clientX, e.clientY, e.timeStamp, { scale }), d: null };
     },
     onPointerMove(e: PointerEvent<HTMLElement>) {
-      const d = g.current;
-      if (!d || e.pointerId !== d.id) return;
-      const dx = e.clientX - d.x,
-        dy = e.clientY - d.y;
-      if (!d.dragging) {
-        // Sideways and past a little slop: it's a swipe. Mostly vertical: leave it alone.
-        if (Math.abs(dx) < 10 || Math.abs(dx) < Math.abs(dy)) return;
-        d.dragging = true;
+      const s = g.current;
+      if (!s || e.pointerId !== s.id) return;
+      const started = s.d?.axis === 'x';
+      const d = s.track.move(e.clientX, e.clientY, e.timeStamp);
+      s.d = d;
+      // Sideways moves the photos; up and down is left alone
+      if (d.axis !== 'x') return;
+      if (!started) {
         // Keep getting this pointer's events even if it leaves the surface (best effort)
         try {
           e.currentTarget.setPointerCapture(e.pointerId);
@@ -231,11 +211,7 @@ export function useSwipeNav(show: RefObject<SlideshowHandle | null>, onTap: (e: 
           // the pointer is already gone
         }
       }
-      const dt = e.timeStamp - d.lastT;
-      if (dt > 0) d.vx = 0.7 * ((e.clientX - d.lastX) / dt) + 0.3 * d.vx;
-      d.lastX = e.clientX;
-      d.lastT = e.timeStamp;
-      show.current?.drag(dx);
+      show.current?.drag(d.dx);
     },
     onPointerUp: (e: PointerEvent<HTMLElement>) => end(e, false),
     onPointerCancel: (e: PointerEvent<HTMLElement>) => end(e, true),

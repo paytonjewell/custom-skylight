@@ -16,13 +16,13 @@ import css from './App.module.css';
 const PHONE_TABS: readonly ViewName[] = ['home', 'calendar', 'tasks'];
 const PHONE_MORE: readonly ViewName[] = NAV_VIEWS.filter((v) => !PHONE_TABS.includes(v));
 
-export function Rail({ view }: { view: ViewName }) {
+export function Rail({ view, inert }: { view: ViewName; inert?: boolean }) {
   const theme = THEMES[useTheme()];
   // The highlight slides from screen to screen (useThumb)
   const rail = useRef<HTMLElement>(null);
   const thumb = useThumb(rail, view);
   return (
-    <nav className={css.rail} ref={rail} aria-label="Sections">
+    <nav className={css.rail} ref={rail} aria-label="Sections" inert={inert}>
       <span className={css.railThumb} ref={thumb} aria-hidden="true" />
       <button className={css.logo} aria-label="Search or add anything" onClick={openSearch}>
         <span className={css.lotus} />
@@ -60,7 +60,7 @@ export function Rail({ view }: { view: ViewName }) {
  * The lotus in the middle opens search.
  * The active tab is marked by a pill behind its icon.
  */
-export function TabBar({ view }: { view: ViewName }) {
+export function TabBar({ view, inert }: { view: ViewName; inert?: boolean }) {
   const [menu, setMenu] = useState(false);
   const inMore = PHONE_MORE.includes(view);
   // The highlight slides to the chosen tab (useThumb): More while its menu is open or one of its
@@ -129,7 +129,7 @@ export function TabBar({ view }: { view: ViewName }) {
           </div>
         )}
       </div>
-      <nav className={css.tabbar} ref={bar} aria-label="Sections">
+      <nav className={css.tabbar} ref={bar} aria-label="Sections" inert={inert}>
         <span className={css.thumb} ref={thumb} aria-hidden="true" />
         {PHONE_TABS.slice(0, 2).map(tab)}
         <button className={css.tab + ' ' + css.tabLogo} aria-label="Search or add anything" onClick={openSearch}>

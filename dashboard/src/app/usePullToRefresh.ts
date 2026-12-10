@@ -1,4 +1,5 @@
 import { useEffect, type RefObject } from 'react';
+import { trackDrag } from '../ui/drag';
 import { haptic } from './haptics';
 import css from './App.module.css';
 
@@ -18,7 +19,8 @@ export function usePullToRefresh(
     if (!views || !ind) return;
 
     const PULL = 80; // px of (dampened) pull that triggers a refresh
-    let start: { x: number; y: number } | null = null,
+    /** The touch being followed, until it's known not to be a pull */
+    let track: ReturnType<typeof trackDrag> | null = null,
       pull = 0,
       active = false;
 
@@ -41,7 +43,7 @@ export function usePullToRefresh(
         ind.style.transition = 'transform .2s, opacity .2s';
         show(0);
       }
-      start = null;
+      track = null;
       pull = 0;
       active = false;
     };
@@ -50,18 +52,17 @@ export function usePullToRefresh(
       reset();
       if (e.touches.length !== 1 || !canPullFrom(e.target as Element)) return;
       const { clientX, clientY } = e.touches[0];
-      start = { x: clientX, y: clientY };
+      track = trackDrag(clientX, clientY, e.timeStamp);
     };
     const onMove = (e: TouchEvent) => {
-      if (!start) return;
+      if (!track) return;
       if (e.touches.length !== 1 || views.querySelector('[data-dragging]')) return reset();
-      const dx = e.touches[0].clientX - start.x,
-        dy = e.touches[0].clientY - start.y;
+      const { dy, axis } = track.move(e.touches[0].clientX, e.touches[0].clientY, e.timeStamp);
       if (!active) {
-        if (Math.abs(dy) < 8 && Math.abs(dx) < 8) return;
-        // Only a downward, mostly vertical pull; anything else is left to scrolling and swiping
-        if (dy <= 0 || Math.abs(dx) > dy) {
-          start = null;
+        if (!axis) return;
+        // Only a downward pull; anything else is left to scrolling and swiping
+        if (axis !== 'y' || dy <= 0) {
+          track = null;
           return;
         }
         active = true;

@@ -161,7 +161,7 @@ function TimersSheet({ label: first }: { label: string }) {
 }
 
 /** The timer ending next, always in view: in the rail on the frame, floating above the tab bar on a phone */
-export function TimerIndicator({ rail }: { rail?: boolean }) {
+export function TimerIndicator({ rail, inert }: { rail?: boolean; inert?: boolean }) {
   const list = useTimers();
   const now = useTimerClock();
   const t = soonest(list, now);
@@ -176,6 +176,7 @@ export function TimerIndicator({ rail }: { rail?: boolean }) {
         (t.end == null && !done ? ' ' + css.isPaused : '')
       }
       aria-label={`Timers: ${t.label}, ${done ? 'done' : text + ' left'}`}
+      inert={inert}
       onClick={() => openTimers()}
     >
       <Pie frac={fractionLeft(t, now)} size={rail ? 30 : 24} />

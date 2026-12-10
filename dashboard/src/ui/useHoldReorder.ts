@@ -9,6 +9,7 @@ import {
   type RefObject,
 } from 'react';
 import { useLatest } from './hooks';
+import { scaleOf } from './drag';
 import { SCROLL_SPEED, edgeSpeed, useAfterDrag, watchHold } from './hold';
 
 /** The lifted item, positioned in `container`'s (unscaled) coordinates */
@@ -101,9 +102,6 @@ export function useHoldReorder({
   const afterDrag = useAfterDrag();
   /** Where items were on screen before the next render, so they can glide from there (FLIP) */
   const before = useRef(new Map<string, DOMRect>());
-
-  // The stage is CSS-scaled to fit the screen; client px ÷ scale = layout px
-  const scaleOf = (el: HTMLElement) => el.getBoundingClientRect().width / el.offsetWidth || 1;
 
   const snapshot = () => {
     if (reducedMotion()) return;

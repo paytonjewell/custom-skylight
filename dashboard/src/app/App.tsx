@@ -61,7 +61,9 @@ export function App() {
   const view = useUI((s) => s.view);
   const mode = useUI((s) => s.mode);
   // A full-height sheet pushes the screen back on phones (App.module.css); a short one only dims it
-  const sheet = useUI((s) => (s.sheet ? (s.sheet.cls?.includes('sheet--compact') ? 'compact' : 'full') : undefined));
+  const sheet = useUI((s) => (s.sheet ? (s.sheet.compact ? 'compact' : 'full') : undefined));
+  // While a sheet is open, what's behind it can't be tapped, tabbed to or read out (the sheet is a modal dialog)
+  const covered = sheet !== undefined;
   const phone = useLayout() === 'phone';
   const stage = useRef<HTMLDivElement>(null);
   const views = useRef<HTMLElement>(null);
@@ -72,8 +74,8 @@ export function App() {
 
   return (
     <div className={css.stage} id="stage" data-mode={mode} data-sheet={sheet} ref={stage}>
-      {!phone && <Rail view={view} />}
-      <main className={css.views} ref={views}>
+      {!phone && <Rail view={view} inert={covered} />}
+      <main className={css.views} ref={views} inert={covered}>
         {VIEWS.map((name) => (
           <ScreenView key={name} name={name} active={name === view} />
         ))}
@@ -82,8 +84,8 @@ export function App() {
         <>
           {/* Today has no navigation bar (src/ui/headers.tsx): a soft fade keeps the status bar clear */}
           {view === 'home' && <div className={css.topEdge} aria-hidden="true" />}
-          <TabBar view={view} />
-          <TimerIndicator />
+          <TabBar view={view} inert={covered} />
+          <TimerIndicator inert={covered} />
           <div className={css.ptr} ref={indicator} aria-hidden="true">
             <Icon name="refresh" size={22} />
           </div>
