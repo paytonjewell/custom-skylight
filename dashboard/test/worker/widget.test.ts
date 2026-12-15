@@ -43,11 +43,11 @@ describe('tasks widget', () => {
     expect(w).toMatchObject({ person: { id: 'john', name: 'John' }, day: today, done: 1, total: 3 });
     expect(w.groups.map((g) => [g.label, g.items.map((i) => i.title)])).toEqual([
       ['Habits', ['Stretch']],
-      ['Anytime', ['Mail the letter']],
       ['Morning', ['Feed the cat']],
+      ['Anytime', ['Mail the letter']],
     ]);
-    expect(w.groups[2].items[0]).toMatchObject({ emoji: '🐱', done: true, note: 'Daily' });
-    expect(w.groups[1].items[0]).toMatchObject({ done: false, note: '9:00 AM' });
+    expect(w.groups[1].items[0]).toMatchObject({ emoji: '🐱', done: true, note: 'Daily' });
+    expect(w.groups[2].items[0]).toMatchObject({ done: false, note: '9:00 AM' });
   });
 
   test('the widget’s own settings: which sections, and all, to do or done', async () => {
