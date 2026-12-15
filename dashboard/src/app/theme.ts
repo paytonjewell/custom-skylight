@@ -5,6 +5,7 @@ import { createStore, store, stored, useStore } from '../lib/store';
 import { useNow } from '../lib/clock';
 import { useData } from '../data/store';
 import { afterDark } from '../data/select';
+import { IS_APP } from './device';
 
 export const THEMES = {
   pastel: { label: 'Pastel', blurb: 'Soft purple, pink, blue and green on white' },
@@ -50,6 +51,21 @@ export function useApplyTheme(): ThemeName {
     const css = getComputedStyle(document.documentElement);
     const bar = css.getPropertyValue('--backdrop-top').trim();
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', bar);
+    statusBarFor(theme);
   }, [theme]);
   return theme;
+}
+
+/**
+ * The phone app's status bar icons follow the theme here, not the phone's own light or dark mode
+ * (which the app's window would otherwise go by): light icons over Dark, dark ones over Pastel.
+ * Android ignores theme-color in the app.
+ */
+function statusBarFor(theme: ThemeName): void {
+  if (!IS_APP) return;
+  import('@capacitor/core')
+    .then(({ SystemBars, SystemBarsStyle }) =>
+      SystemBars.setStyle({ style: theme === 'dark' ? SystemBarsStyle.Dark : SystemBarsStyle.Light }),
+    )
+    .catch(() => {});
 }
