@@ -10,7 +10,9 @@
   :global(.phone) & { grid-template-columns: minmax(0, 1fr); }
 }
 .stack { display: grid; gap: var(--pad); }
-.panel { border-radius: var(--r); padding: 6px var(--pad) var(--pad); }
+/* Little padding top and bottom: the heading's tall row gives the space above it, and the last row's own
+   padding the space below, so the two match */
+.panel { border-radius: var(--r); padding: 6px var(--pad) 14px; }
 .panel h2 {
   margin: 0; min-height: var(--tap); display: flex; align-items: center;
   font-size: var(--fs-2xl); font-weight: 500; font-variation-settings: 'opsz' var(--serif-opsz);
