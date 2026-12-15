@@ -33,7 +33,7 @@ interface ListProps {
 }
 
 /**
- * One person's list for a day: habits, then tasks by part of the day (Anytime first), or habits among
+ * One person's list for a day: habits, then tasks by part of the day (Anytime last), or habits among
  * the tasks in their parts of the day (the Habits setting). A column on the Tasks screen, and the sheet
  * from their ring on Today.
  */

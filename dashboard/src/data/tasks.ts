@@ -32,12 +32,12 @@ export interface DueItem {
   week?: { done: number; times: number };
 }
 
-/** Parts of the day, in the order they show (Anytime first) */
+/** Parts of the day, in the order they show (Anytime last) */
 export const SLOTS: [Slot, string][] = [
-  ['anytime', 'Anytime'],
   ['morning', 'Morning'],
   ['afternoon', 'Afternoon'],
   ['evening', 'Evening'],
+  ['anytime', 'Anytime'],
 ];
 
 /** Completions by task id */

@@ -1,5 +1,5 @@
 // Tasks: a column per person (plus Anyone), each with its habits and then its tasks for the day by
-// part of the day (Anytime first). Tapping a column's heading opens that person on their own: tasks
+// part of the day (Anytime last). Tapping a column's heading opens that person on their own: tasks
 // on the left, habits on the right. Arrows step to other days: past days show what was due and done,
 // future days what's coming. Tap a task to check it off; swipe right to edit, left to delete; hold
 // one, then drag it onto another column to give it to them; hold a column's heading to move the

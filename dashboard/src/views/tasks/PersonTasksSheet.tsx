@@ -1,5 +1,5 @@
 // One person's tasks, opened from their ring on Today: a small Tasks screen for just them. Habits,
-// then tasks by part of the day (Anytime first); tap to check off, swipe right to edit, left to
+// then tasks by part of the day (Anytime last); tap to check off, swipe right to edit, left to
 // delete; arrows step to other days; the cog picks which sections show and all / to do / done tasks
 // (the same settings as the Tasks screen, saved on this device). Editing a task comes back here.
 import { useLayoutEffect, useRef, useState } from 'react';
