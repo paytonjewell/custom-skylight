@@ -423,8 +423,8 @@ function TaskSheet({
                       noPhone.length > 0 && (
                         <p className={css.hint}>
                           {noPhone.map((id) => humans.find((p) => p.id === id)?.name ?? id).join(' and ')}{' '}
-                          {noPhone.length === 1 ? 'hasn’t' : 'haven’t'} turned on reminders on a phone yet (Tasks →
-                          settings).
+                          {noPhone.length === 1 ? 'hasn’t' : 'haven’t'} turned on reminders on a phone yet (Settings →
+                          This phone).
                         </p>
                       )
                     )}

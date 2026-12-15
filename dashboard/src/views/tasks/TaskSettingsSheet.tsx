@@ -1,11 +1,9 @@
 // The Tasks settings sheet (the cog): which people and sections show, all tasks or only those to do
-// or done (all saved on this device), and turning phone reminders on for this phone.
-import { useState } from 'react';
+// or done (all saved on this device). Reminders on this phone are in Settings (it links there).
 import { Chip } from '../../ui/Chip';
-import { pushSupported, testPush, turnOffPush, turnOnPush, usePush } from '../../data/push';
-import { person, phonePeople, type PeopleData } from '../../data/select';
+import type { PeopleData } from '../../data/select';
 import { useStore } from '../../lib/store';
-import { toast } from '../../app/ui';
+import { closeSheet, go } from '../../app/ui';
 import { Icon } from '../../ui/Icon';
 import { SheetHeader } from '../../ui/headers';
 import { PersonPicker } from '../../ui/PersonPicker';
@@ -47,7 +45,18 @@ export function SettingsSheet({ data }: { data: PeopleData }) {
       />
       <ShowSettings />
       <div className={'label ' + css.sheetLabel}>Reminders on this phone</div>
-      <PhoneReminders data={data} />
+      {/* Moved to Settings: they're for events too */}
+      <div className="chips">
+        <button
+          className="chip"
+          onClick={() => {
+            closeSheet();
+            go('settings');
+          }}
+        >
+          <Icon name="settings" size={18} /> In Settings
+        </button>
+      </div>
       <div className="sheet-actions">
         <button
           className="btn btn--ghost"
@@ -118,76 +127,5 @@ export function ShowSettings({ labelClass = css.sheetLabel }: { labelClass?: str
         ))}
       </div>
     </>
-  );
-}
-
-/** Turn phone reminders on or off on this device, and say whose phone it is */
-function PhoneReminders({ data }: { data: PeopleData }) {
-  const on = usePush((s) => s.person);
-  /** Who's ticked when reminders are off (who to turn them on for), or while a change is being saved */
-  const [picked, setPicked] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  // While on, the ticked person is the push state's, so it follows changes made elsewhere
-  const who = on && !(busy && picked) ? on : picked;
-  const [error, setError] = useState('');
-  const humans = phonePeople(data.people);
-  if (!pushSupported) {
-    return (
-      <p className={css.remindNote}>Reminders go to phones. Open White Lotus HQ on your phone and turn them on here.</p>
-    );
-  }
-  /** `ticked`: who shows as ticked meanwhile (and afterwards, if that turns reminders off) */
-  const run = (f: () => Promise<void>, done: string, ticked = on) => {
-    setPicked(ticked);
-    setBusy(true);
-    setError('');
-    f()
-      .then(
-        () => {
-          toast(done, { icon: 'bell' });
-        },
-        (e: Error) => setError(e.message || 'Something went wrong'),
-      )
-      .finally(() => setBusy(false));
-  };
-  const pick = (id: string) => {
-    // Already on: switching person just saves it
-    if (!on) setPicked(id);
-    else if (id !== on) run(() => turnOnPush(id), `Reminders here are now for ${person(data, id).name}`, id);
-  };
-  return (
-    <div className={css.remind}>
-      <p className={css.remindNote}>
-        {on ? (
-          <>
-            On: this phone gets <b>{person(data, on).name}</b>’s reminders.
-          </>
-        ) : (
-          'Whose phone is this? It will only get reminders sent to them.'
-        )}
-      </p>
-      <PersonPicker people={humans} avatarSize={44} selected={who ? [who] : []} onPick={pick} />
-      <div className="chips">
-        {on ? (
-          <>
-            <button className="chip" disabled={busy} onClick={() => run(testPush, 'Test sent')}>
-              <Icon name="bell" size={18} /> Send a test
-            </button>
-            <button className="chip" disabled={busy} onClick={() => run(turnOffPush, 'Reminders off on this phone')}>
-              Turn off
-            </button>
-          </>
-        ) : (
-          <button
-            className="chip is-on"
-            disabled={busy || !who}
-            onClick={() => run(() => turnOnPush(who!), 'Reminders on', who)}
-          >
-            <Icon name="bell" size={18} /> Turn on reminders
-          </button>
-        )}
-      </div>
-      {error && <p className={css.remindError}>{error}</p>}
-    </div>
   );
 }

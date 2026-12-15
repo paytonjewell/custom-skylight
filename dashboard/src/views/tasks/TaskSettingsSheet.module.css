@@ -1,7 +1,3 @@
-/* Tasks settings (the cog): people, sections, what shows, and reminders on this phone */
+/* Tasks settings (the cog): people, sections and what shows */
 .sheetLabel { margin: 24px 0 10px; }
 
-/* Reminders on this phone */
-.remind { display: flex; flex-direction: column; gap: 12px; }
-.remindNote { margin: 0; font-size: var(--fs-md); color: var(--label-2); }
-.remindError { margin: 0; font-size: var(--fs-sm); color: var(--alert); }

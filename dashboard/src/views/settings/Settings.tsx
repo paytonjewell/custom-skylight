@@ -1,5 +1,6 @@
-// Settings: the colour theme, and on the frame the photo frame (show it now, sleep hours) and the locked
-// modes; Admin (behind the PIN) opens from here. Opened from the cog at the bottom of the rail, or More
+// Settings: the colour theme; on the frame its own settings (ambient mode now, the locked modes, sleep
+// hours); on phones, reminders and the app's version; Google Calendar and Admin (behind the PIN) open
+// from here. Opened from the cog at the bottom of the rail, or More
 // on phones.
 import type { ReactNode } from 'react';
 import { useBackStep } from '../../app/back';
@@ -17,6 +18,8 @@ import { Icon } from '../../ui/Icon';
 import type { IconName } from '../../ui/icons';
 import { slide } from '../../ui/slide';
 import { ToggleRow } from '../../ui/ToggleRow';
+import { openCalendarSettings } from '../calendar/CalendarSettings';
+import { PhoneSettings } from './PhoneSettings';
 import css from './Settings.module.css';
 
 export function Settings({ active }: { active: boolean }) {
@@ -30,7 +33,7 @@ function SettingsPage() {
   const frame = useLayout() === 'frame';
   return (
     <div className={css.page} data-scroll-top>
-      <PageHeader kicker="This dashboard" title="Settings" onBack={leave} backLabel="Today" />
+      <PageHeader title="Settings" onBack={leave} backLabel="Today" />
       <div className={css.columns}>
         <section className={css.panel + ' surface'}>
           <h2 className="serif">Theme</h2>
@@ -39,12 +42,8 @@ function SettingsPage() {
         <div className={css.stack}>
           {frame && (
             <section className={css.panel + ' surface'}>
-              <h2 className="serif">Photo frame</h2>
-              <Row
-                icon="photo"
-                title="Show the photos now"
-                hint="The photo frame comes up by itself after two minutes untouched. Tap it to come back."
-              >
+              <h2 className="serif">Frame</h2>
+              <Row icon="photo" title="Ambient Mode" hint="Start ambient mode now, manually.">
                 <button
                   type="button"
                   className="btn btn--sm"
@@ -53,33 +52,39 @@ function SettingsPage() {
                     setMode('ambient');
                   }}
                 >
-                  Show photos
+                  Start
+                </button>
+              </Row>
+              {/* Locked until the PIN; the lock screen says how to unlock as it starts */}
+              <Row icon="baby" title="Leo mode" hint="Photos to swipe through and nothing else. Unlock with the PIN">
+                <button type="button" className="btn btn--sm" onClick={() => setLock('leo')}>
+                  Start
+                </button>
+              </Row>
+              <Row icon="paw" title="Pet sitter mode" hint="The thank-you picture all day. Unlock with the PIN">
+                <button type="button" className="btn btn--sm" onClick={() => setLock('pets')}>
+                  Start
                 </button>
               </Row>
               <SleepSetting />
             </section>
           )}
-          {frame && (
+          {/* Reminders go to phones, and only the app has a version to update */}
+          {!frame && (
             <section className={css.panel + ' surface'}>
-              <h2 className="serif">Locked modes</h2>
-              <p className={css.hint}>
-                Covers the dashboard until the PIN. To unlock, hold a finger on the top-left corner for three seconds.
-              </p>
-              <Row icon="baby" title="Leo mode" hint="Photos to swipe through, and nothing else">
-                <button type="button" className="btn btn--sm" onClick={() => setLock('leo')}>
-                  Start
-                </button>
-              </Row>
-              <Row icon="paw" title="Pet sitter mode" hint="The thank-you picture, up all day">
-                <button type="button" className="btn btn--sm" onClick={() => setLock('pets')}>
-                  Start
-                </button>
-              </Row>
+              <h2 className="serif">This phone</h2>
+              <PhoneSettings />
             </section>
           )}
           <section className={css.panel + ' surface'}>
             <h2 className="serif">Household</h2>
-            <Row icon="users" title="Admin" hint="Names, colours and devices, behind the PIN">
+            <Row icon="calendar" title="Google Calendar" hint="Accounts, and which calendars show">
+              <button type="button" className="btn btn--sm" onClick={openCalendarSettings}>
+                Open
+                <Icon name="right" size={18} />
+              </button>
+            </Row>
+            <Row icon="users" title="Admin" hint="Names, colors, and devices">
               <button type="button" className="btn btn--sm" onClick={() => slide(() => go('admin'))}>
                 Open
                 <Icon name="right" size={18} />
@@ -131,7 +136,6 @@ function ThemePicker() {
               {THEMES[k].label}
               {k === choice && <Icon name="check" size={18} />}
             </span>
-            <span className={css.blurb}>{THEMES[k].blurb}</span>
           </button>
         ))}
       </div>

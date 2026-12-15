@@ -1,0 +1,20 @@
+/* Settings' "This phone" card (PhoneSettings.tsx): rows laid out like Settings' own */
+
+/* Reminders: a heading row, a note, who it's for, then the buttons */
+.remind { display: flex; flex-direction: column; gap: 12px; padding: 8px 0 12px; }
+.head { display: flex; align-items: center; gap: 14px; min-height: 44px; }
+.head b { font-size: var(--fs-md); font-weight: 500; }
+.icon { flex: none; color: var(--label-2); }
+.note { margin: 0; font-size: var(--fs-sm); line-height: 1.4; color: var(--label-3); }
+.note b { color: var(--ink); font-weight: 600; }
+.error { margin: 0; font-size: var(--fs-sm); color: var(--alert); }
+
+/* The app's version and its update button */
+.app {
+  display: flex; align-items: center; gap: 14px; min-height: 64px; padding: 8px 0;
+  border-top: var(--hair) solid var(--separator);
+}
+.text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.text b { font-size: var(--fs-md); font-weight: 500; }
+.text small { font-size: var(--fs-sm); color: var(--label-3); }
+.app :global(.btn) { flex: none; }

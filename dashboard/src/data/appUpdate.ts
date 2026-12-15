@@ -1,6 +1,6 @@
 // The phone app updating itself. Only in the app (dashboard/android): it asks the native side which
 // build is installed and the Worker which is newest (worker/app.ts); when there's a newer one,
-// src/app/UpdateBanner.tsx offers it. Installing hands the download to the app's AppUpdate plugin
+// src/app/UpdateBanner.tsx offers it (and Settings, which shows the installed version and can check now). Installing hands the download to the app's AppUpdate plugin
 // (AppUpdatePlugin.java), which asks Android to install it.
 //
 // Most changes never need this: the app loads the live site, so a deploy reaches it at once. Only a
@@ -23,6 +23,10 @@ interface AppUpdatePlugin {
 }
 
 interface UpdateState {
+  /** This build, once the app has said */
+  installed: { versionCode: number; versionName: string } | null;
+  /** A check is under way (from Settings) */
+  checking: boolean;
   /** The newest build, when it's newer than this one */
   available: AppRelease | null;
   /** idle → downloading (with progress) → confirm (Android's "Update this app?" is up) */
@@ -31,7 +35,14 @@ interface UpdateState {
   /** Hidden with ×, until the next build comes along */
   dismissed: number;
 }
-const state = createStore<UpdateState>({ available: null, phase: 'idle', progress: 0, dismissed: 0 });
+const state = createStore<UpdateState>({
+  installed: null,
+  checking: false,
+  available: null,
+  phase: 'idle',
+  progress: 0,
+  dismissed: 0,
+});
 export const useAppUpdate = <U>(select: (s: UpdateState) => U): U => useStore(state, select);
 const patch = (p: Partial<UpdateState>) => state.set({ ...state.get(), ...p });
 
@@ -59,15 +70,33 @@ export async function startAppUpdate(): Promise<void> {
   await check();
 }
 
-async function check(): Promise<void> {
-  if (!plugin) return;
+/** Ask now (Settings' Check for updates): says when it's up to date, or why it couldn't tell */
+export async function checkForUpdate(): Promise<void> {
+  if (!plugin || state.get().checking) return;
+  patch({ checking: true });
+  const ok = await check();
+  patch({ checking: false });
+  if (!ok) toast('Couldn’t check for updates. Try again when online.', { icon: 'x' });
+  else if (!state.get().available) toast('The app is up to date', { icon: 'check' });
+}
+
+/** True when it could tell (whether or not there's a newer build) */
+async function check(): Promise<boolean> {
+  if (!plugin) return false;
   lastCheck = Date.now();
   try {
     const [installed, newest] = await Promise.all([plugin.info(), api.appRelease()]);
-    patch({ available: newest && newest.versionCode > installed.versionCode ? newest : null });
+    patch({ installed, available: newest && newest.versionCode > installed.versionCode ? newest : null });
+    return true;
   } catch (e) {
     // Offline, or the server has no build yet: just don't offer one
     console.warn('Update check failed', e);
+    // The installed version can still be shown
+    plugin
+      .info()
+      .then((installed) => patch({ installed }))
+      .catch(() => {});
+    return false;
   }
 }
 

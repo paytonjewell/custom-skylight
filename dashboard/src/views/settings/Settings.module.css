@@ -17,12 +17,10 @@
   margin: 0; min-height: var(--tap); display: flex; align-items: center;
   font-size: var(--fs-2xl); font-weight: 500; font-variation-settings: 'opsz' var(--serif-opsz);
 }
-.hint { margin: 0 0 4px; font-size: var(--fs-sm); line-height: 1.4; color: var(--label-3); }
 
 /* A setting with a button at the end, laid out like a ToggleRow */
 .row { display: flex; align-items: center; gap: 14px; min-height: 64px; padding: 8px 0; }
-.row + .row, .hint + .row { border-top: var(--hair) solid var(--separator); }
-.hint + .row { border-top: 0; }
+.row + .row { border-top: var(--hair) solid var(--separator); }
 .rowIcon { flex: none; color: var(--label-2); }
 .rowText { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .rowText b { font-size: var(--fs-md); font-weight: 500; }

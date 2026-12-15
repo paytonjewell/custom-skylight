@@ -8,9 +8,9 @@ import { afterDark } from '../data/select';
 import { IS_APP } from './device';
 
 export const THEMES = {
-  pastel: { label: 'Pastel', blurb: 'Soft purple, pink, blue and green on white' },
-  dark: { label: 'Dark', blurb: 'Charcoal with muted colours, easy on the eyes at night' },
-} satisfies Record<string, { label: string; blurb: string }>;
+  pastel: { label: 'Pastel' },
+  dark: { label: 'Dark' },
+} satisfies Record<string, { label: string }>;
 export type ThemeName = keyof typeof THEMES;
 
 const isTheme = (t: string): t is ThemeName => t in THEMES;
@@ -65,7 +65,9 @@ function statusBarFor(theme: ThemeName): void {
   if (!IS_APP) return;
   import('@capacitor/core')
     .then(({ SystemBars, SystemBarsStyle }) =>
-      SystemBars.setStyle({ style: theme === 'dark' ? SystemBarsStyle.Dark : SystemBarsStyle.Light }),
+      SystemBars.setStyle({
+        style: theme === 'dark' ? SystemBarsStyle.Dark : SystemBarsStyle.Light,
+      }),
     )
     .catch(() => {});
 }

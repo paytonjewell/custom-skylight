@@ -24,7 +24,7 @@ export function PageHeader({
   actions,
   children,
 }: {
-  kicker: ReactNode;
+  kicker?: ReactNode;
   title: ReactNode;
   barTitle?: string;
   meta?: ReactNode;
@@ -141,7 +141,9 @@ function useCompactBar(bar: RefObject<HTMLElement | null>, heading: RefObject<HT
         const top = e.rootBounds?.top ?? 0;
         setCompact(!e.isIntersecting && e.boundingClientRect.bottom <= top + 1 && e.boundingClientRect.height > 0);
       },
-      { rootMargin: `-${Math.round(b.getBoundingClientRect().bottom)}px 0px 0px 0px` },
+      {
+        rootMargin: `-${Math.round(b.getBoundingClientRect().bottom)}px 0px 0px 0px`,
+      },
     );
     io.observe(el);
     return () => io.disconnect();
