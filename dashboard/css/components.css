@@ -118,6 +118,12 @@ a.btn { text-decoration: none; color: inherit; }
 a.btn--solid { color: var(--on-ink); }
 .btn--ghost { background: transparent; box-shadow: var(--ring); }
 .btn--danger { background: var(--alert); color: var(--alert-ink); }
+/* The compact pill, for buttons that sit in a header or beside a field rather than ending a sheet */
+.btn--sm {
+  min-height: 40px; padding: 0 16px; gap: 6px; font-size: var(--fs-sm);
+
+  .phone & { min-height: 36px; padding: 0 14px; }
+}
 .btn:disabled { opacity: .45; }
 
 .icon-btn {

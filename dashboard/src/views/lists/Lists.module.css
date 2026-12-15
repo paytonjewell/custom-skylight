@@ -23,9 +23,9 @@
 /* The emoji, then the title beside it (cut short with … when it's too wide), then "Pinned" */
 .cardHead { display: flex; align-items: center; gap: 12px; min-width: 0; margin-bottom: 4px; }
 .emoji {
-  flex: none; font-size: 34px; line-height: 1; filter: var(--emoji-filter);
+  flex: none; font-size: var(--emoji-xl); line-height: 1; filter: var(--emoji-filter);
 
-  :global(.phone) & { font-size: 28px; }
+  :global(.phone) & { font-size: var(--emoji-lg); }
 }
 .pin { flex: none; display: inline-flex; align-items: center; gap: 4px; color: var(--label-3); }
 .title {

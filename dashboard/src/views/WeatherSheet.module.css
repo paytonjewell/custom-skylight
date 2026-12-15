@@ -19,9 +19,9 @@
 .icon { color: var(--label-2); }
 .temp {
   font-family: var(--serif); font-variation-settings: 'opsz' var(--serif-opsz);
-  font-size: 92px; font-weight: 700; line-height: .85; letter-spacing: -.02em;
+  font-size: var(--num-md); font-weight: 700; line-height: .85; letter-spacing: -.02em;
 
-  :global(.phone) & { font-size: 60px; }
+  :global(.phone) & { font-size: var(--num-sm); }
 }
 .meta { display: flex; flex-direction: column; gap: 4px; margin-left: 4px; }
 .meta b { font-size: var(--fs-lg); font-weight: 600; }

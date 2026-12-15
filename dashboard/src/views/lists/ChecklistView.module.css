@@ -221,9 +221,9 @@
 .titleRow .title { flex: 1; min-width: 0; }
 .emojiBtn {
   flex: none; width: 64px; height: 64px; border-radius: var(--r-md); display: grid; place-items: center;
-  font-size: 38px; line-height: 1; background: var(--fill-2);
+  font-size: var(--emoji-xl); line-height: 1; background: var(--fill-2);
 
-  :global(.phone) & { width: 48px; height: 48px; font-size: 28px; border-radius: var(--r-sm); }
+  :global(.phone) & { width: 48px; height: 48px; font-size: var(--emoji-lg); border-radius: var(--r-sm); }
 }
 
 /* An item's reminder on the Tasks screen: 🔔 Tomorrow */

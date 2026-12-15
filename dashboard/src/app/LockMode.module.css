@@ -33,7 +33,7 @@
 }
 .title { font-family: var(--serif); font-variation-settings: 'opsz' var(--serif-opsz); font-size: var(--fs-2xl); font-weight: 600; text-align: center; }
 .dots { height: 28px; display: flex; align-items: center; justify-content: center; gap: 10px; }
-.dotRow { font-size: 18px; letter-spacing: 8px; margin-right: -8px; line-height: 1; }
+.dotRow { font-size: var(--fs-lg); letter-spacing: 8px; margin-right: -8px; line-height: 1; }
 .prompt { font-size: var(--fs-md); color: var(--label-3); }
 .error { font-size: var(--fs-md); font-weight: 600; color: var(--alert); text-align: center; }
 .keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }

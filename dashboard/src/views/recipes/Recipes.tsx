@@ -218,7 +218,7 @@ function WeekPlan({
         {/* Nothing planned yet: no button (each day's "+ Plan" is the way in) */}
         {planned.length > 0 && (
           <button
-            className={'btn ' + (toBuy ? 'btn--solid' : 'btn--ghost') + ' ' + css.shopBtn}
+            className={'btn ' + (toBuy ? 'btn--solid' : 'btn--ghost') + ' btn--sm ' + css.shopBtn}
             onClick={() => openShopSheet(days)}
           >
             <Icon name="cart" size={18} />

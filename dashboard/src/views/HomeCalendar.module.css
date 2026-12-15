@@ -30,10 +30,8 @@
 
   :global(.phone) & { margin-left: 0; margin-right: auto; }
 }
-.viewBtn {
-  height: 40px; padding: 0 12px 0 16px; border-radius: 999px; display: flex; align-items: center; gap: 4px;
-  font-size: var(--fs-md); font-weight: 500; background: var(--fill-2);
-}
+/* btn btn--sm, with less room on the right, where the chevron sits */
+.viewBtn { padding-right: 12px; gap: 4px; }
 .scrim { position: fixed; inset: 0; z-index: var(--z-float); }
 .menu {
   position: absolute; z-index: calc(var(--z-float) + 1); top: calc(100% + 6px); right: 0; width: 200px; padding: 6px;
@@ -116,7 +114,7 @@
 .meal b { min-width: 0; font-size: var(--fs-sm); font-weight: 600; color: var(--label-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mealArt {
   width: 32px; height: 32px; flex: none; border-radius: var(--r-xs); overflow: hidden;
-  display: grid; place-items: center; font-size: 19px; line-height: 1;
+  display: grid; place-items: center; font-size: var(--emoji-sm); line-height: 1;
   background: var(--c-tint); filter: var(--emoji-filter);
 }
 .meal:active { opacity: .6; }

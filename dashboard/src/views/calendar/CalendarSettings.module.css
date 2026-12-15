@@ -38,5 +38,5 @@
 .emojiRow small { font-size: var(--fs-xs); color: var(--label-3); }
 .emojiBtn {
   flex: none; width: 48px; height: 48px; border-radius: var(--r-sm); display: grid; place-items: center;
-  font-size: 26px; color: var(--label-3); background: var(--paper); box-shadow: var(--ring);
+  font-size: var(--emoji-md); color: var(--label-3); background: var(--paper); box-shadow: var(--ring);
 }

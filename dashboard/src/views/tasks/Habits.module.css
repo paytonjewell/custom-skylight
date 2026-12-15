@@ -13,7 +13,7 @@
 .head { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
 .emoji {
   flex: none; width: 52px; height: 52px; border-radius: var(--r-sm); display: grid; place-items: center;
-  font-size: 28px; background: var(--c-tint); filter: var(--emoji-filter);
+  font-size: var(--emoji-lg); background: var(--c-tint); filter: var(--emoji-filter);
 }
 .name {
   flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px;

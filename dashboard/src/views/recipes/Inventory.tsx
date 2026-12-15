@@ -121,7 +121,7 @@ export function Inventory() {
           />
           {place && (
             <button
-              className={css.placeBtn}
+              className={'btn btn--sm btn--ghost ' + css.placeBtn}
               title="Tap to change where it goes"
               onClick={() => setChosen(nextPlace(place))}
             >

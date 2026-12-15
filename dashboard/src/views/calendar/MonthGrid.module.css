@@ -44,7 +44,7 @@
   display: flex; align-items: center; gap: 4px;
   background: var(--c-tint-fill, var(--c-tint)); color: var(--ink); font-size: var(--fs-xs); font-weight: 500; line-height: 1; text-align: left;
 
-  .isPhone & { height: 14px; margin: 0 1px; padding: 0 4px; border-radius: var(--r-2xs); font-size: 9px; font-weight: 600; letter-spacing: -.01em; }
+  .isPhone & { height: 14px; margin: 0 1px; padding: 0 4px; border-radius: var(--r-2xs); font-size: var(--fs-3xs); font-weight: 600; letter-spacing: -.01em; }
 }
 .chip span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .chip small { flex: none; font-size: var(--fs-xs); font-weight: 500; color: var(--label-2); }
@@ -57,7 +57,7 @@
   height: 21px; margin: 0 4px; padding: 0 8px; border-radius: var(--r-xs); text-align: left;
   font-size: var(--fs-xs); font-weight: 600; color: var(--action);
 
-  .isPhone & { height: 14px; margin: 0 1px; padding: 0; font-size: 9px; line-height: 1; text-align: center; color: var(--label-3); }
+  .isPhone & { height: 14px; margin: 0 1px; padding: 0; font-size: var(--fs-3xs); line-height: 1; text-align: center; color: var(--label-3); }
 }
 
 /* An event being moved to another day (eventDrag.tsx) */

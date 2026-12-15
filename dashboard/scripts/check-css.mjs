@@ -5,6 +5,8 @@
 //   sizes (e.g. calc(26px + 12px): a tick box and its gap), so neither is checked.
 // - Corners: border-radius is a --r-* token, 999px for a pill, 50% for a circle, or 0.
 // - Stacking: a z-index above 10 is one of the --z-* layers, so the app's layers stay in one list.
+// - Type: a font-size is a token (--fs-* for text, --emoji-* for emoji in a tile, --num-* for the clocks
+//   and temperatures), never a px or rem value.
 import { readFileSync } from 'node:fs';
 import { execSync } from 'node:child_process';
 
@@ -12,6 +14,7 @@ const SPACING = [0, 1, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 24, 28, 32, 36, 40];
 const files = execSync("git ls-files 'css/*.css' 'src/*.css' 'src/**/*.css'", { encoding: 'utf8' }).trim().split('\n');
 const spacing = /(?:^|[\s;{])((?:row-|column-)?gap|padding(?:-[a-z-]+)?|margin(?:-[a-z-]+)?)\s*:\s*([^;}]+)/g;
 const zIndex = /(?:^|[\s;{])z-index\s*:\s*(-?\d+)/g;
+const fontSize = /(?:^|[\s;{])font-size\s*:\s*([^;}]+)/g;
 const radius = /(?:^|[\s;{])(border(?:-[a-z]+)*-radius)\s*:\s*([^;}]+)/g;
 
 const problems = [];
@@ -33,6 +36,9 @@ for (const file of files) {
         if (raw.length)
           problems.push(`${file}:${i + 1}  ${prop}: ${raw.map((v) => v + 'px').join(', ')}: use a --r-* radius`);
       }
+      for (const [, value] of line.matchAll(fontSize))
+        if (/\d(?:px|rem)\b/.test(value) && !value.includes('calc('))
+          problems.push(`${file}:${i + 1}  font-size: ${value.trim()}: use a --fs-*, --emoji-* or --num-* token`);
       for (const [, z] of line.matchAll(zIndex))
         if (+z > 10) problems.push(`${file}:${i + 1}  z-index: ${z}: use a --z-* layer from css/tokens.css`);
     });

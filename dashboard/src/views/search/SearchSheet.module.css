@@ -98,7 +98,7 @@
 .mark {
   width: 44px; height: 44px; flex: none; border-radius: var(--r-sm);
   display: grid; place-items: center; overflow: hidden;
-  background: var(--card); color: var(--label-2); font-size: 24px; line-height: 1;
+  background: var(--card); color: var(--label-2); font-size: var(--emoji-md); line-height: 1;
 }
 /* An event's: its colours */
 .isTinted { background: var(--c-tint-fill, var(--c-tint)); }

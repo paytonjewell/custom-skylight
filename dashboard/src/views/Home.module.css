@@ -38,7 +38,7 @@
   :global(.phone) & { grid-area: theme; align-self: start; margin-right: -8px; }
 }
 
-.time { font-size: 108px; font-weight: 800; line-height: .8; letter-spacing: -.03em; display: flex; align-items: flex-start; }
+.time { font-size: var(--num-lg); font-weight: 800; line-height: .8; letter-spacing: -.03em; display: flex; align-items: flex-start; }
 .date {
   font-size: var(--fs-xl); font-weight: 400; color: var(--label-2);
   font-family: var(--serif); font-variation-settings: 'opsz' var(--serif-opsz);
@@ -90,9 +90,9 @@
   :global(.phone) & :global(.i) { width: 34px; height: 34px; }
 }
 .wxTemp {
-  font-size: 72px; font-weight: 600; line-height: .85; letter-spacing: -.02em;
+  font-size: var(--num-md); font-weight: 600; line-height: .85; letter-spacing: -.02em;
 
-  :global(.phone) & { font-size: 44px; }
+  :global(.phone) & { font-size: var(--num-xs); }
 }
 /* high over low, in a narrow column beside the temperature */
 .wxMeta {

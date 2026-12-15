@@ -94,7 +94,12 @@ export function HomeCalendar({ now }: { now: Date }) {
         </button>
         <b className={css.title}>{title}</b>
         <div className={css.menuWrap} ref={menuWrap}>
-          <button className={css.viewBtn} aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)}>
+          <button
+            className={'btn btn--sm ' + css.viewBtn}
+            aria-haspopup="menu"
+            aria-expanded={menu}
+            onClick={() => setMenu(!menu)}
+          >
             {VIEWS.find(([v]) => v === view)![1]} <Icon name={menu ? 'up' : 'down'} size={16} />
           </button>
           {menu && (

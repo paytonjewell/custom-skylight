@@ -10,4 +10,4 @@
 
   :global(.phone) & { font-size: var(--fs-md); }
 }
-.input::placeholder { color: #B5B5B5; font-weight: 400; }
+.input::placeholder { color: var(--label-4); font-weight: 400; }

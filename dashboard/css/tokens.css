@@ -30,7 +30,9 @@
      2xs rail labels and badges · xs caps labels, tags, timestamps · sm meta and secondary lines ·
      md body (rows, buttons, chips) · lg emphasised rows and card titles · xl small headings ·
      2xl section headings · 3xl sheet titles and headlines · 4xl big empty states · 5xl page titles.
-     Bigger display numbers (the clock, temperatures) and emoji sized to their tile stay in px. */
+     3xs is only for the phone's month grid, where an event is a 14px strip.
+     Emoji and display numbers have scales of their own (below). */
+  --fs-3xs: 9px;
   --fs-2xs: 11px;
   --fs-xs: 13px;
   --fs-sm: 15px;
@@ -41,6 +43,19 @@
   --fs-3xl: 34px;
   --fs-4xl: 44px;
   --fs-5xl: 56px;
+  /* Emoji, sized to the tile they sit in (about half its width): sm in ~40px tiles, md ~44px,
+     lg ~52px, xl ~64px, 2xl ~90px. One value everywhere: a tile that shrinks on phones picks a smaller step. */
+  --emoji-sm: 20px;
+  --emoji-md: 24px;
+  --emoji-lg: 28px;
+  --emoji-xl: 36px;
+  --emoji-2xl: 48px;
+  /* Display numbers: the clocks and the current temperature (xs and sm are their phone sizes) */
+  --num-xs: 44px;
+  --num-sm: 60px;
+  --num-md: 72px;
+  --num-lg: 108px;
+  --num-xl: 200px;
 
   /* Corner radii, smallest to largest (npm run check:css checks): --r-2xs for tiny marks (a habit day,
      a month-grid chip on phones); --r-xs for small boxes (events in the calendar, tick boxes, little

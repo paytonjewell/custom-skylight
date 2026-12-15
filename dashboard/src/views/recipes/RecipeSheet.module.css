@@ -3,10 +3,10 @@
 .recipe { display: flex; flex-direction: column; gap: 18px; }
 .head { display: flex; align-items: center; gap: 18px; padding-right: 40px; }
 .art {
-  width: 96px; height: 96px; flex: none; border-radius: var(--r); display: grid; place-items: center; line-height: 1; font-size: 54px;
+  width: 96px; height: 96px; flex: none; border-radius: var(--r); display: grid; place-items: center; line-height: 1; font-size: var(--emoji-2xl);
   background: var(--c-tint); filter: var(--emoji-filter);
 
-  :global(.phone) & { width: 64px; height: 64px; font-size: 36px; border-radius: var(--r-md); }
+  :global(.phone) & { width: 64px; height: 64px; font-size: var(--emoji-xl); border-radius: var(--r-md); }
 }
 .titleBlock { flex: 1; min-width: 0; }
 .titleBlock h2 { font-size: var(--fs-4xl); line-height: 1.05; margin: 4px 0 8px; }
