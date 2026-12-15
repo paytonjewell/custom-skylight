@@ -60,7 +60,7 @@
 .blurb { padding: 0 4px; font-size: var(--fs-sm); line-height: 1.3; color: var(--label-3); }
 
 /* Sleep hours: From / Until steppers under the switch, lined up with its text */
-.times { display: flex; gap: 12px; padding: 0 0 8px 38px; flex-wrap: wrap; }
+.times { display: flex; gap: 12px; padding: 0 0 8px calc(24px + 14px); flex-wrap: wrap; }
 .time { display: inline-flex; align-items: center; gap: 6px; }
 .time small { font-size: var(--fs-sm); color: var(--label-3); margin-right: 4px; }
 .time b { min-width: 92px; text-align: center; font-size: var(--fs-md); font-weight: 500; font-variant-numeric: tabular-nums; }
