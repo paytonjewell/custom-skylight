@@ -51,6 +51,7 @@ const COMPONENTS: Record<ViewName, Screen> = {
   christmas: lazyScreen(() => import('../views/christmas/Christmas').then((m) => m.Christmas)),
   news: News,
   photos: lazyScreen(() => import('../views/Photos').then((m) => m.Photos)),
+  settings: lazyScreen(() => import('../views/settings/Settings').then((m) => m.Settings)),
   admin: lazyScreen(() => import('../views/admin/Admin').then((m) => m.Admin)),
 };
 

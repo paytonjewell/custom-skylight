@@ -1,0 +1,68 @@
+/* Settings: the theme on the left, the frame's own settings and Admin on the right (one column on phones) */
+.page {
+  height: 100%; overflow: auto; overscroll-behavior-y: contain; padding: 0 4px 8px;
+
+  :global(.phone) & { height: auto; overflow: visible; padding: 0; }
+}
+.columns {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--pad); align-items: start;
+
+  :global(.phone) & { grid-template-columns: minmax(0, 1fr); }
+}
+.stack { display: grid; gap: var(--pad); }
+.panel { border-radius: var(--r); padding: 6px var(--pad) var(--pad); }
+.panel h2 {
+  margin: 0; min-height: var(--tap); display: flex; align-items: center;
+  font-size: var(--fs-2xl); font-weight: 500; font-variation-settings: 'opsz' var(--serif-opsz);
+}
+.hint { margin: 0 0 4px; font-size: var(--fs-sm); line-height: 1.4; color: var(--label-3); }
+
+/* A setting with a button at the end, laid out like a ToggleRow */
+.row { display: flex; align-items: center; gap: 14px; min-height: 64px; padding: 8px 0; }
+.row + .row, .hint + .row { border-top: var(--hair) solid var(--separator); }
+.hint + .row { border-top: 0; }
+.rowIcon { flex: none; color: var(--label-2); }
+.rowText { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.rowText b { font-size: var(--fs-md); font-weight: 500; }
+.rowText small { font-size: var(--fs-sm); color: var(--label-3); }
+.row :global(.btn) { flex: none; }
+
+.toggle {
+  min-height: 64px; padding: 8px 0; border-top: var(--hair) solid var(--separator);
+}
+
+/* Theme cards: a live mini-preview of each theme */
+.grid {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 12px;
+
+  :global(.phone) & { gap: 10px; }
+}
+.card {
+  display: flex; flex-direction: column; gap: 6px; padding: 10px 10px 14px; min-width: 0;
+  border-radius: var(--r-md); background: var(--card); text-align: left;
+  box-shadow: var(--ring);
+}
+.card.isOn { box-shadow: var(--ring-on); }
+/* The preview carries data-theme, so the theme's tokens apply inside it */
+.prev {
+  display: block; height: 118px; padding: 10px; border-radius: var(--r-sm); background-color: var(--shell); background-image: var(--backdrop); margin-bottom: 6px;
+
+  :global(.phone) & { height: 84px; }
+}
+.mini { display: flex; flex-direction: column; gap: 8px; height: 100%; padding: 12px; border-radius: var(--r-xs); background: var(--paper); }
+.miniTitle { display: block; width: 58%; height: 10px; border-radius: 999px; background: var(--ink); }
+.dots { display: flex; align-items: center; gap: 4px; min-width: 0; }
+/* The dots shrink (staying round) when the card is narrow, rather than pushing it wider */
+.dots i { flex: 0 1 18px; min-width: 0; aspect-ratio: 1; border-radius: 50%; }
+.miniRow { display: block; height: 14px; border-radius: var(--r-xs); background: var(--card); box-shadow: var(--ring); }
+.miniShort { width: 70%; }
+.name { display: flex; align-items: center; gap: 6px; padding: 0 4px; font-size: var(--fs-lg); }
+.blurb { padding: 0 4px; font-size: var(--fs-sm); line-height: 1.3; color: var(--label-3); }
+
+/* Sleep hours: From / Until steppers under the switch, lined up with its text */
+.times { display: flex; gap: 12px; padding: 0 0 8px 38px; flex-wrap: wrap; }
+.time { display: inline-flex; align-items: center; gap: 6px; }
+.time small { font-size: var(--fs-sm); color: var(--label-3); margin-right: 4px; }
+.time b { min-width: 92px; text-align: center; font-size: var(--fs-md); font-weight: 500; font-variant-numeric: tabular-nums; }
+.time button { width: 44px; height: 44px; border-radius: var(--r-sm); display: grid; place-items: center; background: var(--fill-2); }
+.time button:active { background: var(--fill); }

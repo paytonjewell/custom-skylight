@@ -6,18 +6,15 @@ import { useThumb } from '../ui/useThumb';
 import { openSearch } from '../views/search/SearchSheet';
 import { TimerIndicator } from '../views/timers/Timers';
 import { NAV_VIEWS, SCREENS, type ViewName } from './screens';
-import { THEMES, useTheme } from './theme';
-import { openThemeSheet } from './ThemeSheet';
 import { go, goFromHash, toast, ui } from './ui';
 import css from './App.module.css';
 
 /** Phone tab bar: these get their own tab, with search (the lotus) in the middle; the rest sit under
  *  "More" (in their usual order) */
 const PHONE_TABS: readonly ViewName[] = ['home', 'calendar', 'tasks'];
-const PHONE_MORE: readonly ViewName[] = NAV_VIEWS.filter((v) => !PHONE_TABS.includes(v));
+const PHONE_MORE: readonly ViewName[] = [...NAV_VIEWS.filter((v) => !PHONE_TABS.includes(v)), 'settings'];
 
 export function Rail({ view, inert }: { view: ViewName; inert?: boolean }) {
-  const theme = THEMES[useTheme()];
   // The highlight slides from screen to screen (useThumb)
   const rail = useRef<HTMLElement>(null);
   const thumb = useThumb(rail, view);
@@ -48,8 +45,15 @@ export function Rail({ view, inert }: { view: ViewName; inert?: boolean }) {
       <div className={css.railEnd}>
         <TimerIndicator rail />
       </div>
-      <button className={css.item} aria-label={`Colour theme: ${theme.label}`} onClick={openThemeSheet}>
-        <Icon name={theme.icon} size={24} />
+      {/* Settings (and Admin, which opens from it) light the cog */}
+      <button
+        className={css.item + (view === 'settings' || view === 'admin' ? ' ' + css.isActive : '')}
+        onClick={() => go('settings')}
+        aria-label={SCREENS.settings.label}
+        aria-current={view === 'settings' ? 'page' : undefined}
+        data-on={view === 'settings' || view === 'admin' || undefined}
+      >
+        <Icon name="settings" size={24} filled={view === 'settings' || view === 'admin'} />
       </button>
     </nav>
   );

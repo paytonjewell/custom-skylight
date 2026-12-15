@@ -26,8 +26,8 @@ export function Admin({ active }: { active: boolean }) {
   return active ? <AdminPage /> : null;
 }
 
-// Back to Today slides Admin away (ui/slide.ts), from its Back button or Android's
-const leave = () => slide(() => go('home'));
+// Back to Settings (where Admin opens from) slides Admin away (ui/slide.ts), from its Back button or Android's
+const leave = () => slide(() => go('settings'));
 
 function AdminPage() {
   useBackStep('admin', true, leave);
@@ -178,7 +178,7 @@ function AdminPage() {
         kicker="Household"
         title="Admin"
         onBack={leave}
-        backLabel="Today"
+        backLabel="Settings"
         actions={
           typeof view !== 'string' && (
             <button type="button" className="btn btn--ghost" onClick={lock} disabled={busy}>

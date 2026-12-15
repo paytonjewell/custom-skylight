@@ -13,7 +13,6 @@ import { useNow } from '../lib/clock';
 import { go, openSheet } from '../app/ui';
 import { GROCERY, openList } from './lists/Lists';
 import { useLayout } from '../app/layout';
-import { openThemeSheet } from '../app/ThemeSheet';
 import { EmptyNote } from '../ui/EmptyNote';
 import { Icon } from '../ui/Icon';
 import { Ring } from '../ui/Ring';
@@ -34,10 +33,10 @@ export function Home({ active }: { active: boolean }) {
   return (
     <div className={css.home}>
       <header className={css.top}>
-        {/* Phones have no sidebar, so the theme picker lives here */}
+        {/* Phones have no rail, so its Settings cog lives here too (and under More) */}
         {phone && (
-          <button className={'icon-btn ' + css.theme} aria-label="Choose a colour theme" onClick={openThemeSheet}>
-            <Icon name="palette" size={24} />
+          <button className={'icon-btn ' + css.theme} aria-label="Settings" onClick={() => go('settings')}>
+            <Icon name="settings" size={24} />
           </button>
         )}
         <div

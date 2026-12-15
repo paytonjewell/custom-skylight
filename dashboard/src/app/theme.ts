@@ -5,12 +5,11 @@ import { createStore, store, stored, useStore } from '../lib/store';
 import { useNow } from '../lib/clock';
 import { useData } from '../data/store';
 import { afterDark } from '../data/select';
-import type { IconName } from '../ui/icons';
 
 export const THEMES = {
-  pastel: { label: 'Pastel', icon: 'palette', blurb: 'Soft purple, pink, blue and green on white' },
-  dark: { label: 'Dark', icon: 'moon', blurb: 'Charcoal with muted colours, easy on the eyes at night' },
-} satisfies Record<string, { label: string; icon: IconName; blurb: string }>;
+  pastel: { label: 'Pastel', blurb: 'Soft purple, pink, blue and green on white' },
+  dark: { label: 'Dark', blurb: 'Charcoal with muted colours, easy on the eyes at night' },
+} satisfies Record<string, { label: string; blurb: string }>;
 export type ThemeName = keyof typeof THEMES;
 
 const isTheme = (t: string): t is ThemeName => t in THEMES;
@@ -32,7 +31,7 @@ export function setAutoDark(autoDark: boolean): void {
 }
 
 /** The theme in effect right now (the chosen one, or Dark after sunset if that's switched on). */
-export function useTheme(): ThemeName {
+function useTheme(): ThemeName {
   const { choice, autoDark } = useThemeSettings();
   const data = useData('weather');
   const now = useNow();

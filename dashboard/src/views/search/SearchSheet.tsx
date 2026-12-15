@@ -33,7 +33,6 @@ import { fmt } from '../../lib/fmt';
 import { dayDiff, dayOf } from '../../lib/repeat';
 import { NAV_VIEWS, SCREENS } from '../../app/screens';
 import { openTimers } from '../timers/Timers';
-import { openThemeSheet } from '../../app/ThemeSheet';
 import { isPhone } from '../../app/layout';
 import { setLock } from '../../app/lock';
 import { closeSheet, go, openSheet } from '../../app/ui';
@@ -149,7 +148,11 @@ function placesFor(data: Pick<Data, 'family' | 'people' | 'weather'>): Place[] {
       words: 'settings devices forget sign out profiles family names colours colors',
       run: () => go('admin'),
     },
-    { label: 'Theme', icon: 'palette', words: 'colour color dark pastel', run: openThemeSheet },
+    {
+      ...SCREENS.settings,
+      words: 'theme colour color dark pastel sleep night photo frame ambient lock',
+      run: () => go('settings'),
+    },
     { label: 'Timers', icon: 'timer', words: 'timer countdown alarm clock minutes kitchen', run: () => openTimers() },
     // The frame only, locked until the PIN (app/LockMode.tsx): photos to swipe through, or the pet
     // sitter's thank-you picture

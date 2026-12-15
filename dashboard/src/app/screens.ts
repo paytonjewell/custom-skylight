@@ -10,12 +10,14 @@ export const SCREENS = {
   christmas: { label: 'Christmas', icon: 'gift' },
   news: { label: 'News', icon: 'news' },
   photos: { label: 'Photos', icon: 'photo' },
-  admin: { label: 'Admin', icon: 'settings' },
+  settings: { label: 'Settings', icon: 'settings' },
+  admin: { label: 'Admin', icon: 'users' },
 } satisfies Record<string, { label: string; icon: IconName }>;
 
 export type ViewName = keyof typeof SCREENS;
 export const VIEWS = Object.keys(SCREENS) as ViewName[];
-export const NAV_VIEWS = VIEWS.filter((view) => view !== 'admin');
+/** The rail's screens; Settings has the cog at its foot, and Admin opens from Settings */
+export const NAV_VIEWS = VIEWS.filter((view) => view !== 'admin' && view !== 'settings');
 
 export function isView(value: string): value is ViewName {
   return Object.hasOwn(SCREENS, value);
