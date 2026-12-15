@@ -83,8 +83,11 @@ WebView too). `native/www/offline.html` shows when the site can't be reached.
 - Styles: CSS modules beside each component; theme tokens in `css/tokens.css`. Phone styles sit
   inside each rule under `:global(.phone) &`.
 - Type sizes come from the scale in `css/tokens.css` (`--fs-2xs` … `--fs-5xl`); each token has a
-  frame and a phone value, so a rule rarely needs its own phone size. No px font sizes, except
-  display numbers (clock, temperatures) and emoji sized to their tile. Add + buttons with `ui/Fab.tsx`.
+  frame and a phone value, so a rule rarely needs its own phone size. Emoji in a tile use
+  `--emoji-sm` … `--emoji-2xl`, and the clocks and temperatures `--num-xs` … `--num-xl`. No px font
+  sizes (`check:css` enforces it). Add + buttons with `ui/Fab.tsx`.
+- Buttons: `.btn` (with `--solid`, `--ghost`, `--danger`), and `.btn--sm`, the compact pill for a
+  header or beside a field. Don't size a pill in a module.
 - The other scales are in `css/tokens.css` too, and `npm run check:css` (part of `check`) holds the
   CSS to them:
   - Spacing (gap, padding, margin) up to 40px: 0, 1, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 24, 28, 32,
@@ -115,6 +118,9 @@ WebView too). `native/www/offline.html` shows when the site can't be reached.
   `SwipeRow`, `PersonPicker`, `SheetHeader`, `Tick`, `ToggleRow`…): reuse them rather than copying markup
   and CSS between sheets. A setting that's on or off is a `ToggleRow` (a switch); something to check
   off or pick is a `Tick`.
+  A form's options sit under its title as pills (`ui/OptionBar.tsx`: icon + value once set, a grey
+  name while unset), each opening its controls in one inline panel (Payton chose this over floating
+  popovers); the task and event editors use it.
   Emoji come from the device's own emoji keyboard (`EmojiField`).
   Something tapped as a whole that holds buttons of its own gets `role="button" tabIndex={0}` and
   `tappable()` (`ui/tappable.ts`).

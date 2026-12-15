@@ -1,5 +1,6 @@
-// Add or edit a task: what, who, which room it's a chore in, how often (and until when), when in the
-// day, whether it's a habit, its steps, and notes. The common
+// Add or edit a task: what, then its options as pills (ui/OptionBar), each opening its controls: who,
+// the date or how often (and until when), when in the day, a reminder, which room it's a chore in, its
+// steps and notes; showing on the calendar and tracking as a habit switch on in place. The common
 // repeats are one tap (Once, Daily, Weekdays, Weekly, Monthly); the rest (every few days, weeks or
 // months; the 1st Thursday, or the day before it) are under Custom. Repeats can count from the due
 // date (the calendar) or from when it was last done ("1 week after it's done"). Opened from one day's
@@ -35,12 +36,18 @@ import { canEndAfterCount, laterDay, taskRepeat } from './repeatRules';
 import { RepeatEnds, type EndKind } from './RepeatEnds';
 import { StepsEditor } from './StepsEditor';
 import { ToggleRow } from '../../ui/ToggleRow';
+import { OptionBar } from '../../ui/OptionBar';
+import { Avatar } from '../../ui/people';
+import type { IconName } from '../../ui/icons';
+import { fmt } from '../../lib/fmt';
+import { atTime } from '../../lib/dates';
 import css from './TaskSheet.module.css';
 import { phonePeople } from '../../data/select';
 import { taskPickerPeople } from './settings';
 
 /** A reminder's time when it's first turned on, by part of the day */
 const REMIND_AT: Record<Slot, string> = { morning: '08:00', afternoon: '13:00', evening: '18:00', anytime: '09:00' };
+const SLOT_ICON: Record<Slot, IconName> = { morning: 'sun', afternoon: 'partly', evening: 'moon', anytime: 'clock' };
 
 /**
  * `back`: what to reopen once the editor closes (saved, cancelled or deleted), e.g. a person's sheet.
@@ -220,6 +227,9 @@ function TaskSheet({
   };
 
   const tomorrow = shiftDay(today, 1);
+  const dayName = (d: string) => (d === today ? 'Today' : d === tomorrow ? 'Tomorrow' : fmtDateShort(d));
+  const whoPerson = W === 'any' ? undefined : data.people.find((p) => p.id === W);
+  const roomOf = data.rooms.find((r) => r.id === room);
 
   return (
     <div className={'sheet-pad ' + css.sheet}>
@@ -270,176 +280,225 @@ function TaskSheet({
         </>
       )}
 
-      <div className="label">Who</div>
-      <PersonPicker
-        {...taskPickerPeople(data)}
-        everyone={data.family}
-        everyoneLabel="Anyone"
-        selected={[W === 'any' ? 'family' : W]}
-        onPick={(id) => setW(id === 'family' ? 'any' : id)}
+      <OptionBar
+        options={[
+          {
+            id: 'who',
+            icon: 'person',
+            label: 'Who',
+            value: whoPerson?.name,
+            lead: whoPerson ? <Avatar p={whoPerson} size={26} /> : undefined,
+            panel: (
+              <PersonPicker
+                {...taskPickerPeople(data)}
+                everyone={data.family}
+                everyoneLabel="Anyone"
+                selected={[W === 'any' ? 'family' : W]}
+                onPick={(id) => setW(id === 'family' ? 'any' : id)}
+              />
+            ),
+          },
+          one && occ
+            ? {
+                id: 'day',
+                icon: 'calendar',
+                label: 'Day',
+                value: oneDay !== occ ? 'Moved to ' + fmtDateShort(oneDay) : fmtDateShort(occ),
+                panel: (
+                  <div className="chips">
+                    <Chip on={oneDay === occ} onClick={() => setOneDay(occ)}>
+                      {fmtDateShort(occ)}
+                    </Chip>
+                    <DateChip on={oneDay !== occ} value={oneDay} onChange={(v) => v && setOneDay(v)}>
+                      {oneDay !== occ ? 'Moved to ' + fmtDateShort(oneDay) : 'Move to another day'}
+                    </DateChip>
+                  </div>
+                ),
+              }
+            : {
+                id: 'date',
+                icon: repeat ? 'refresh' : 'calendar',
+                label: 'Date',
+                value: repeat ? describeRepeat(repeat) : due ? dayName(due) : null,
+                panel: (
+                  <>
+                    <RepeatPicker
+                      choice={often.choice}
+                      onEdit={(edit) => setOften((draft) => editRepeat(draft, edit))}
+                    />
+                    {/* A one-off's due day */}
+                    {!repeat && (
+                      <>
+                        <div className="label">Day</div>
+                        <div className="chips">
+                          <Chip on={!due} onClick={() => setDue(null)}>
+                            Whenever
+                          </Chip>
+                          <Chip on={due === today} onClick={() => setDue(today)}>
+                            Today
+                          </Chip>
+                          <Chip on={due === tomorrow} onClick={() => setDue(tomorrow)}>
+                            Tomorrow
+                          </Chip>
+                          <DateChip
+                            on={!!due && due !== today && due !== tomorrow}
+                            value={due ?? ''}
+                            min={today}
+                            onChange={(v) => setDue(v || null)}
+                          >
+                            {due && due !== today && due !== tomorrow ? fmtDateShort(due) : 'Pick a day'}
+                          </DateChip>
+                        </div>
+                      </>
+                    )}
+                    {repeat && (
+                      <RepeatEnds
+                        ends={ends === 'count' && !canCount ? 'never' : ends}
+                        onEnds={setEnds}
+                        count={endCount}
+                        onCount={setEndCount}
+                        until={until}
+                        onUntil={setUntil}
+                        min={from}
+                        allowCount={canCount}
+                      />
+                    )}
+                    {repeat && <p className={css.summary}>{describeRepeat(repeat)}</p>}
+                  </>
+                ),
+              },
+          {
+            id: 'slot',
+            icon: SLOT_ICON[S],
+            label: 'Time of day',
+            value: S === 'anytime' ? null : SLOTS.find(([id]) => id === S)?.[1],
+            panel: (
+              <div className="chips">
+                {SLOTS.map(([id, label]) => (
+                  <Chip key={id} on={S === id} onClick={() => setS(id)}>
+                    {label}
+                  </Chip>
+                ))}
+              </div>
+            ),
+          },
+          {
+            id: 'remind',
+            icon: 'bell',
+            label: 'Remind',
+            value: R ? fmt.time(atTime(R, clockNow())) : null,
+            panel: (
+              <>
+                <ToggleRow
+                  className={css.panelToggle}
+                  title="Remind on phones"
+                  hint={R ? 'A notification when it’s due, unless it’s done' : 'Send a notification when it’s due'}
+                  checked={!!R}
+                  onChange={(on) => (on ? turnOnRemind() : setR(null))}
+                />
+                {R && (
+                  <div className="sheet-panel">
+                    <div className={css.basis}>
+                      <span>At</span>
+                      <input
+                        className={css.time}
+                        type="time"
+                        value={R}
+                        required
+                        onChange={(e) => e.target.value && setR(e.target.value)}
+                      />
+                    </div>
+                    <div className={css.basis}>
+                      <span>Send to</span>
+                    </div>
+                    <PersonPicker
+                      people={humans}
+                      avatarSize={44}
+                      selected={N}
+                      onPick={(id) => setN((n) => (n.includes(id) ? n.filter((x) => x !== id) : [...n, id]))}
+                    />
+                    {!N.length ? (
+                      <p className={css.hint}>Pick who gets the reminder.</p>
+                    ) : (
+                      noPhone.length > 0 && (
+                        <p className={css.hint}>
+                          {noPhone.map((id) => humans.find((p) => p.id === id)?.name ?? id).join(' and ')}{' '}
+                          {noPhone.length === 1 ? 'hasn’t' : 'haven’t'} turned on reminders on a phone yet (Tasks →
+                          settings).
+                        </p>
+                      )
+                    )}
+                  </div>
+                )}
+              </>
+            ),
+          },
+          !one &&
+            data.rooms.length > 0 && {
+              id: 'room',
+              icon: 'home',
+              label: 'Room',
+              value: roomOf ? `${roomOf.emoji} ${roomOf.name}` : null,
+              panel: (
+                <div className="chips">
+                  <Chip on={!room} onClick={() => pickRoom(null)}>
+                    None
+                  </Chip>
+                  {data.rooms.map((r) => (
+                    <Chip key={r.id} on={room === r.id} onClick={() => pickRoom(r.id)}>
+                      {r.emoji} {r.name}
+                    </Chip>
+                  ))}
+                </div>
+              ),
+            },
+          !one &&
+            !(repeat && habit) && {
+              id: 'steps',
+              icon: 'list',
+              label: 'Steps',
+              value: steps.length ? `${steps.length} ${steps.length === 1 ? 'step' : 'steps'}` : null,
+              panel: (
+                <>
+                  <StepsEditor steps={steps} onChange={setSteps} />
+                  {steps.length > 0 && <p className={css.hint}>Checking off the last step completes the task.</p>}
+                </>
+              ),
+            },
+          !one && {
+            id: 'notes',
+            icon: 'edit',
+            label: 'Note',
+            value: notes.trim() || null,
+            panel: (
+              <textarea
+                className={css.notes}
+                rows={3}
+                maxLength={2000}
+                placeholder="Anything to remember about it"
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+              />
+            ),
+          },
+          // On or off in place: the pill's tick shows it's on
+          !one && {
+            id: 'calendar',
+            icon: 'tack',
+            label: 'On calendar',
+            on: onCalendar,
+            onToggle: () => setOnCalendar(!onCalendar),
+          },
+          !one &&
+            !!repeat && {
+              id: 'habit',
+              icon: 'flame',
+              label: 'Habit',
+              on: habit,
+              onToggle: () => setHabit(!habit),
+            },
+        ]}
       />
-
-      {one && occ && (
-        <>
-          <div className="label">Day</div>
-          <div className="chips">
-            <Chip on={oneDay === occ} onClick={() => setOneDay(occ)}>
-              {fmtDateShort(occ)}
-            </Chip>
-            <DateChip on={oneDay !== occ} value={oneDay} onChange={(v) => v && setOneDay(v)}>
-              {oneDay !== occ ? 'Moved to ' + fmtDateShort(oneDay) : 'Move to another day'}
-            </DateChip>
-          </div>
-        </>
-      )}
-
-      {!one && data.rooms.length > 0 && (
-        <>
-          <div className="label">Room</div>
-          <div className="chips">
-            <Chip on={!room} onClick={() => pickRoom(null)}>
-              None
-            </Chip>
-            {data.rooms.map((r) => (
-              <Chip key={r.id} on={room === r.id} onClick={() => pickRoom(r.id)}>
-                {r.emoji} {r.name}
-              </Chip>
-            ))}
-          </div>
-        </>
-      )}
-
-      {!one && <RepeatPicker choice={often.choice} onEdit={(edit) => setOften((draft) => editRepeat(draft, edit))} />}
-      {/* A one-off's due day */}
-      {!one && !repeat && (
-        <div className="sheet-panel">
-          <div className="chips">
-            <Chip on={!due} onClick={() => setDue(null)}>
-              Whenever
-            </Chip>
-            <Chip on={due === today} onClick={() => setDue(today)}>
-              Today
-            </Chip>
-            <Chip on={due === tomorrow} onClick={() => setDue(tomorrow)}>
-              Tomorrow
-            </Chip>
-            <DateChip
-              on={!!due && due !== today && due !== tomorrow}
-              value={due ?? ''}
-              min={today}
-              onChange={(v) => setDue(v || null)}
-            >
-              {due && due !== today && due !== tomorrow ? fmtDateShort(due) : 'Pick a day'}
-            </DateChip>
-          </div>
-        </div>
-      )}
-      {!one && repeat && (
-        <RepeatEnds
-          ends={ends === 'count' && !canCount ? 'never' : ends}
-          onEnds={setEnds}
-          count={endCount}
-          onCount={setEndCount}
-          until={until}
-          onUntil={setUntil}
-          min={from}
-          allowCount={canCount}
-        />
-      )}
-      {!one && repeat && <p className={css.summary}>{describeRepeat(repeat)}</p>}
-
-      <div className="label">When</div>
-      <div className="chips">
-        {SLOTS.map(([id, label]) => (
-          <Chip key={id} on={S === id} onClick={() => setS(id)}>
-            {label}
-          </Chip>
-        ))}
-      </div>
-
-      <ToggleRow
-        className={css.toggle}
-        title="Remind on phones"
-        hint={R ? 'A notification when it’s due, unless it’s done' : 'Send a notification when it’s due'}
-        checked={!!R}
-        onChange={(on) => (on ? turnOnRemind() : setR(null))}
-      />
-      {R && (
-        <div className="sheet-panel">
-          <div className={css.basis}>
-            <span>At</span>
-            <input
-              className={css.time}
-              type="time"
-              value={R}
-              required
-              onChange={(e) => e.target.value && setR(e.target.value)}
-            />
-          </div>
-          <div className={css.basis}>
-            <span>Send to</span>
-          </div>
-          <PersonPicker
-            people={humans}
-            avatarSize={44}
-            selected={N}
-            onPick={(id) => setN((n) => (n.includes(id) ? n.filter((x) => x !== id) : [...n, id]))}
-          />
-          {!N.length ? (
-            <p className={css.hint}>Pick who gets the reminder.</p>
-          ) : (
-            noPhone.length > 0 && (
-              <p className={css.hint}>
-                {noPhone.map((id) => humans.find((p) => p.id === id)?.name ?? id).join(' and ')}{' '}
-                {noPhone.length === 1 ? 'hasn’t' : 'haven’t'} turned on reminders on a phone yet (Tasks → settings).
-              </p>
-            )
-          )}
-        </div>
-      )}
-
-      {!one && (
-        <ToggleRow
-          className={css.toggle}
-          title="Show on calendar"
-          hint="On each day it’s due, where it can be checked off (not added to Google)"
-          checked={onCalendar}
-          onChange={setOnCalendar}
-        />
-      )}
-
-      {!one && repeat && (
-        <ToggleRow
-          className={css.toggle}
-          title="Track as a habit"
-          hint="Keep a streak, and show it in the habits panel"
-          checked={habit}
-          onChange={setHabit}
-        />
-      )}
-
-      {!one && !(repeat && habit) && (
-        <>
-          <div className="label">Steps</div>
-          <StepsEditor steps={steps} onChange={setSteps} />
-          {steps.length > 0 && <p className={css.hint}>Checking off the last step completes the task.</p>}
-        </>
-      )}
-
-      {!one && (
-        <>
-          <div className="label">Notes</div>
-          <textarea
-            className={css.notes}
-            rows={2}
-            maxLength={2000}
-            placeholder="Optional"
-            value={notes}
-            onChange={(e) => setNotes(e.target.value)}
-          />
-        </>
-      )}
-
       <div className="sheet-actions">
         {task && (
           <button className={'btn btn--ghost ' + css.delete} onClick={remove}>

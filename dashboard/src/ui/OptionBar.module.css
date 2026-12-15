@@ -1,0 +1,48 @@
+/* A form's options as pills, and the panel one of them opens (src/ui/OptionBar.tsx) */
+.bar { margin-top: 16px; }
+.pills { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* Unset: an outline and its name in grey. Set: filled, with its value in ink. Open: a darker ring. */
+.pill {
+  min-height: 48px; max-width: 100%; padding: 0 16px 0 12px;
+  display: inline-flex; align-items: center; gap: 8px;
+  border-radius: 999px; background: transparent; box-shadow: var(--ring);
+  font-size: var(--fs-md); color: var(--label-2); white-space: nowrap;
+  transition: background-color var(--dur), color var(--dur), box-shadow var(--dur);
+
+  :global(.phone) & { min-height: 40px; padding: 0 14px 0 10px; gap: 6px; font-size: var(--fs-sm); }
+}
+.pill :global(.i) { flex: none; color: var(--label-3); }
+.pill[data-set] { background: var(--fill-2); box-shadow: none; color: var(--ink); font-weight: 500; }
+.pill[data-set] :global(.i) { color: var(--action); }
+.pill[data-open] { box-shadow: var(--ring-on); }
+.value { min-width: 0; max-width: 24ch; overflow: hidden; text-overflow: ellipsis; }
+.tick { margin-left: -2px; }
+.hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* The panel folds open by its height */
+.fold {
+  display: grid; grid-template-rows: 0fr;
+  transition: grid-template-rows var(--dur-glide) var(--ease-glide);
+}
+.fold[data-open] { grid-template-rows: 1fr; }
+.clip { min-height: 0; overflow: hidden; }
+.fold:not([data-open]) .panel { opacity: 0; }
+.panel {
+  margin-top: 12px; padding: 4px 16px 16px; border-radius: var(--r); box-shadow: var(--ring);
+  transition: opacity var(--dur);
+  animation: panel-in var(--dur) var(--ease-glide);
+
+  :global(.phone) & { padding: 2px 12px 12px; }
+}
+@keyframes panel-in {
+  from { opacity: 0; }
+}
+.head { display: flex; align-items: center; justify-content: space-between; min-height: 44px; }
+.title { display: inline-flex; align-items: center; gap: 8px; font-size: var(--fs-sm); font-weight: 600; color: var(--label-2); }
+.title :global(.i) { color: var(--action); }
+.close { width: 44px; height: 44px; margin-right: -12px; display: grid; place-items: center; border-radius: 50%; color: var(--label-3); }
+
+/* The controls' own small headings, tighter than the form's */
+.bar .panel :global(.label) { margin: 14px 0 8px; }
+.bar .head + :global(.label) { margin-top: 2px; }

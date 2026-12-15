@@ -1,5 +1,6 @@
-// Add or edit a Google Calendar event: what, an optional emoji (kept beside the title, not in it), which calendar, who it's for,
-// the day, all day or the times, and where. New events go on the default calendar (Calendar settings).
+// Add or edit a Google Calendar event: what, an optional emoji (kept beside the title, not in it), then its
+// options as pills (ui/OptionBar), each opening its controls: which calendar, who it's for, the day (and
+// how it repeats), all day or the times, a reminder, where, and a list. New events go on the default calendar (Calendar settings).
 // Who it's for starts as whose the calendar says (names in the title, on one that goes by names) and
 // can be changed; a change is kept on the event. The title is saved exactly as typed.
 // An event can repeat, as tasks do (the same "How often", less what Google can't repeat), with an
@@ -12,7 +13,7 @@ import { fromRRule, type RepeatEnd } from '../../lib/rrule';
 import { RepeatPicker } from '../tasks/RepeatPicker';
 import { RepeatEnds } from '../tasks/RepeatEnds';
 import { editRepeat, moveRepeatDay, repeatDraft } from '../tasks/repeatControls';
-import { eventRepeat, type SeriesRepeat } from '../tasks/repeatRules';
+import { eventRepeat, repeatSummary, type SeriesRepeat } from '../tasks/repeatRules';
 import { Stepper } from '../../ui/Stepper';
 import { Chip, DateChip } from '../../ui/Chip';
 import { useEffect, useState } from 'react';
@@ -42,6 +43,7 @@ import { EmojiTitle } from '../../ui/EmojiTitle';
 import { Avatar } from '../../ui/people';
 import { Icon } from '../../ui/Icon';
 import { PersonPicker } from '../../ui/PersonPicker';
+import { OptionBar } from '../../ui/OptionBar';
 import { openCalendarSettings } from './CalendarSettings';
 import css from './AddEventSheet.module.css';
 
@@ -381,6 +383,17 @@ function EventForm({ event, title: startTitle = '', onAdded, day: startDay }: { 
 
   const dayChoices = [0, 1, 2, 3, 4].map((i) => addDays(today, i));
   const picked = !dayChoices.some((d) => sameDay(d, day));
+  /** "Today", "Tomorrow", "Fri, Dec 19" */
+  const dayLabel = (d: Date) => {
+    const diff = Math.round((+dayStart(d) - +today) / 864e5);
+    return diff === 0 || diff === 1 ? fmt.rel(d, today) : `${fmt.dayShort(d)}, ${fmt.monthShort(d)} ${d.getDate()}`;
+  };
+  /** How it repeats, in words (not for one occurrence of a series, whose repeat isn't changed here) */
+  const repeatText = canRepeat ? repeatSummary(rep.choice, dayOf(day)) : record?.recurring ? 'Repeats' : null;
+  const whoPeople = calPeople.filter((p) => who.includes(p.id));
+  const whoNames = whoPeople.map((p) => p.name).join(', ');
+  const whoOne = whoPeople.length === 1 ? whoPeople[0] : undefined;
+  const listOf = data.lists.find((l) => l.id === list);
   return (
     <div className={'sheet-pad ' + css.add}>
       <div className="label">{event ? 'Edit event' : 'New event'}</div>
@@ -411,163 +424,233 @@ function EventForm({ event, title: startTitle = '', onAdded, day: startDay }: { 
         <p className={css.note}>This is one occurrence of a repeating event; changes apply to this one only.</p>
       ) : null}
 
-      <div className="label">Calendar</div>
-      <div className="chips">
-        {choices.map((c) => (
-          <Chip key={c.id} on={calendar === c.id} className={css.calChip} onClick={() => setCalendar(c.id)}>
-            <CalendarMark c={c} />
-            {c.name}
-          </Chip>
-        ))}
-      </div>
-
-      {cal && cal.person !== 'none' && (
-        <>
-          <div className="label">
-            Who
-            {!chosen && !same(auto, whoFor({ title: '' }, cal, calPeople)) && (
-              <span className={css.hint}> · from the name in the title</span>
-            )}
-          </div>
-          <PersonPicker
-            people={calPeople}
-            everyone={data.family}
-            avatarSize={44}
-            selected={who.length === allIds.length ? ['family'] : who}
-            onPick={pickWho}
-          />
-        </>
-      )}
-
-      <div className="label">Day</div>
-      <div className="chips">
-        {dayChoices.map((d, i) => (
-          <Chip key={dayOf(d)} on={sameDay(d, day)} onClick={() => pickDay(d)}>
-            {i < 2 ? fmt.rel(d, today) : fmt.dayShort(d) + ' ' + d.getDate()}
-          </Chip>
-        ))}
-        <DateChip on={picked} value={dayOf(day)} onChange={(v) => v && pickDay(new Date(v + 'T00:00:00'))}>
-          {picked ? fmt.dayShort(day) + ', ' + fmt.monthShort(day) + ' ' + day.getDate() : 'Pick a day'}
-        </DateChip>
-      </div>
-
-      <div className="label">Time</div>
-      <div className="chips">
-        <Chip on={allDay} onClick={() => pickAllDay(true)}>
-          All day
-        </Chip>
-        <Chip on={!allDay} onClick={() => pickAllDay(false)}>
-          At a time
-        </Chip>
-      </div>
-      {allDay ? (
-        <div className="sheet-panel">
-          <Stepper value={days} onChange={setDays} max={60} label="days" unit={(n) => (n === 1 ? 'day' : 'days')} />
-        </div>
-      ) : (
-        <div className="sheet-panel">
-          <div className="chips">
-            {TIMES.map(([t, label]) => (
-              <Chip key={t} on={start === t} onClick={() => pickStart(t)}>
-                {label}
-              </Chip>
-            ))}
-          </div>
-          <div className="chips">
-            {LENGTHS.map(([m, label]) => (
-              <Chip
-                key={m}
-                on={length === m}
-                className="chip--ghost"
-                onClick={() => setEnd(fromMinutes(minutesOf(start) + m))}
-              >
-                {label}
-              </Chip>
-            ))}
-          </div>
-          <div className={css.times}>
-            <label>
-              <span>Starts</span>
-              <input type="time" value={start} required onChange={(e) => e.target.value && pickStart(e.target.value)} />
-            </label>
-            <label>
-              <span>Ends</span>
-              <input type="time" value={end} required onChange={(e) => e.target.value && setEnd(e.target.value)} />
-            </label>
-            <small>
-              {timeLabel(start)} – {timeLabel(end)}
-              {minutesOf(end) <= minutesOf(start) ? ' (next day)' : ''}
-            </small>
-          </div>
-        </div>
-      )}
-
-      {scope === 'all' && series.kind === 'loading' && <p className={css.note}>Reading how it repeats…</p>}
-      {scope === 'all' && series.kind === 'unavailable' && (
-        <p className={css.note}>It repeats in a way only Google Calendar can change.</p>
-      )}
-      {canRepeat && (
-        <>
-          <RepeatPicker choice={rep.choice} onEdit={(edit) => setRep((draft) => editRepeat(draft, edit))} forEvents />
-          {stopping && (
-            <p className={css.note}>
-              It stops repeating after this one ({fmt.monthShort(day)} {day.getDate()}).
-            </p>
-          )}
-          {rep.choice.kind !== 'once' && (
-            <RepeatEnds
-              ends={ends}
-              onEnds={setEnds}
-              count={count}
-              onCount={setCount}
-              until={until}
-              onUntil={setUntil}
-              min={dayOf(day)}
-            />
-          )}
-        </>
-      )}
-
-      <div className="label">Remind on phones</div>
-      <div className="chips">
-        {remindChoices.map(([m, label]) => (
-          <Chip key={String(m)} on={remind === m} onClick={() => setRemind(m)}>
-            {label}
-          </Chip>
-        ))}
-      </div>
-      {remind !== null && <p className={css.note}>{remindTo}</p>}
-
-      <div className="label">Where</div>
-      <input
-        className={css.field}
-        placeholder="Add a place (optional)"
-        value={loc}
-        onChange={(e) => setLoc(e.target.value)}
+      <OptionBar
+        options={[
+          {
+            id: 'calendar',
+            icon: 'calendar',
+            label: 'Calendar',
+            value: cal?.name,
+            lead: cal ? <i className={css.dot} style={{ background: cal.color }} /> : undefined,
+            panel: (
+              <div className="chips">
+                {choices.map((c) => (
+                  <Chip key={c.id} on={calendar === c.id} className={css.calChip} onClick={() => setCalendar(c.id)}>
+                    <CalendarMark c={c} />
+                    {c.name}
+                  </Chip>
+                ))}
+              </div>
+            ),
+          },
+          cal &&
+            cal.person !== 'none' && {
+              id: 'who',
+              icon: 'person',
+              label: 'Who',
+              value: who.length === allIds.length ? 'Everyone' : whoNames || null,
+              lead: whoOne ? <Avatar p={whoOne} size={26} /> : undefined,
+              panel: (
+                <>
+                  {!chosen && !same(auto, whoFor({ title: '' }, cal, calPeople)) && (
+                    <p className={css.hint}>From the name in the title</p>
+                  )}
+                  <PersonPicker
+                    people={calPeople}
+                    everyone={data.family}
+                    avatarSize={44}
+                    selected={who.length === allIds.length ? ['family'] : who}
+                    onPick={pickWho}
+                  />
+                </>
+              ),
+            },
+          {
+            id: 'date',
+            icon: repeatText ? 'refresh' : 'calendar',
+            label: 'Date',
+            value: dayLabel(day) + (repeatText ? ' · ' + repeatText : ''),
+            panel: (
+              <>
+                <div className="chips">
+                  {dayChoices.map((d) => (
+                    <Chip key={dayOf(d)} on={sameDay(d, day)} onClick={() => pickDay(d)}>
+                      {dayLabel(d)}
+                    </Chip>
+                  ))}
+                  <DateChip on={picked} value={dayOf(day)} onChange={(v) => v && pickDay(new Date(v + 'T00:00:00'))}>
+                    {picked ? dayLabel(day) : 'Pick a day'}
+                  </DateChip>
+                </div>
+                {scope === 'all' && series.kind === 'loading' && <p className={css.note}>Reading how it repeats…</p>}
+                {scope === 'all' && series.kind === 'unavailable' && (
+                  <p className={css.note}>It repeats in a way only Google Calendar can change.</p>
+                )}
+                {canRepeat && (
+                  <>
+                    <RepeatPicker
+                      choice={rep.choice}
+                      onEdit={(edit) => setRep((draft) => editRepeat(draft, edit))}
+                      forEvents
+                    />
+                    {stopping && (
+                      <p className={css.note}>
+                        It stops repeating after this one ({fmt.monthShort(day)} {day.getDate()}).
+                      </p>
+                    )}
+                    {rep.choice.kind !== 'once' && (
+                      <RepeatEnds
+                        ends={ends}
+                        onEnds={setEnds}
+                        count={count}
+                        onCount={setCount}
+                        until={until}
+                        onUntil={setUntil}
+                        min={dayOf(day)}
+                      />
+                    )}
+                  </>
+                )}
+              </>
+            ),
+          },
+          {
+            id: 'time',
+            icon: 'clock',
+            label: 'Time',
+            value: allDay
+              ? days > 1
+                ? `All day · ${days} days`
+                : 'All day'
+              : `${timeLabel(start)} – ${timeLabel(end)}${minutesOf(end) <= minutesOf(start) ? ' (next day)' : ''}`,
+            panel: (
+              <>
+                <div className="chips">
+                  <Chip on={allDay} onClick={() => pickAllDay(true)}>
+                    All day
+                  </Chip>
+                  <Chip on={!allDay} onClick={() => pickAllDay(false)}>
+                    At a time
+                  </Chip>
+                </div>
+                {allDay ? (
+                  <div className="sheet-panel">
+                    <Stepper
+                      value={days}
+                      onChange={setDays}
+                      max={60}
+                      label="days"
+                      unit={(n) => (n === 1 ? 'day' : 'days')}
+                    />
+                  </div>
+                ) : (
+                  <div className="sheet-panel">
+                    <div className="chips">
+                      {TIMES.map(([t, label]) => (
+                        <Chip key={t} on={start === t} onClick={() => pickStart(t)}>
+                          {label}
+                        </Chip>
+                      ))}
+                    </div>
+                    <div className="chips">
+                      {LENGTHS.map(([m, label]) => (
+                        <Chip
+                          key={m}
+                          on={length === m}
+                          className="chip--ghost"
+                          onClick={() => setEnd(fromMinutes(minutesOf(start) + m))}
+                        >
+                          {label}
+                        </Chip>
+                      ))}
+                    </div>
+                    <div className={css.times}>
+                      <label>
+                        <span>Starts</span>
+                        <input
+                          type="time"
+                          value={start}
+                          required
+                          onChange={(e) => e.target.value && pickStart(e.target.value)}
+                        />
+                      </label>
+                      <label>
+                        <span>Ends</span>
+                        <input
+                          type="time"
+                          value={end}
+                          required
+                          onChange={(e) => e.target.value && setEnd(e.target.value)}
+                        />
+                      </label>
+                    </div>
+                  </div>
+                )}
+              </>
+            ),
+          },
+          {
+            id: 'remind',
+            icon: 'bell',
+            label: 'Remind',
+            value: remind !== null ? remindLabel(remind, allDay) : null,
+            panel: (
+              <>
+                <div className="chips">
+                  {remindChoices.map(([m, label]) => (
+                    <Chip key={String(m)} on={remind === m} onClick={() => setRemind(m)}>
+                      {label}
+                    </Chip>
+                  ))}
+                </div>
+                {remind !== null && <p className={css.note}>{remindTo}</p>}
+              </>
+            ),
+          },
+          {
+            id: 'place',
+            icon: 'place',
+            label: 'Place',
+            value: loc.trim() || null,
+            panel: (
+              <input
+                className={css.field}
+                placeholder="Where is it?"
+                value={loc}
+                onChange={(e) => setLoc(e.target.value)}
+              />
+            ),
+          },
+          {
+            id: 'list',
+            icon: 'list',
+            label: 'List',
+            value: list === 'new' ? 'New list' : listOf ? `${listOf.emoji} ${listOf.title || 'Untitled list'}` : null,
+            panel: (
+              <>
+                <div className="chips">
+                  <Chip on={!list} onClick={() => setList(null)}>
+                    None
+                  </Chip>
+                  {data.lists.map((l) => (
+                    <Chip key={l.id} on={list === l.id} onClick={() => setList(l.id)}>
+                      {l.emoji} {l.title || 'Untitled list'}
+                    </Chip>
+                  ))}
+                  {/* A list of its own, made when it's saved */}
+                  <Chip on={list === 'new'} onClick={() => setList('new')}>
+                    <Icon name="plus" size={18} /> New list
+                  </Chip>
+                </div>
+                {list === 'new' && (
+                  <p className={css.note}>A list called “{title.trim() || 'New event'}”, on the Lists screen.</p>
+                )}
+                {list && list !== 'new' && !listOf && <p className={css.note}>Its list was deleted.</p>}
+              </>
+            ),
+          },
+        ]}
       />
-
-      <div className="label">List</div>
-      <div className="chips">
-        <Chip on={!list} onClick={() => setList(null)}>
-          None
-        </Chip>
-        {data.lists.map((l) => (
-          <Chip key={l.id} on={list === l.id} onClick={() => setList(l.id)}>
-            {l.emoji} {l.title || 'Untitled list'}
-          </Chip>
-        ))}
-        {/* A list of its own, made when it's saved */}
-        <Chip on={list === 'new'} onClick={() => setList('new')}>
-          <Icon name="plus" size={18} /> New list
-        </Chip>
-      </div>
-      {list === 'new' && (
-        <p className={css.note}>A list called “{title.trim() || 'New event'}”, on the Lists screen.</p>
-      )}
-      {list && list !== 'new' && !data.lists.some((l) => l.id === list) && (
-        <p className={css.note}>Its list was deleted.</p>
-      )}
-
       <div className="sheet-actions">
         {event && (
           <button

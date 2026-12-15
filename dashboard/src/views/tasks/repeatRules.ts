@@ -1,5 +1,5 @@
 // Translate the picker's choice into the rule each editor saves.
-import { dayDiff, nextOccurrence, nthOccurrence, weekdayOf, type Repeat } from '../../lib/repeat';
+import { dayDiff, describeRepeat, nextOccurrence, nthOccurrence, weekdayOf, type Repeat } from '../../lib/repeat';
 import { toRRule, type fromRRule, type RepeatEnd } from '../../lib/rrule';
 import { WORKDAYS, type RepeatChoice } from './repeatControls';
 
@@ -32,6 +32,12 @@ export function canEndAfterCount(choice: RepeatChoice): boolean {
 export function laterDay(day: string, min: string): string {
   if (day < min) return min;
   return day;
+}
+
+/** How a repeat being chosen reads ("Every week on Tuesday"), or null for Once */
+export function repeatSummary(choice: RepeatChoice, day: string): string | null {
+  const r = toRepeat(choice, day, day);
+  return r ? describeRepeat(r) : null;
 }
 
 export function taskRepeat(

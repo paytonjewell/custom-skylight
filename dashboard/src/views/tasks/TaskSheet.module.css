@@ -4,8 +4,8 @@
 
 .summary { margin-top: 10px; font-size: var(--fs-md); color: var(--label-2); }
 
-/* A setting (ToggleRow) as a card of its own */
-.toggle { margin-top: 24px; padding: 14px 16px; border-radius: var(--r); background: var(--fill-2); }
+/* The reminder's switch, at the top of its panel */
+.panelToggle { padding: 4px 0; }
 
 .delete { margin-right: auto; color: var(--alert); }
 

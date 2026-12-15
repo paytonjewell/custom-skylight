@@ -20,4 +20,6 @@
   font: inherit; font-size: var(--fs-md); color: var(--ink); resize: vertical;
 }
 .delete { margin-right: auto; color: var(--alert); }
-.hint { text-transform: none; letter-spacing: 0; font-weight: 400; color: var(--label-3); }
+.hint { margin: 0 0 10px; font-size: var(--fs-sm); color: var(--label-3); }
+/* The calendar's colour, leading its pill */
+.dot { width: 14px; height: 14px; margin: 0 2px; border-radius: 50%; flex: none; }
