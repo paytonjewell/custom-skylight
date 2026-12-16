@@ -68,9 +68,30 @@
             </intent-filter>
         </activity>
 
+        <!-- The focus lock: blocks chosen apps while must-do tasks are left -->
+        <service
+            android:name=".GateService"
+            android:exported="false"
+            android:label="@string/focus_lock_label"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/gate_service" />
+        </service>
         <!-- "Done" on a reminder -->
         <receiver android:name=".ReminderDoneReceiver" android:exported="false" />
     </application>
+
+    <!-- So the focus lock can list the phone's apps to choose from -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+    </queries>
 
     <!-- Permissions -->
 

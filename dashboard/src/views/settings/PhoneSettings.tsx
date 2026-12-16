@@ -10,12 +10,14 @@ import { useData } from '../../data/store';
 import { Icon } from '../../ui/Icon';
 import { PersonPicker } from '../../ui/PersonPicker';
 import css from './PhoneSettings.module.css';
+import { FocusLock } from './FocusLock';
 
 export function PhoneSettings() {
   const data = useData('family', 'people');
   return (
     <>
       <PhoneReminders data={data} />
+      {IS_APP && <FocusLock data={data} />}
       {IS_APP && <AppVersion />}
     </>
   );

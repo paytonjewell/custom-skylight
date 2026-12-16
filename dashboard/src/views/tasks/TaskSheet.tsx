@@ -107,6 +107,7 @@ function TaskSheet({
   const [onCalendar, setOnCalendar] = useState(task?.onCalendar ?? defaults?.onCalendar ?? false);
   const [remind, setRemind] = useState<string | null>(task?.remind ?? null);
   const [notify, setNotify] = useState<string[]>(task?.notify ?? []);
+  const [must, setMust] = useState(task?.must ?? defaults?.must ?? false);
   // Just this occurrence: starting from how it is this time
   const [oneState] = useState(() => (task && occ ? withChange(task, oneChange) : null));
   const [oneWho, setOneWho] = useState(oneState?.who ?? 'any');
@@ -187,6 +188,7 @@ function TaskSheet({
       room: room && data.rooms.some((r) => r.id === room) ? room : null,
       // Habit rows don't show steps
       steps: repeat && habit ? (task?.steps ?? []) : steps,
+      must,
     };
     closeSheet();
     if (task) {
@@ -482,6 +484,13 @@ function TaskSheet({
             ),
           },
           // On or off in place: the pill's tick shows it's on
+          !one && {
+            id: 'must',
+            icon: 'bolt',
+            label: 'Must do',
+            on: must,
+            onToggle: () => setMust(!must),
+          },
           !one && {
             id: 'calendar',
             icon: 'tack',

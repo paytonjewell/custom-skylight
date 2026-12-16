@@ -37,6 +37,7 @@ interface TaskRow {
   notes: string;
   room: string | null;
   steps: string;
+  must: number;
 }
 interface DoneRow {
   task_id: string;
@@ -63,6 +64,7 @@ const toTask = (r: TaskRow): Task => ({
   created: r.created_at,
   ...(r.notes ? { notes: r.notes } : {}),
   ...(r.room ? { room: r.room } : {}),
+  ...(r.must ? { must: true } : {}),
   ...(r.steps && r.steps !== '[]' ? { steps: JSON.parse(r.steps) as Step[] } : {}),
   ...(r.position != null ? { position: r.position } : {}),
 });
@@ -176,7 +178,7 @@ export function fields(v: unknown, partial: boolean): Partial<Task> | null {
     if (b[k] !== null && !(typeof b[k] === 'string' && TIME.test(b[k]))) return null;
     out[k] = b[k] as string | null;
   }
-  for (const k of ['habit', 'onCalendar'] as const) {
+  for (const k of ['habit', 'onCalendar', 'must'] as const) {
     if (!has(k)) continue;
     if (typeof b[k] !== 'boolean') return null;
     out[k] = b[k];
@@ -249,8 +251,8 @@ export async function addTask(req: Request, env: Env): Promise<Response> {
   try {
     await env.DB.batch([
       env.DB.prepare(
-        `INSERT INTO tasks (id, title, emoji, who, repeat, due, slot, time, habit, on_calendar, remind, notify, list_id, list_item_id, created_at, updated_at, position, notes, room, steps)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO tasks (id, title, emoji, who, repeat, due, slot, time, habit, on_calendar, remind, notify, list_id, list_item_id, created_at, updated_at, position, notes, room, steps, must)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       ).bind(
         b.id,
         f.title,
@@ -272,6 +274,7 @@ export async function addTask(req: Request, env: Env): Promise<Response> {
         f.notes ?? '',
         f.room ?? null,
         JSON.stringify(f.steps ?? []),
+        f.must ? 1 : 0,
       ),
       ...rows.map((r) => insertDone(env, b.id as string, r!)),
     ]);
@@ -300,6 +303,7 @@ const COLUMNS: Record<string, [string, (v: never) => unknown]> = {
   notes: ['notes', (v) => v],
   room: ['room', (v) => v],
   steps: ['steps', (v) => JSON.stringify(v ?? [])],
+  must: ['must', (v) => (v ? 1 : 0)],
 };
 
 /** PATCH /api/tasks/:id (any task fields) */
