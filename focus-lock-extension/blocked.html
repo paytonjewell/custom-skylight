@@ -1,10 +1,15 @@
 <!doctype html>
 <meta charset="utf-8">
 <title>Tasks first</title>
-<style>body{font:18px system-ui;max-width:28rem;margin:15vh auto;padding:0 1rem;color-scheme:light dark}</style>
-<h1>Tasks first</h1>
-<p>Still to do:</p>
-<ul id="list"></ul>
-<p><button id="again">I've done them, check again</button></p>
-<p><a id="dashboard">Open the dashboard</a></p>
+<link rel="stylesheet" href="style.css">
+<body class="page">
+<main>
+  <h1>Tasks first</h1>
+  <p class="label">Still to do</p>
+  <ul id="list"></ul>
+  <div class="chips">
+    <a class="btn btn--solid" id="dashboard">Open the dashboard</a>
+    <button class="ghost" id="again">I've done them, check again</button>
+  </div>
+</main>
 <script type="module" src="blocked.js"></script>

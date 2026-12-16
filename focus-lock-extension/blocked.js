@@ -11,6 +11,7 @@ async function refresh() {
   );
   if (!state.locked) {
     document.querySelector('h1').textContent = 'Unlocked. Nice work.';
+    document.querySelector('.label').hidden = true;
     button.hidden = true;
   }
 }

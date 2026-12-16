@@ -1,10 +1,22 @@
 <!doctype html>
 <meta charset="utf-8">
 <title>Focus lock</title>
-<style>body{font:14px system-ui;width:20rem;padding:.5rem;color-scheme:light dark}textarea,select{width:100%;box-sizing:border-box}</style>
-<p id="status">Checking…</p>
-<label>Whose tasks<select id="person"></select></label>
-<p><label>Blocked sites, one per line<textarea id="sites" rows="8"></textarea></label></p>
-<p><button id="save">Save</button> <button id="emergency">Emergency unlock</button></p>
-<p><a id="dashboard" target="_blank">Open the dashboard</a></p>
+<link rel="stylesheet" href="style.css">
+<main>
+  <h1>Focus lock</h1>
+  <p class="card" id="status">Checking…</p>
+  <section>
+    <p class="label">Whose tasks</p>
+    <div class="chips" id="people"></div>
+  </section>
+  <section>
+    <p class="label">Blocked sites</p>
+    <form id="add"><input id="site" placeholder="Search, or type a site and press Return" autocomplete="off"></form>
+  </section>
+  <ul class="sites" id="sites"></ul>
+  <div class="chips">
+    <button class="ghost" id="emergency">Emergency unlock</button>
+    <a class="btn ghost" id="dashboard" target="_blank">Dashboard</a>
+  </div>
+</main>
 <script type="module" src="options.js"></script>
