@@ -283,6 +283,15 @@ function RoomRow({
   );
 }
 
+/** The bolt before a Must do task's title, the same one as its switch in the editor */
+function MustMark() {
+  return (
+    <span className={css.must} role="img" aria-label="Must do" title="Must do">
+      <Icon name="bolt" size={15} />
+    </span>
+  );
+}
+
 /** A task's row: one with steps opens to them; any other checks off when tapped */
 function ItemRow({
   x,
@@ -338,7 +347,10 @@ function StepsRow({
           </span>
         </span>
         <span className={css.text}>
-          <b>{t.title}</b>
+          <b>
+            {t.must && <MustMark />}
+            {t.title}
+          </b>
           <small className={css.note}>
             {room ? `${room.emoji} ${room.name} · ` : ''}
             {left.length ? left.join(', ') : 'All done'}
@@ -422,7 +434,10 @@ function TaskRow({
         </span>
       )}
       <span className={css.text}>
-        <b>{t.title}</b>
+        <b>
+          {t.must && <MustMark />}
+          {t.title}
+        </b>
         {(room || sub || at) && (
           // Each in one piece; the time goes under when they don't fit side by side (Tasks.module.css .meta)
           <small className={css.meta}>
@@ -455,7 +470,10 @@ function HabitRow({ x, checking, streak, ...swipe }: { x: DueItem } & RowProps) 
       slideClass={css.habit + (t.emoji ? '' : ' ' + css.plain)}
     >
       {t.emoji && <span className={css.habitMark}>{done ? <Icon name="check" size={20} /> : t.emoji}</span>}
-      <span className={css.habitName}>{t.title}</span>
+      <span className={css.habitName}>
+        {t.must && <MustMark />}
+        {t.title}
+      </span>
       {streak > 1 && (
         <span className={css.streak} title={`${streak} in a row`}>
           <Icon name="flame" size={15} />

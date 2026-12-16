@@ -177,6 +177,9 @@
 .detail .task.plain { padding-left: 20px; }
 .isDone .habitName { color: var(--label-3); text-decoration: line-through; }
 
+/* A Must do task's bolt, before its title */
+.must { display: inline-flex; margin-right: 4px; vertical-align: -2px; color: var(--flame); }
+
 /* A habit's streak (🔥 5), before its count */
 .streak { flex: none; display: inline-flex; align-items: center; gap: 2px; font-size: var(--fs-sm); color: var(--label-2); }
 .streak :global(svg) { color: var(--flame); }

@@ -100,6 +100,7 @@ export function AllTasks({
                       </>
                     )}
                     {t.habit && <span className={css.tag}>Habit</span>}
+                    {t.must && <span className={css.tag}>Must do</span>}
                   </small>
                 </span>
                 <span className={css.when}>{whenText(next, today)}</span>
