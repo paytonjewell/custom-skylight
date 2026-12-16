@@ -26,8 +26,6 @@ public class LauncherActivity extends MainActivity {
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
-        // Before super: the bridge's plugins, MainActivity's included, must be set up first
-        registerPlugin(LauncherPlugin.class);
         super.onCreate(savedInstanceState);
 
         float dp = getResources().getDisplayMetrics().density;

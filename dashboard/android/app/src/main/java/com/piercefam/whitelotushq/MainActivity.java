@@ -15,6 +15,8 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(WidgetPlugin.class);
         registerPlugin(HapticsPlugin.class);
         registerPlugin(GatePlugin.class);
+        // Here rather than in LauncherActivity: the settings card opens "Home app" from the ordinary app
+        registerPlugin(LauncherPlugin.class);
         super.onCreate(savedInstanceState);
 
         // Back (the button or the edge swipe) goes back a step in the web app (src/app/back.ts): closes
