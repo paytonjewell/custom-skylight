@@ -14,6 +14,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(SharePlugin.class);
         registerPlugin(WidgetPlugin.class);
         registerPlugin(HapticsPlugin.class);
+        registerPlugin(GatePlugin.class);
         super.onCreate(savedInstanceState);
 
         // Back (the button or the edge swipe) goes back a step in the web app (src/app/back.ts): closes

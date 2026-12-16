@@ -131,6 +131,14 @@ export interface EventRecord {
 /** Part of the day a task belongs to (its group on the Tasks screen) */
 export type Slot = 'morning' | 'afternoon' | 'evening' | 'anytime';
 
+/** The focus lock (GET /api/gate): locked while a person has must-do tasks left today */
+export interface Gate {
+  locked: boolean;
+  day: string;
+  /** Titles of the must-do tasks still to do */
+  remaining: string[];
+}
+
 /**
  * A task: anything someone needs to do, once or on a repeat (dishes, "Get Appa's meds" monthly,
  * "Call the plumber"). Habits are tasks with `habit` on: they get streaks and sit in the habits panel.
@@ -163,6 +171,8 @@ export interface Task {
   notes?: string;
   /** The room it's a chore in (Room id); absent or null: not a chore */
   room?: string | null;
+  /** Has to be done the day it's due: the focus lock stays on until it is (worker/gate.ts) */
+  must?: boolean;
   /** Steps, in order: they share its schedule, and checking off the last one completes it */
   steps?: Step[];
   /** Its place in its group, when dragged into one (lower first); null/absent: the usual order */

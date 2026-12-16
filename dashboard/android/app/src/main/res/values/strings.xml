@@ -6,4 +6,6 @@
     <string name="custom_url_scheme">com.piercefam.whitelotushq</string>
     <string name="tasks_widget_label">Tasks</string>
     <string name="tasks_widget_description">One person’s tasks for today</string>
+    <string name="focus_lock_label">White Lotus focus lock</string>
+    <string name="focus_lock_description">Sends you to the home screen if you open a blocked app before your must-do tasks are done. It only sees which app is open.</string>
 </resources>
