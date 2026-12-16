@@ -70,7 +70,8 @@ public class LauncherActivity extends MainActivity {
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
-        if (intent.hasCategory(Intent.CATEGORY_HOME)) {
+        // Capacitor also calls this from inside super.onCreate, before there's an app list to close
+        if (drawer != null && intent.hasCategory(Intent.CATEGORY_HOME)) {
             drawer.close();
             run("window.launcherHome && window.launcherHome()");
         }
