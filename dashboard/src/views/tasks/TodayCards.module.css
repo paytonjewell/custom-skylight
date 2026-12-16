@@ -1,5 +1,15 @@
 .page { display: flex; flex-direction: column; min-height: 100%; }
-.list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+.list { display: flex; flex-direction: column; gap: 16px; margin-bottom: 12px; }
+/* A part of the day: its heading over its cards */
+.group { display: flex; flex-direction: column; gap: 6px; }
+.cards { position: relative; display: flex; flex-direction: column; gap: 8px; }
+.cards > div, .steps > button { -webkit-touch-callout: none; user-select: none; }
+.steps { position: relative; }
+/* Putting them in order: the gap the lifted one leaves, and the copy under the finger */
+.lifted { border-radius: var(--r-sm); box-shadow: var(--ring-2); background: transparent; }
+.lifted > * { visibility: hidden; }
+.ghost { position: absolute; z-index: 5; pointer-events: none; box-shadow: var(--shadow-drag); border-radius: var(--r-sm); }
+.ghost > * { width: 100%; height: 100%; }
 /* A glass card on the backdrop, not a row in a column */
 .page .card { width: 100%; min-height: 72px; background: var(--card); box-shadow: var(--raise); }
 .page .note { display: flex; align-items: center; gap: 4px; font-size: var(--fs-sm); color: var(--label-3); }
