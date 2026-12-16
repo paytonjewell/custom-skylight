@@ -1,0 +1,12 @@
+{
+  "manifest_version": 3,
+  "name": "White Lotus focus lock",
+  "version": "1.0",
+  "description": "Blocks distracting sites until your must-do tasks are done.",
+  "permissions": ["alarms", "declarativeNetRequest", "storage", "tabs"],
+  "host_permissions": ["<all_urls>"],
+  "background": { "service_worker": "background.js", "type": "module" },
+  "action": { "default_title": "Focus lock", "default_popup": "options.html" },
+  "options_page": "options.html",
+  "web_accessible_resources": [{ "resources": ["blocked.html"], "matches": ["<all_urls>"] }]
+}
