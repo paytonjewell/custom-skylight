@@ -119,5 +119,7 @@
     <uses-permission android:name="android.permission.VIBRATE" />
     <!-- The app installs its own updates (AppUpdatePlugin); after the first, without asking -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- "Uninstall" when holding an app on the home screen; Android still asks first -->
+    <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
     <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
 </manifest>

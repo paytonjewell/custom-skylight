@@ -49,6 +49,12 @@ public class LauncherActivity extends MainActivity {
     }
 
     @Override
+    public void onResume() {
+        super.onResume();
+        if (drawer != null) drawer.reload();
+    }
+
+    @Override
     public void onStop() {
         super.onStop();
         // Coming back from an app lands on the home screen, not the list it was opened from

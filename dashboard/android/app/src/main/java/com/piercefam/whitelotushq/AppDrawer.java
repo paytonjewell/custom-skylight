@@ -1,6 +1,7 @@
 package com.piercefam.whitelotushq;
 
 import android.app.Activity;
+import android.app.Dialog;
 import android.app.SearchManager;
 import android.content.ActivityNotFoundException;
 import android.content.Context;
@@ -9,10 +10,10 @@ import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.graphics.PorterDuff;
 import android.graphics.PorterDuffColorFilter;
+import android.graphics.Rect;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
-import android.net.Uri;
 import android.provider.Settings;
 import android.text.Editable;
 import android.text.TextWatcher;
@@ -56,7 +57,6 @@ final class AppDrawer {
     }
 
     private static final String[][] SETTINGS = {
-        { "Settings", Settings.ACTION_SETTINGS },
         { "Wi-Fi settings", Settings.ACTION_WIFI_SETTINGS },
         { "Bluetooth settings", Settings.ACTION_BLUETOOTH_SETTINGS },
         { "Display settings", Settings.ACTION_DISPLAY_SETTINGS },
@@ -78,6 +78,7 @@ final class AppDrawer {
     private final LinearLayout search;
     private final ImageView searchIcon;
     private HomeTheme theme;
+    private Dialog menu;
 
     private final BaseAdapter adapter = new BaseAdapter() {
         @Override
@@ -125,8 +126,21 @@ final class AppDrawer {
         // Clear of the status bar, the gesture area and the keyboard
         root.setOnApplyWindowInsetsListener((v, insets) -> {
             int top = insets.getSystemWindowInsetTop();
-            v.setPadding(px(16), top + px(14), px(16), insets.getSystemWindowInsetBottom() + px(8));
+            v.setPadding(px(16), top + px(14), px(16), v.getPaddingBottom());
             return insets;
+        });
+        // Room for the keyboard or navigation bar only where they really cover the list: the window
+        // may already have been resized for them, and padding for the keyboard again left a blank half
+        root.getViewTreeObserver().addOnGlobalLayoutListener(() -> {
+            if (!isOpen()) return;
+            Rect visible = new Rect();
+            root.getWindowVisibleDisplayFrame(visible);
+            int[] at = new int[2];
+            root.getLocationOnScreen(at);
+            int bottom = Math.max(0, at[1] + root.getHeight() - visible.bottom) + px(8);
+            if (bottom != root.getPaddingBottom()) {
+                root.setPadding(root.getPaddingLeft(), root.getPaddingTop(), root.getPaddingRight(), bottom);
+            }
         });
         root.setVisibility(View.GONE);
 
@@ -164,12 +178,12 @@ final class AppDrawer {
         list.setVerticalScrollBarEnabled(false);
         list.setAdapter(adapter);
         list.setOnItemClickListener((parent, view, i, id) -> launch(shown.get(i)));
-        // Hold an app for its info page (to uninstall it, or change what it may do)
+        // Hold an app for its shortcuts, App info and Uninstall (AppMenu)
         list.setOnItemLongClickListener((parent, view, i, id) -> {
-            String pkg = shown.get(i).pkg;
-            if (pkg == null) return false;
-            Uri uri = Uri.fromParts("package", pkg, null);
-            activity.startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, uri));
+            Item item = shown.get(i);
+            if (item.pkg == null) return false;
+            keyboard().hideSoftInputFromWindow(field.getWindowToken(), 0);
+            menu = AppMenu.show(activity, item.pkg, item.name, item.icon);
             return true;
         });
         root.addView(list, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
@@ -245,7 +259,16 @@ final class AppDrawer {
         return box;
     }
 
+    /** Back from somewhere else: an app may have been uninstalled */
+    void reload() {
+        if (!isOpen()) return;
+        load();
+        filter();
+    }
+
     void close() {
+        if (menu != null) menu.dismiss();
+        menu = null;
         if (!isOpen()) return;
         keyboard().hideSoftInputFromWindow(field.getWindowToken(), 0);
         root.setVisibility(View.GONE);
