@@ -228,13 +228,13 @@ final class AppDrawer {
             field.clearFocus();
         }
         // What's known now, straight away; then the server's answer, in case a task was just ticked off
-        hidden = hiddenNow();
+        hidden = Gate.hidden(activity);
         load();
         filter();
         io.execute(() -> {
             Gate.refresh(activity);
             activity.runOnUiThread(() -> {
-                hidden = hiddenNow();
+                hidden = Gate.hidden(activity);
                 filter();
             });
         });
@@ -272,14 +272,6 @@ final class AppDrawer {
         if (!isOpen()) return;
         keyboard().hideSoftInputFromWindow(field.getWindowToken(), 0);
         root.setVisibility(View.GONE);
-    }
-
-    private Set<String> hiddenNow() {
-        boolean locked =
-            !Gate.person(activity).isEmpty() &&
-            Gate.prefs(activity).getBoolean("locked", false) &&
-            !Gate.emergencyOpen(activity);
-        return locked ? Gate.blocked(activity) : new HashSet<>();
     }
 
     private void load() {

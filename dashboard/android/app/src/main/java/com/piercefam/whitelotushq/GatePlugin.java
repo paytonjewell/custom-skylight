@@ -74,7 +74,7 @@ public class GatePlugin extends Plugin {
     }
 
     /** An app's icon as a small picture the web page can show */
-    private static String icon(Drawable drawable) {
+    static String icon(Drawable drawable) {
         Bitmap bitmap = Bitmap.createBitmap(ICON_PX, ICON_PX, Bitmap.Config.ARGB_8888);
         drawable.setBounds(0, 0, ICON_PX, ICON_PX);
         drawable.draw(new Canvas(bitmap));

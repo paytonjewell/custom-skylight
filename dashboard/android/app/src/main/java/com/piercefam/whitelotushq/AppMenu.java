@@ -85,6 +85,19 @@ final class AppMenu {
             row(String.valueOf(label), picked, false, () -> launcher.startShortcut(s, null, null));
         }
 
+        List<String> dock = Dock.apps(activity);
+        boolean pinned = dock.contains(pkg);
+        row(pinned ? "Remove from home screen" : "Add to home screen", activity.getDrawable(R.drawable.ic_home_pin), true, () -> {
+            if (pinned) dock.remove(pkg);
+            else if (dock.size() < Dock.MOST) dock.add(pkg);
+            else {
+                Toast.makeText(activity, "The home screen holds " + Dock.MOST + " apps. Remove one first.", Toast.LENGTH_LONG).show();
+                return;
+            }
+            Dock.save(activity, dock);
+            if (activity instanceof LauncherActivity) ((LauncherActivity) activity).dockChanged();
+        });
+
         Uri uri = Uri.fromParts("package", pkg, null);
         row("App info", activity.getDrawable(R.drawable.ic_home_settings), true, () ->
             activity.startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, uri))

@@ -7,12 +7,22 @@ import { flicked, trackDrag } from '../ui/drag';
 import { closeSheet, go, ui } from './ui';
 
 // Never resolve a promise with the plugin itself: it answers to `then` too (see src/data/push.ts)
+export interface HomeApp {
+  id: string;
+  name: string;
+  /** A data: URL */
+  icon: string;
+}
+
 const plugin = registerPlugin<{
   info(): Promise<{ launcher: boolean; person: string; pageBar?: boolean }>;
   openDrawer(o: { search: boolean }): Promise<void>;
   setPage(o: { view: string }): Promise<void>;
   openHomeSettings(): Promise<void>;
   setTheme(o: { theme: string }): Promise<void>;
+  apps(o: { refresh: boolean }): Promise<{ apps: HomeApp[] }>;
+  openApp(o: { id: string }): Promise<void>;
+  appMenu(o: { id: string }): Promise<void>;
 }>('Launcher');
 
 export const LAUNCHER_PAGES = ['news', 'tasks', 'upcoming'] as const;
@@ -23,8 +33,20 @@ const state = createStore<Launcher>({ on: false, person: null, bar: false });
 export const useLauncher = <U>(select: (s: Launcher) => U): U => useStore(state, select);
 export const isLauncher = () => state.get().on;
 
-export const openApps = (search: boolean) => void plugin.openDrawer({ search });
+const openApps = (search: boolean) => void plugin.openDrawer({ search });
 export const openHomeSettings = () => plugin.openHomeSettings();
+export const openApp = (id: string) => void plugin.openApp({ id }).catch(() => loadApps(false));
+export const openAppMenu = (id: string) => void plugin.appMenu({ id });
+
+const appStore = createStore<HomeApp[]>([]);
+export const useHomeApps = () => useStore(appStore, (a) => a);
+/** The home screen's apps (LauncherPlugin.apps). Rejects on an app build from before them. */
+export function loadApps(refresh: boolean): void {
+  void plugin
+    .apps({ refresh })
+    .then((r) => appStore.set(r.apps))
+    .catch(() => {});
+}
 
 export async function startLauncher(): Promise<void> {
   // Rejects on an app build from before the home screen
@@ -48,6 +70,10 @@ export async function startLauncher(): Promise<void> {
     void plugin.setPage({ view });
   });
   sendTheme();
+  // Android calls this when the apps may have changed (LauncherActivity.dockChanged)
+  (window as Window & { launcherApps?: () => void }).launcherApps = () => loadApps(true);
+  loadApps(false);
+  watchUpdates();
   watchSwipes();
 }
 
@@ -60,6 +86,31 @@ function sendTheme(): void {
   };
   send();
   new MutationObserver(send).observe(root, { attributeFilter: ['data-theme'] });
+}
+
+/**
+ * The home screen stays open for days and has no pull to refresh: coming back to it, reload if the
+ * dashboard has been deployed since (its script's name changes).
+ */
+function watchUpdates(): void {
+  const running = document.querySelector('script[type="module"][src*="/assets/"]')?.getAttribute('src');
+  if (!running) return;
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible' || ui.get().sheet) return;
+    void fetch('/', { cache: 'no-store' })
+      .then(async (r) => {
+        const page = await r.text();
+        // Not the sign-in page or an error: a dashboard page with a different script
+        if (r.ok && /src="\/assets\/index-/.test(page) && !page.includes(running)) location.reload();
+      })
+      .catch(() => {});
+  });
+}
+
+/** Whether something under the finger is scrolled down, so a downward drag scrolls it back */
+function canScrollBack(from: Element | null): boolean {
+  for (let n = from; n; n = n.parentElement) if (n.scrollTop > 0) return true;
+  return false;
 }
 
 /** Whether something under the finger can still scroll further up the page */
@@ -76,12 +127,14 @@ function canScrollOn(from: Element | null): boolean {
 
 /**
  * Sideways on the page: the next or previous screen, unless the finger is on something that swipes
- * itself (a task's row, the calendar's days). Upwards with nothing left to scroll: the app list.
+ * itself (a task's row, the calendar's days). Upwards with nothing left to scroll: the app list;
+ * downwards from the top: search.
  */
 function watchSwipes(): void {
   let track: ReturnType<typeof trackDrag> | null = null;
   let swipesItself = false;
   let scrolls = false;
+  let scrolled = false;
   document.addEventListener(
     'touchstart',
     (e) => {
@@ -90,6 +143,7 @@ function watchSwipes(): void {
       if (e.touches.length !== 1 || ui.get().sheet) return;
       swipesItself = !!el.closest('[data-swipes], .pager, input, textarea');
       scrolls = canScrollOn(el);
+      scrolled = canScrollBack(el);
       track = trackDrag(e.touches[0].clientX, e.touches[0].clientY, e.timeStamp);
     },
     { passive: true },
@@ -113,5 +167,6 @@ function watchSwipes(): void {
       const next = LAUNCHER_PAGES[i + (dx < 0 ? 1 : -1)];
       if (i >= 0 && next) go(next);
     } else if (axis === 'y' && dy < -90 && !scrolls) openApps(false);
+    else if (axis === 'y' && dy > 90 && !scrolled) openApps(true);
   });
 }

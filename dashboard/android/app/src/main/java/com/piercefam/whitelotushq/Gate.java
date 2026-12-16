@@ -32,6 +32,12 @@ final class Gate {
         return new HashSet<>(prefs(ctx).getStringSet("blocked", new HashSet<>()));
     }
 
+    /** The blocked apps to leave out of the home screen right now, as of the server's last answer */
+    static Set<String> hidden(Context ctx) {
+        boolean locked = !person(ctx).isEmpty() && prefs(ctx).getBoolean("locked", false) && !emergencyOpen(ctx);
+        return locked ? blocked(ctx) : new HashSet<>();
+    }
+
     static boolean emergencyOpen(Context ctx) {
         long from = prefs(ctx).getLong("emergencyFrom", 0);
         long now = System.currentTimeMillis();

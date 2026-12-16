@@ -284,7 +284,7 @@ function RoomRow({
 }
 
 /** The bolt before a Must do task's title, the same one as its switch in the editor */
-function MustMark() {
+export function MustMark() {
   return (
     <span className={css.must} role="img" aria-label="Must do" title="Must do">
       <Icon name="bolt" size={15} />

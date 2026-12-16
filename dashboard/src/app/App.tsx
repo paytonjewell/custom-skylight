@@ -73,9 +73,10 @@ export function App() {
   const views = useRef<HTMLElement>(null);
   const indicator = useRef<HTMLDivElement>(null);
   useFrameStage(stage, phone);
-  usePullToRefresh(phone, views, indicator);
   useNavigation(view);
   const launcher = useLauncher((s) => s.on);
+  // Not on the home screen: pulling down there is search (launcher.ts)
+  usePullToRefresh(phone && !launcher, views, indicator);
   const launcherBar = useLauncher((s) => s.bar);
 
   return (

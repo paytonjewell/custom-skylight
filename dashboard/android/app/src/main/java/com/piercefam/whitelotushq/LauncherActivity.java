@@ -1,6 +1,8 @@
 package com.piercefam.whitelotushq;
 
 import android.content.Intent;
+import android.content.pm.ApplicationInfo;
+import android.content.pm.PackageManager;
 import android.os.Bundle;
 import android.view.MotionEvent;
 import android.widget.FrameLayout;
@@ -52,6 +54,23 @@ public class LauncherActivity extends MainActivity {
     public void onResume() {
         super.onResume();
         if (drawer != null) drawer.reload();
+        // An app may have been unblocked or uninstalled since
+        dockChanged();
+    }
+
+    /** Tell the page to ask for the home screen's apps again */
+    void dockChanged() {
+        run("window.launcherApps && window.launcherApps()");
+    }
+
+    void appMenu(String pkg) {
+        PackageManager pm = getPackageManager();
+        try {
+            ApplicationInfo app = pm.getApplicationInfo(pkg, 0);
+            AppMenu.show(this, pkg, pm.getApplicationLabel(app).toString(), pm.getApplicationIcon(app));
+        } catch (PackageManager.NameNotFoundException e) {
+            dockChanged();
+        }
     }
 
     @Override
@@ -70,7 +89,7 @@ public class LauncherActivity extends MainActivity {
     }
 
     /**
-     * Swiping up opens the app list. The dashboard does that itself; this covers when it can't: still
+     * Swiping up or down opens the app list or search. The dashboard does that itself; this covers when it can't: still
      * loading, signed out, or showing the offline page.
      */
     @Override
@@ -79,9 +98,10 @@ public class LauncherActivity extends MainActivity {
             downX = e.getX();
             downY = e.getY();
         } else if (e.getActionMasked() == MotionEvent.ACTION_UP && drawer != null && !drawer.isOpen() && !pageWorks()) {
+            // Up for the app list, down for search, as on the dashboard
             float up = downY - e.getY();
             float enough = 80 * getResources().getDisplayMetrics().density;
-            if (up > enough && up > Math.abs(e.getX() - downX)) drawer.open(false);
+            if (Math.abs(up) > enough && Math.abs(up) > Math.abs(e.getX() - downX)) drawer.open(up < 0);
         }
         return super.dispatchTouchEvent(e);
     }

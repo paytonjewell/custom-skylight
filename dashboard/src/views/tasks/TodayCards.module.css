@@ -1,0 +1,21 @@
+.page { display: flex; flex-direction: column; min-height: 100%; }
+.list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+/* A glass card on the backdrop, not a row in a column */
+.page .card { width: 100%; min-height: 72px; background: var(--card); box-shadow: var(--raise); }
+.page .note { display: flex; align-items: center; gap: 4px; font-size: var(--fs-sm); color: var(--label-3); }
+/* No emoji: an empty circle to check */
+.ring { width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--c); }
+.empty { margin: 32px 0; text-align: center; color: var(--label-3); }
+.clear { margin: auto 0; padding: 32px 0; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.clear b { font-size: var(--fs-3xl); }
+.clear p { margin: 0; color: var(--label-3); }
+.clearMark { width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; background: var(--c-tint); }
+/* The apps, in a frosted bar just above the three pages' pill; cards scroll under it */
+.apps {
+  position: sticky; bottom: 0; z-index: 2; margin-top: auto; align-self: center;
+  display: flex; gap: 14px; padding: 10px 14px; border-radius: var(--r-lg);
+  background: var(--bar); backdrop-filter: var(--frost); box-shadow: var(--raise);
+}
+.app { width: 48px; height: 48px; -webkit-touch-callout: none; }
+.app img { display: block; width: 100%; height: 100%; pointer-events: none; }
+.app:active img { transform: scale(.92); }

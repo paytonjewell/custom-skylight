@@ -29,6 +29,7 @@ import { PageHeader } from '../../ui/headers';
 import { slide } from '../../ui/slide';
 import { useBackStep } from '../../app/back';
 import { openTaskSheet } from './TaskSheet';
+import { TodayCards } from './TodayCards';
 import { AllTasks } from './AllTasks';
 import { Habits } from './Habits';
 import { House } from './House';
@@ -42,6 +43,12 @@ import css from './Tasks.module.css';
 // Home (Today's rings) reads the columns' order from here
 
 export function Tasks() {
+  // The phone's home screen has its own, simpler list for whoever's must-dos lock it
+  const mine = useLauncher((s) => s.person);
+  return mine ? <TodayCards who={mine} /> : <TaskBoard />;
+}
+
+function TaskBoard() {
   const data = useData('family', 'lists', 'people', 'rooms', 'taskChanges', 'taskDone', 'tasks');
   const now = useNow();
   const status = useTaskStatus();
@@ -51,14 +58,11 @@ export function Tasks() {
   /** The person opened on their own (their column's heading was tapped), or null for the columns */
   /** One day's tasks, every task, the habits page, or the house (chores by room) */
   const [mode, setModeNow] = useState<'day' | 'all' | 'habits' | 'house'>('day');
-  const [picked, setFocusNow] = useState<string | null>(null);
-  // The home screen shows just the tasks of whoever's must-dos lock the phone
-  const mine = useLauncher((s) => s.person);
-  const focus = picked ?? mine;
+  const [focus, setFocusNow] = useState<string | null>(null);
   // All tasks, Habits, House and one person's page crossfade with the day's columns (ui/slide.ts)
   const setMode = (m: typeof mode) => slide(() => setModeNow(m));
   const setFocus = (who: string | null) => slide(() => setFocusNow(who));
-  useBackStep('tasks', mode !== 'day' || !!picked, () => (mode !== 'day' ? setMode('day') : setFocus(null)));
+  useBackStep('tasks', mode !== 'day' || !!focus, () => (mode !== 'day' ? setMode('day') : setFocus(null)));
   /** Days from today being shown */
   const [offset, setOffset] = useState(0);
   // Leaving the screen goes back to today, so a check-off never lands on a day stepped to earlier
@@ -121,7 +125,7 @@ export function Tasks() {
         kicker={kicker}
         barTitle={MODE_TITLES[mode] ?? dayName(offset, day)}
         onBack={
-          phone && (mode !== 'day' || picked) ? () => (mode !== 'day' ? setMode('day') : setFocus(null)) : undefined
+          phone && (mode !== 'day' || focus) ? () => (mode !== 'day' ? setMode('day') : setFocus(null)) : undefined
         }
         backLabel="Tasks"
         title={
@@ -137,7 +141,7 @@ export function Tasks() {
             </span>
           ) : (
             <span className={css.dayNav}>
-              {picked && !phone && (
+              {focus && !phone && (
                 // A labelled pill, so it isn't mistaken for the previous-day arrow beside it
                 <button className={'btn btn--ghost ' + css.back} onClick={() => setFocus(null)}>
                   <Icon name="left" size={22} />

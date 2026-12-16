@@ -8,7 +8,7 @@ import { TimerIndicator } from '../views/timers/Timers';
 import { NAV_VIEWS, SCREENS, type ViewName } from './screens';
 import { go, goFromHash, toast, ui } from './ui';
 import css from './App.module.css';
-import { LAUNCHER_PAGES } from './launcher';
+import { isLauncher, LAUNCHER_PAGES } from './launcher';
 
 /** Phone tab bar: these get their own tab, with search (the lotus) in the middle; the rest sit under
  *  "More" (in their usual order) */
@@ -219,6 +219,8 @@ function useDragTips(view: ViewName) {
     const tip = DRAG_TIPS[view];
     if (!tip || stored('tip.drag.' + view, '') === '1') return;
     const t = setTimeout(() => {
+      // The home screen's Tasks page has nothing to drag
+      if (view === 'tasks' && isLauncher()) return;
       store('tip.drag.' + view, '1');
       toast(
         <>
