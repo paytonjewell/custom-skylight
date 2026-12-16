@@ -37,6 +37,25 @@
 
         </activity>
 
+        <!-- The home screen, for whoever picks it as their Home app -->
+        <activity
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode|navigation|density"
+            android:name=".LauncherActivity"
+            android:label="@string/launcher_label"
+            android:theme="@style/AppTheme.NoActionBar"
+            android:launchMode="singleTask"
+            android:taskAffinity="com.piercefam.whitelotushq.home"
+            android:excludeFromRecents="true"
+            android:stateNotNeeded="true"
+            android:windowSoftInputMode="adjustResize"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.HOME" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
         <!-- Task reminders from the dashboard, through Firebase (worker/fcm.ts) -->
         <service
             android:name=".ReminderMessagingService"

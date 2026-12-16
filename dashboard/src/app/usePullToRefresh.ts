@@ -1,6 +1,7 @@
 import { useEffect, type RefObject } from 'react';
 import { trackDrag } from '../ui/drag';
 import { haptic } from './haptics';
+import { isLauncher, openApps } from './launcher';
 import css from './App.module.css';
 
 /**
@@ -76,6 +77,12 @@ export function usePullToRefresh(
     };
     const onEnd = () => {
       if (active && pull >= PULL) {
+        // On the home screen a pull searches apps instead
+        if (isLauncher()) {
+          reset();
+          openApps(true);
+          return;
+        }
         ind.classList.add(css.isLoading);
         location.reload();
         return;

@@ -328,3 +328,8 @@
   /* How far up the floating tab bar reaches (its height, its gap and the gesture area) */
   --tabbar-clear: calc(var(--tabbar-h) + var(--safe-bottom) + 10px);
 }
+/* As the home screen the bar below the page is Android's (LauncherActivity.java), not the tab bar */
+.phone.launcher {
+  --tabbar-h: 0px;
+  --safe-bottom: 0px;
+}

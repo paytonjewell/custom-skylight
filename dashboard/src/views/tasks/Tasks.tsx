@@ -21,6 +21,7 @@ import { useNow } from '../../lib/clock';
 import { openSheet, useUI } from '../../app/ui';
 import { Icon } from '../../ui/Icon';
 import { Fab } from '../../ui/Fab';
+import { useLauncher } from '../../app/launcher';
 import { useLayout } from '../../app/layout';
 import { Ring } from '../../ui/Ring';
 import { Avatar, toneStyle } from '../../ui/people';
@@ -50,11 +51,14 @@ export function Tasks() {
   /** The person opened on their own (their column's heading was tapped), or null for the columns */
   /** One day's tasks, every task, the habits page, or the house (chores by room) */
   const [mode, setModeNow] = useState<'day' | 'all' | 'habits' | 'house'>('day');
-  const [focus, setFocusNow] = useState<string | null>(null);
+  const [picked, setFocusNow] = useState<string | null>(null);
+  // The home screen shows just the tasks of whoever's must-dos lock the phone
+  const mine = useLauncher((s) => s.person);
+  const focus = picked ?? mine;
   // All tasks, Habits, House and one person's page crossfade with the day's columns (ui/slide.ts)
   const setMode = (m: typeof mode) => slide(() => setModeNow(m));
   const setFocus = (who: string | null) => slide(() => setFocusNow(who));
-  useBackStep('tasks', mode !== 'day' || !!focus, () => (mode !== 'day' ? setMode('day') : setFocus(null)));
+  useBackStep('tasks', mode !== 'day' || !!picked, () => (mode !== 'day' ? setMode('day') : setFocus(null)));
   /** Days from today being shown */
   const [offset, setOffset] = useState(0);
   // Leaving the screen goes back to today, so a check-off never lands on a day stepped to earlier
@@ -117,7 +121,7 @@ export function Tasks() {
         kicker={kicker}
         barTitle={MODE_TITLES[mode] ?? dayName(offset, day)}
         onBack={
-          phone && (mode !== 'day' || focus) ? () => (mode !== 'day' ? setMode('day') : setFocus(null)) : undefined
+          phone && (mode !== 'day' || picked) ? () => (mode !== 'day' ? setMode('day') : setFocus(null)) : undefined
         }
         backLabel="Tasks"
         title={
@@ -133,7 +137,7 @@ export function Tasks() {
             </span>
           ) : (
             <span className={css.dayNav}>
-              {focus && !phone && (
+              {picked && !phone && (
                 // A labelled pill, so it isn't mistaken for the previous-day arrow beside it
                 <button className={'btn btn--ghost ' + css.back} onClick={() => setFocus(null)}>
                   <Icon name="left" size={22} />

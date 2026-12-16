@@ -3,6 +3,7 @@
 // sheet, else leave the screen within a screen that's showing (registered with useBackStep, and
 // sliding back as its own Back button does), else return to Today. On Today there's nowhere to go.
 import { useEffect, useEffectEvent } from 'react';
+import { isLauncher } from './launcher';
 import type { ViewName } from './screens';
 import { closeSheet, go, ui } from './ui';
 
@@ -33,8 +34,10 @@ function goBack(): boolean {
     steps[i].back();
     return true;
   }
-  if (view !== 'home') {
-    go('home');
+  // As the home screen, Tasks is where Back ends
+  const start = isLauncher() ? 'tasks' : 'home';
+  if (view !== start) {
+    go(start);
     return true;
   }
   return false;

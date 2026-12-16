@@ -84,6 +84,8 @@ export function SwipeRow({
   return (
     <div
       {...rowProps}
+      // A sideways swipe here is the row's own, not a change of page (src/app/launcher.ts)
+      data-swipes=""
       className={css.row + (className ? ' ' + className : '')}
       // --open: the px uncovered, which the open side's actions share
       style={

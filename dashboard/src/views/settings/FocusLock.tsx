@@ -1,6 +1,7 @@
 // Settings' focus lock card, in the phone app only: whose must-do tasks lock this phone, and which
 // apps they lock (android/.../GatePlugin.java).
 import { useEffect, useState } from 'react';
+import { openHomeSettings } from '../../app/launcher';
 import { toast } from '../../app/ui';
 import { phonePeople, type PeopleData } from '../../data/select';
 import { fmt } from '../../lib/fmt';
@@ -46,6 +47,12 @@ export function FocusLock({ data }: { data: PeopleData }) {
           </button>
           <button className={status.allowed ? 'chip' : 'chip is-on'} onClick={() => void lock.openSettings()}>
             {status.allowed ? 'Android permission: on' : 'Turn on in Android settings'}
+          </button>
+          <button
+            className="chip"
+            onClick={() => void openHomeSettings().catch(() => toast('Update the phone app first'))}
+          >
+            Home screen app
           </button>
           <button
             className="chip"

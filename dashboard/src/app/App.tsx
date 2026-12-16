@@ -8,6 +8,7 @@ import { News } from '../views/News';
 import { Tasks } from '../views/tasks/Tasks';
 import { TimerAlarm, TimerIndicator } from '../views/timers/Timers';
 import { Diag, diagEnabled } from './Diag';
+import { useLauncher } from './launcher';
 import { IS_APP, useLayout } from './layout';
 import { LockMode } from './LockMode';
 import { Rail, TabBar, useNavigation } from './Navigation';
@@ -72,6 +73,7 @@ export function App() {
   useFrameStage(stage, phone);
   usePullToRefresh(phone, views, indicator);
   useNavigation(view);
+  const launcher = useLauncher((s) => s.on);
 
   return (
     <div className={css.stage} id="stage" data-mode={mode} data-sheet={sheet} ref={stage}>
@@ -85,7 +87,8 @@ export function App() {
         <>
           {/* Today has no navigation bar (src/ui/headers.tsx): a soft fade keeps the status bar clear */}
           {view === 'home' && <div className={css.topEdge} aria-hidden="true" />}
-          <TabBar view={view} inert={covered} />
+          {/* The home screen has a bar of its own (LauncherActivity.java) */}
+          {!launcher && <TabBar view={view} inert={covered} />}
           <TimerIndicator inert={covered} />
           <div className={css.ptr} ref={indicator} aria-hidden="true">
             <Icon name="refresh" size={22} />

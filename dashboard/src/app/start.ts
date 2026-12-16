@@ -16,6 +16,7 @@ import { startTaskSync } from '../data/taskSync';
 import { startWeatherSync } from '../data/weatherSync';
 import { checkGoogleReturn } from '../views/calendar/CalendarSettings';
 import { startBack } from './back';
+import { startLauncher } from './launcher';
 import { IS_APP, IS_KIOSK } from './layout';
 import { checkSharedRecipe, receiveSharedPhotos, startAppShare } from './share';
 import { startTimers } from './timers';
@@ -45,4 +46,6 @@ export function startApp(): void {
   else if (!IS_KIOSK) void receiveSharedPhotos();
   // The phone app's home screen widgets: refresh when tasks change here (src/app/widgets.ts)
   if (IS_APP) void startWidgetRefresh();
+  // The app as the home screen (src/app/launcher.ts)
+  if (IS_APP) void startLauncher();
 }
