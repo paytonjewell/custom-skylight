@@ -8,6 +8,7 @@ import { TimerIndicator } from '../views/timers/Timers';
 import { NAV_VIEWS, SCREENS, type ViewName } from './screens';
 import { go, goFromHash, toast, ui } from './ui';
 import css from './App.module.css';
+import { LAUNCHER_PAGES } from './launcher';
 
 /** Phone tab bar: these get their own tab, with search (the lotus) in the middle; the rest sit under
  *  "More" (in their usual order) */
@@ -154,6 +155,31 @@ export function TabBar({ view, inert }: { view: ViewName; inert?: boolean }) {
         </button>
       </nav>
     </>
+  );
+}
+
+/** As the phone's home screen (launcher.ts): a small frosted pill with just News, Tasks and Calendar */
+export function LauncherBar({ view, inert }: { view: ViewName; inert?: boolean }) {
+  const bar = useRef<HTMLElement>(null);
+  const thumb = useThumb(bar, view);
+  return (
+    <nav className={css.tabbar + ' ' + css.launcherBar} ref={bar} aria-label="Sections" inert={inert}>
+      <span className={css.thumb} ref={thumb} aria-hidden="true" />
+      {LAUNCHER_PAGES.map((v) => (
+        <button
+          key={v}
+          className={css.tab + (v === view ? ' ' + css.isActive : '')}
+          aria-current={v === view ? 'page' : undefined}
+          data-on={v === view || undefined}
+          aria-label={SCREENS[v].label}
+          onClick={() => go(v)}
+        >
+          <span className={css.tabInd}>
+            <Icon name={SCREENS[v].icon} size={26} filled={v === view} />
+          </span>
+        </button>
+      ))}
+    </nav>
   );
 }
 

@@ -7,7 +7,11 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
+import android.graphics.PorterDuff;
+import android.graphics.PorterDuffColorFilter;
+import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.provider.Settings;
 import android.text.Editable;
@@ -24,6 +28,7 @@ import android.widget.LinearLayout;
 import android.widget.ListView;
 import android.widget.TextView;
 import android.widget.Toast;
+import androidx.core.content.res.ResourcesCompat;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -69,6 +74,10 @@ final class AppDrawer {
     private final List<Item> shown = new ArrayList<>();
     private final float dp;
     private Set<String> hidden = new HashSet<>();
+    private final TextView title;
+    private final LinearLayout search;
+    private final ImageView searchIcon;
+    private HomeTheme theme;
 
     private final BaseAdapter adapter = new BaseAdapter() {
         @Override
@@ -91,9 +100,17 @@ final class AppDrawer {
             LinearLayout row = old != null ? (LinearLayout) old : row();
             Item item = shown.get(i);
             ImageView icon = (ImageView) row.getChildAt(0);
+            boolean isApp = item.pkg != null;
             icon.setImageDrawable(item.icon);
-            icon.setVisibility(item.icon == null ? View.INVISIBLE : View.VISIBLE);
-            ((TextView) row.getChildAt(1)).setText(item.name);
+            // Settings and the web search: a line icon on a round tile, as tasks have
+            icon.setBackground(isApp ? null : box(theme.fill, 0, 22));
+            icon.setColorFilter(isApp ? null : new PorterDuffColorFilter(theme.ink, PorterDuff.Mode.SRC_IN));
+            int inset = isApp ? 0 : px(11);
+            icon.setPadding(inset, inset, inset, inset);
+            TextView name = (TextView) row.getChildAt(1);
+            name.setText(item.name);
+            name.setTextColor(theme.ink);
+            row.setBackground(box(theme.card, theme.edge, 18));
             return row;
         }
     };
@@ -104,28 +121,47 @@ final class AppDrawer {
 
         root = new LinearLayout(activity);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(activity.getColor(R.color.hq_shell));
         root.setClickable(true);
         // Clear of the status bar, the gesture area and the keyboard
         root.setOnApplyWindowInsetsListener((v, insets) -> {
             int top = insets.getSystemWindowInsetTop();
-            v.setPadding(px(14), top + px(14), px(14), insets.getSystemWindowInsetBottom() + px(8));
+            v.setPadding(px(16), top + px(14), px(16), insets.getSystemWindowInsetBottom() + px(8));
             return insets;
         });
         root.setVisibility(View.GONE);
 
+        title = new TextView(activity);
+        title.setText("Apps");
+        title.setTextSize(34);
+        title.setTypeface(ResourcesCompat.getFont(activity, R.font.fraunces_semibold));
+        title.setPadding(0, 0, 0, px(12));
+        root.addView(title);
+
+        search = new LinearLayout(activity);
+        search.setGravity(Gravity.CENTER_VERTICAL);
+        search.setPadding(px(18), 0, px(10), 0);
+        searchIcon = new ImageView(activity);
+        searchIcon.setImageResource(R.drawable.ic_home_search);
+        search.addView(searchIcon, new LinearLayout.LayoutParams(px(20), px(20)));
+
         field = new EditText(activity);
+        field.setTypeface(ResourcesCompat.getFont(activity, R.font.inter_regular));
+        field.setTextSize(16);
         field.setHint("Search apps and settings");
         field.setSingleLine(true);
         field.setImeOptions(EditorInfo.IME_ACTION_GO);
-        field.setTextColor(activity.getColor(R.color.hq_ink));
-        field.setHintTextColor(activity.getColor(R.color.hq_mute));
-        field.setBackgroundResource(R.drawable.widget_card);
-        field.setPadding(px(18), px(12), px(18), px(12));
-        root.addView(field, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        field.setBackground(null);
+        field.setPadding(px(12), px(14), px(8), px(14));
+        search.addView(field, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        LinearLayout.LayoutParams searchSize = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        searchSize.bottomMargin = px(12);
+        root.addView(search, searchSize);
 
         ListView list = new ListView(activity);
-        list.setDivider(null);
+        list.setDivider(new ColorDrawable(0));
+        list.setDividerHeight(px(8));
+        list.setSelector(new ColorDrawable(0));
+        list.setVerticalScrollBarEnabled(false);
         list.setAdapter(adapter);
         list.setOnItemClickListener((parent, view, i, id) -> launch(shown.get(i)));
         // Hold an app for its info page (to uninstall it, or change what it may do)
@@ -166,6 +202,7 @@ final class AppDrawer {
     }
 
     void open(boolean search) {
+        paint();
         field.setText("");
         root.setVisibility(View.VISIBLE);
         root.bringToFront();
@@ -187,6 +224,25 @@ final class AppDrawer {
                 filter();
             });
         });
+    }
+
+    /** The theme the dashboard is in now */
+    private void paint() {
+        theme = HomeTheme.current(activity);
+        root.setBackground(theme.backdrop());
+        title.setTextColor(theme.ink);
+        search.setBackground(box(theme.card, theme.edge, 26));
+        searchIcon.setColorFilter(theme.mute);
+        field.setTextColor(theme.ink);
+        field.setHintTextColor(theme.mute);
+    }
+
+    private GradientDrawable box(int colour, int edge, int radius) {
+        GradientDrawable box = new GradientDrawable();
+        box.setColor(colour);
+        box.setCornerRadius(px(radius));
+        if (edge != 0) box.setStroke(px(1), edge);
+        return box;
     }
 
     void close() {
@@ -225,12 +281,14 @@ final class AppDrawer {
         }
         if (!q.isEmpty()) {
             for (String[] s : SETTINGS) {
-                if (s[0].toLowerCase().contains(q)) shown.add(new Item(s[0], null, new Intent(s[1]), null));
+                if (!s[0].toLowerCase().contains(q)) continue;
+                shown.add(new Item(s[0], activity.getDrawable(R.drawable.ic_home_settings), new Intent(s[1]), null));
             }
             // A web search could be a way into a blocked site, so it waits for the must-dos too
             if (hidden.isEmpty()) {
                 Intent web = new Intent(Intent.ACTION_WEB_SEARCH).putExtra(SearchManager.QUERY, query);
-                shown.add(new Item("Search the web for “" + query + "”", null, web, null));
+                Drawable globe = activity.getDrawable(R.drawable.ic_home_web);
+                shown.add(new Item("Search the web for “" + query + "”", globe, web, null));
             }
         }
         adapter.notifyDataSetChanged();
@@ -248,11 +306,11 @@ final class AppDrawer {
     private LinearLayout row() {
         LinearLayout row = new LinearLayout(activity);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(px(6), px(8), px(6), px(8));
+        row.setPadding(px(14), px(10), px(14), px(10));
         row.addView(new ImageView(activity), new LinearLayout.LayoutParams(px(44), px(44)));
         TextView name = new TextView(activity);
         name.setTextSize(17);
-        name.setTextColor(activity.getColor(R.color.hq_ink));
+        name.setTypeface(ResourcesCompat.getFont(activity, R.font.inter_medium));
         name.setPadding(px(14), 0, 0, 0);
         row.addView(name);
         return row;

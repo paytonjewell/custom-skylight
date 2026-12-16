@@ -139,6 +139,8 @@
   box-shadow: var(--raise);
   isolation: isolate;
 }
+/* The home screen's three pages: a narrower pill, in the middle */
+.tabbar.launcherBar { left: 0; right: 0; width: 220px; margin-inline: auto; }
 /* The raised pill behind the chosen tab, sliding from tab to tab (useThumb) */
 .thumb {
   position: absolute; top: 0; left: 0; z-index: -1; pointer-events: none;

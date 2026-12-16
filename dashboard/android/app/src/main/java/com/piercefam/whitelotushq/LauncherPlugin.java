@@ -18,6 +18,8 @@ public class LauncherPlugin extends Plugin {
         call.resolve(
             new JSObject()
                 .put("launcher", getActivity() instanceof LauncherActivity)
+                // This build has no bar of its own: the page draws it
+                .put("pageBar", true)
                 .put("person", Gate.person(getContext()))
         );
     }
@@ -33,10 +35,16 @@ public class LauncherPlugin extends Plugin {
 
     @PluginMethod
     public void setPage(PluginCall call) {
-        String view = call.getString("view", "");
         if (getActivity() instanceof LauncherActivity) {
-            getActivity().runOnUiThread(() -> ((LauncherActivity) getActivity()).setPage(view));
+            getActivity().runOnUiThread(() -> ((LauncherActivity) getActivity()).pageReady());
         }
+        call.resolve();
+    }
+
+    /** Which dashboard theme is on, for the app list to match */
+    @PluginMethod
+    public void setTheme(PluginCall call) {
+        HomeTheme.remember(getContext(), call.getString("theme", "pastel"));
         call.resolve();
     }
 

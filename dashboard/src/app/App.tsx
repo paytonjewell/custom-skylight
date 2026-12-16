@@ -11,7 +11,7 @@ import { Diag, diagEnabled } from './Diag';
 import { useLauncher } from './launcher';
 import { IS_APP, useLayout } from './layout';
 import { LockMode } from './LockMode';
-import { Rail, TabBar, useNavigation } from './Navigation';
+import { Rail, LauncherBar, TabBar, useNavigation } from './Navigation';
 import { Ambient, SheetHost, Sleep, Toasts } from './Overlays';
 import { VIEWS, type ViewName } from './screens';
 import { useApplyTheme } from './theme';
@@ -74,6 +74,7 @@ export function App() {
   usePullToRefresh(phone, views, indicator);
   useNavigation(view);
   const launcher = useLauncher((s) => s.on);
+  const launcherBar = useLauncher((s) => s.bar);
 
   return (
     <div className={css.stage} id="stage" data-mode={mode} data-sheet={sheet} ref={stage}>
@@ -87,8 +88,12 @@ export function App() {
         <>
           {/* Today has no navigation bar (src/ui/headers.tsx): a soft fade keeps the status bar clear */}
           {view === 'home' && <div className={css.topEdge} aria-hidden="true" />}
-          {/* The home screen has a bar of its own (LauncherActivity.java) */}
-          {!launcher && <TabBar view={view} inert={covered} />}
+          {/* The home screen's bar has just its three pages */}
+          {!launcher ? (
+            <TabBar view={view} inert={covered} />
+          ) : (
+            launcherBar && <LauncherBar view={view} inert={covered} />
+          )}
           <TimerIndicator inert={covered} />
           <div className={css.ptr} ref={indicator} aria-hidden="true">
             <Icon name="refresh" size={22} />
