@@ -14,8 +14,19 @@ const EMOJI = /\p{Extended_Pictographic}(?:️|‍\p{Extended_Pictographic})*/u;
  * "Jacob's birthday · 12 days" chip for an upcoming event. The event's emoji becomes the icon; one at a
  * time of day also shows when it starts ("Leo doctor · Tue, Nov 25 · 3:30 PM").
  * glass: compact two-line version for over photos (ambient mode shares the width six ways).
+ * wide: in a full-width list, where the title can use the room.
  */
-export function CountdownChip({ e, glass, className }: { e: CalEvent; glass?: boolean; className?: string }) {
+export function CountdownChip({
+  e,
+  glass,
+  wide,
+  className,
+}: {
+  e: CalEvent;
+  glass?: boolean;
+  wide?: boolean;
+  className?: string;
+}) {
   const data = useData('ALL', 'family', 'people');
   const now = useNow();
   const days = daysBetween(now, e.start);
@@ -33,7 +44,12 @@ export function CountdownChip({ e, glass, className }: { e: CalEvent; glass?: bo
 
   return (
     <button
-      className={css.chip + (glass ? ' ' + css.glass : ' surface') + (className ? ' ' + className : '')}
+      className={
+        css.chip +
+        (glass ? ' ' + css.glass : ' surface') +
+        (wide ? ' ' + css.wide : '') +
+        (className ? ' ' + className : '')
+      }
       style={eventStyle(data, e)}
       onClick={() => openEventSheet(e)}
     >
@@ -56,8 +72,14 @@ export function CountdownChip({ e, glass, className }: { e: CalEvent; glass?: bo
             </small>
           </span>
           <span className={css.days}>
-            <b>{days}</b>
-            <small>{unit}</small>
+            {days > 0 ? (
+              <>
+                <b>{days}</b>
+                <small>{unit}</small>
+              </>
+            ) : (
+              <small>Today</small>
+            )}
           </span>
         </>
       )}

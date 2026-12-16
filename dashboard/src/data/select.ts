@@ -74,6 +74,15 @@ export function nextEvent(events: CalEvent[], now: Date): CalEvent | null {
   return list[0] ?? null;
 }
 
+/**
+ * Everything from now to two weeks out, soonest first: what's on today and not yet over (one that
+ * started on an earlier day included), then what starts on the days after.
+ */
+export function upcoming(events: CalEvent[], now: Date, days = 14): CalEvent[] {
+  const end = addDays(dayStart(now), days + 1);
+  return events.filter((e) => e.end > now && e.start < end).sort((a, b) => +a.start - +b.start);
+}
+
 /** Countdown chips: the next few events (starting tomorrow or later), one per title. */
 export function countdowns(events: CalEvent[], now: Date, limit = 6): CalEvent[] {
   const today = dayStart(now),

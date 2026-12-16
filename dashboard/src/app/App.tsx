@@ -2,6 +2,7 @@ import { lazy, Suspense, useRef, useState, type ComponentType } from 'react';
 import { EmptyNote } from '../ui/EmptyNote';
 import { Icon } from '../ui/Icon';
 import { Calendar } from '../views/calendar/Calendar';
+import { Upcoming } from '../views/Upcoming';
 import { Home } from '../views/Home';
 import { Lists } from '../views/lists/Lists';
 import { News } from '../views/News';
@@ -46,6 +47,7 @@ function ScreenUnavailable() {
 const COMPONENTS: Record<ViewName, Screen> = {
   home: Home,
   calendar: Calendar,
+  upcoming: Upcoming,
   tasks: Tasks,
   lists: Lists,
   kitchen: lazyScreen(() => import('../views/recipes/Kitchen').then((m) => m.Kitchen)),

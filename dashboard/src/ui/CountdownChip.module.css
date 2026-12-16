@@ -21,6 +21,10 @@
 }
 .days small { font-size: var(--fs-xs); color: var(--label-3); }
 
+/* in a list: the whole width, and a long title gets the room */
+.wide { width: 100%; }
+.wide .text { flex: 1; max-width: none; }
+
 /* over photos */
 .glass { background: rgba(20, 20, 22, .46); color: #fff; }
 .glass .icon { background: rgba(255, 255, 255, .14); color: #fff; }

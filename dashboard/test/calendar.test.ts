@@ -306,3 +306,25 @@ test('calendar emoji: its events get it unless they have their own; holidays get
   assert.equal(calendarEmoji('nba_x#sports@group.v.calendar.google.com', 'Bulls'), '🏀');
   assert.equal(calendarEmoji('abc@group.calendar.google.com', 'Work'), '');
 });
+
+test("upcoming: what's left of today and the next two weeks, soonest first", async () => {
+  const { upcoming } = await import('../src/data/select.ts');
+  const at = (title: string, from: [number, number], to: [number, number]) => ({
+    id: title,
+    title,
+    start: new Date(2026, 10, ...from),
+    end: new Date(2026, 10, ...to),
+    people: [],
+  });
+  const events = [
+    at('Two weeks out', [30, 23], [30, 24]),
+    at('Too far', [31, 1], [31, 2]),
+    at('Over already', [16, 7], [16, 8]),
+    at('Trip under way', [14, 0], [18, 0]),
+    at('Later today', [16, 17], [16, 18]),
+  ];
+  assert.deepEqual(
+    upcoming(events, new Date(2026, 10, 16, 9)).map((e) => e.title),
+    ['Trip under way', 'Later today', 'Two weeks out'],
+  );
+});

@@ -1,4 +1,4 @@
-// The phone app as the home screen (android/.../LauncherActivity.java): News, Tasks and Calendar side
+// The phone app as the home screen (android/.../LauncherActivity.java): News, Tasks and Upcoming side
 // by side, the lock's person's tasks only, a pull down to search apps and a swipe up for the app list.
 // The app list is native, so apps open when the dashboard can't be reached.
 import { registerPlugin } from '@capacitor/core';
@@ -15,7 +15,7 @@ const plugin = registerPlugin<{
   setTheme(o: { theme: string }): Promise<void>;
 }>('Launcher');
 
-export const LAUNCHER_PAGES = ['news', 'tasks', 'calendar'] as const;
+export const LAUNCHER_PAGES = ['news', 'tasks', 'upcoming'] as const;
 
 /** bar: whether the page draws the bottom bar (app builds from before that have their own) */
 type Launcher = { on: boolean; person: string | null; bar: boolean };

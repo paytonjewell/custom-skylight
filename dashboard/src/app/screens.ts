@@ -5,6 +5,7 @@ export const SCREENS = {
   home: { label: 'Today', icon: 'home' },
   calendar: { label: 'Calendar', icon: 'calendar' },
   tasks: { label: 'Tasks', icon: 'tasks' },
+  upcoming: { label: 'Upcoming', icon: 'calendar' },
   lists: { label: 'Lists', icon: 'list' },
   kitchen: { label: 'Kitchen', icon: 'recipe' },
   christmas: { label: 'Christmas', icon: 'gift' },
@@ -16,8 +17,9 @@ export const SCREENS = {
 
 export type ViewName = keyof typeof SCREENS;
 export const VIEWS = Object.keys(SCREENS) as ViewName[];
-/** The rail's screens; Settings has the cog at its foot, and Admin opens from Settings */
-export const NAV_VIEWS = VIEWS.filter((view) => view !== 'admin' && view !== 'settings');
+/** The rail's screens; Settings has the cog at its foot, Admin opens from Settings, and Upcoming is
+ *  the phone home screen's (app/launcher.ts) */
+export const NAV_VIEWS = VIEWS.filter((view) => !['admin', 'settings', 'upcoming'].includes(view));
 
 export function isView(value: string): value is ViewName {
   return Object.hasOwn(SCREENS, value);

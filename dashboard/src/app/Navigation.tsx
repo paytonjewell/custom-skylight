@@ -158,7 +158,7 @@ export function TabBar({ view, inert }: { view: ViewName; inert?: boolean }) {
   );
 }
 
-/** As the phone's home screen (launcher.ts): a small frosted pill with just News, Tasks and Calendar */
+/** As the phone's home screen (launcher.ts): a small frosted pill with just News, Tasks and Upcoming */
 export function LauncherBar({ view, inert }: { view: ViewName; inert?: boolean }) {
   const bar = useRef<HTMLElement>(null);
   const thumb = useThumb(bar, view);
