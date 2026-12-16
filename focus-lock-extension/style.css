@@ -25,7 +25,13 @@
   }
 }
 * { box-sizing: border-box; }
-body { margin: 0; font: 15px/1.4 Inter, system-ui, sans-serif; letter-spacing: -.011em; color: var(--ink); background: var(--backdrop) fixed; }
+/* Once over the whole window: longhands, since `fixed` in the shorthand reaches only the last layer and
+   the rest would tile down a page shorter than the window */
+html {
+  min-height: 100%;
+  background-image: var(--backdrop); background-attachment: fixed; background-repeat: no-repeat; background-size: 100% 100%;
+}
+body { margin: 0; font: 15px/1.4 Inter, system-ui, sans-serif; letter-spacing: -.011em; color: var(--ink); }
 main { width: 380px; max-width: 100%; margin: 0 auto; padding: 20px; display: flex; flex-direction: column; gap: 14px; }
 body.page main { padding-top: 14vh; }
 h1 { margin: 0; font: 600 30px/1.1 Fraunces, Georgia, serif; font-variation-settings: 'opsz' 24; }
