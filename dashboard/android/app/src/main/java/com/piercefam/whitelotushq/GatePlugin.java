@@ -1,26 +1,30 @@
 package com.piercefam.whitelotushq;
 
-import android.app.AlertDialog;
 import android.content.ComponentName;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.drawable.Drawable;
 import android.provider.Settings;
+import android.util.Base64;
+import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
-import java.util.ArrayList;
+import java.io.ByteArrayOutputStream;
 import java.util.HashSet;
-import java.util.List;
-import java.util.Map;
 import java.util.Set;
-import java.util.TreeMap;
+import org.json.JSONException;
 
 /** Settings' Focus lock card (src/views/settings/FocusLock.tsx) */
 @CapacitorPlugin(name = "FocusLock")
 public class GatePlugin extends Plugin {
+
+    private static final int ICON_PX = 96;
 
     @PluginMethod
     public void status(PluginCall call) {
@@ -33,44 +37,50 @@ public class GatePlugin extends Plugin {
         call.resolve(current());
     }
 
-    /** A list of the phone's apps to tick */
+    /** The phone's apps with their icons, and which are blocked, for the picker (AppPickerSheet.tsx) */
     @PluginMethod
-    public void pickApps(PluginCall call) {
-        getActivity().runOnUiThread(() -> {
-            PackageManager pm = getContext().getPackageManager();
-            Intent launcher = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
-            // By name; this app and Settings can't be blocked, or there'd be no way back
-            Map<String, String> apps = new TreeMap<>();
-            for (ResolveInfo r : pm.queryIntentActivities(launcher, 0)) {
-                String pkg = r.activityInfo.packageName;
-                if (pkg.equals(getContext().getPackageName()) || pkg.equals("com.android.settings")) continue;
-                apps.put(r.loadLabel(pm).toString().toLowerCase() + " " + pkg, pkg);
-            }
-            List<String> packages = new ArrayList<>(apps.values());
-            CharSequence[] names = new CharSequence[packages.size()];
-            boolean[] ticked = new boolean[packages.size()];
-            Set<String> chosen = Gate.blocked(getContext());
-            for (int i = 0; i < packages.size(); i++) {
-                try {
-                    names[i] = pm.getApplicationLabel(pm.getApplicationInfo(packages.get(i), 0));
-                } catch (PackageManager.NameNotFoundException e) {
-                    names[i] = packages.get(i);
-                }
-                ticked[i] = chosen.contains(packages.get(i));
-            }
-            new AlertDialog.Builder(getActivity())
-                .setTitle("Apps to block")
-                .setMultiChoiceItems(names, ticked, (dialog, i, on) -> ticked[i] = on)
-                .setPositiveButton("Save", (dialog, which) -> {
-                    Set<String> next = new HashSet<>();
-                    for (int i = 0; i < ticked.length; i++) if (ticked[i]) next.add(packages.get(i));
-                    Gate.prefs(getContext()).edit().putStringSet("blocked", next).apply();
-                    call.resolve(current());
-                })
-                .setNegativeButton("Cancel", (dialog, which) -> call.resolve(current()))
-                .setOnCancelListener(dialog -> call.resolve(current()))
-                .show();
-        });
+    public void listApps(PluginCall call) {
+        PackageManager pm = getContext().getPackageManager();
+        Intent launcher = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
+        Set<String> seen = new HashSet<>();
+        // This app and Settings can't be blocked, or there'd be no way back
+        seen.add(getContext().getPackageName());
+        seen.add("com.android.settings");
+        JSArray apps = new JSArray();
+        for (ResolveInfo r : pm.queryIntentActivities(launcher, 0)) {
+            String pkg = r.activityInfo.packageName;
+            if (!seen.add(pkg)) continue;
+            apps.put(
+                new JSObject().put("id", pkg).put("name", r.loadLabel(pm).toString()).put("icon", icon(r.loadIcon(pm)))
+            );
+        }
+        call.resolve(new JSObject().put("apps", apps).put("blocked", new JSArray(Gate.blocked(getContext()))));
+    }
+
+    @PluginMethod
+    public void setApps(PluginCall call) {
+        JSArray ids = call.getArray("apps");
+        if (ids == null) {
+            call.reject("Expected apps");
+            return;
+        }
+        try {
+            Set<String> next = new HashSet<>(ids.<String>toList());
+            Gate.prefs(getContext()).edit().putStringSet("blocked", next).apply();
+            call.resolve(current());
+        } catch (JSONException e) {
+            call.reject("Expected apps");
+        }
+    }
+
+    /** An app's icon as a small picture the web page can show */
+    private static String icon(Drawable drawable) {
+        Bitmap bitmap = Bitmap.createBitmap(ICON_PX, ICON_PX, Bitmap.Config.ARGB_8888);
+        drawable.setBounds(0, 0, ICON_PX, ICON_PX);
+        drawable.draw(new Canvas(bitmap));
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        bitmap.compress(Bitmap.CompressFormat.PNG, 100, out);
+        return "data:image/png;base64," + Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP);
     }
 
     @PluginMethod

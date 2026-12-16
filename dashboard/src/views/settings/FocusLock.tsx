@@ -1,6 +1,5 @@
 // Settings' focus lock card, in the phone app only: whose must-do tasks lock this phone, and which
 // apps they lock (android/.../GatePlugin.java).
-import { registerPlugin } from '@capacitor/core';
 import { useEffect, useState } from 'react';
 import { toast } from '../../app/ui';
 import { phonePeople, type PeopleData } from '../../data/select';
@@ -8,26 +7,12 @@ import { fmt } from '../../lib/fmt';
 import { Icon } from '../../ui/Icon';
 import { PersonPicker } from '../../ui/PersonPicker';
 import css from './PhoneSettings.module.css';
-
-interface Status {
-  person: string;
-  apps: number;
-  /** Turned on in Android's accessibility settings */
-  allowed: boolean;
-}
-
-// Never resolve a promise with the plugin itself: it answers to `then` too (see src/data/push.ts)
-const lock = registerPlugin<{
-  status(): Promise<Status>;
-  setPerson(o: { person: string }): Promise<Status>;
-  pickApps(): Promise<Status>;
-  openSettings(): Promise<void>;
-  emergency(): Promise<{ opensAt: number }>;
-}>('FocusLock');
+import { openAppPicker } from './AppPickerSheet';
+import { lock, type LockStatus } from './focusLockPlugin';
 
 export function FocusLock({ data }: { data: PeopleData }) {
   /** null: not known yet, or an app build from before the focus lock */
-  const [status, setStatus] = useState<Status | null>(null);
+  const [status, setStatus] = useState<LockStatus | null>(null);
   useEffect(() => {
     const read = () => void lock.status().then(setStatus, () => {});
     read();
@@ -53,7 +38,10 @@ export function FocusLock({ data }: { data: PeopleData }) {
       />
       {status.person && (
         <div className="chips">
-          <button className="chip" onClick={() => void lock.pickApps().then(setStatus)}>
+          <button
+            className="chip"
+            onClick={() => void openAppPicker(setStatus).catch(() => toast('Update the phone app to choose apps'))}
+          >
             Blocked apps: {status.apps}
           </button>
           <button className={status.allowed ? 'chip' : 'chip is-on'} onClick={() => void lock.openSettings()}>
